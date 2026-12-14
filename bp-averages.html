@@ -3,7 +3,7 @@
 <head>
   <meta charset="UTF-8" />
   <meta name="viewport" content="width=device-width, initial-scale=1.0" />
-  <title>Blueprint Market Averages (30-Day) — Arrakis Exchange</title>
+  <title>Blueprint Averages (30-Day) — Arrakis Exchange</title>
   <script src="https://cdn.tailwindcss.com"></script>
   <script src="https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2"></script>
 </head>
@@ -13,18 +13,21 @@
   <header class="border-b border-sky-900/40 bg-stone-900/80 sticky top-0 z-10 backdrop-blur">
     <div class="max-w-6xl mx-auto px-4 py-4 flex flex-wrap items-center justify-between gap-4">
       <div>
-        <h1 class="text-2xl font-bold tracking-wider text-sky-400 uppercase">Blueprint Index &amp; 30-Day Median Prices</h1>
-        <p class="text-xs text-stone-400">30-Day Rolling Solari Medians by Schematic Category Across Worlds</p>
+        <h1 class="text-2xl font-bold tracking-wider text-sky-400 uppercase">CHOAM Blueprint 30-Day Medians</h1>
+        <p class="text-xs text-stone-400">30-Day Rolling Solari Medians Across Augments, Armor, Weapons, Vehicles &amp; Utility Schematics</p>
       </div>
       <div class="flex flex-wrap items-center gap-3">
-        <a href="blueprints.html" class="bg-sky-500 hover:bg-sky-400 text-stone-950 font-semibold px-4 py-2 rounded text-sm transition">
-          Live Blueprints
-        </a>
         <a href="index.html" class="bg-stone-800 hover:bg-stone-700 border border-amber-700/50 text-amber-400 font-semibold px-4 py-2 rounded text-sm transition">
           Commodities
         </a>
         <a href="averages.html" class="bg-stone-800 hover:bg-stone-700 border border-amber-700/50 text-amber-400 font-semibold px-4 py-2 rounded text-sm transition">
-          Commodity Averages
+          Market Averages
+        </a>
+        <a href="history.html" class="bg-stone-800 hover:bg-stone-700 border border-emerald-700/50 text-emerald-400 font-semibold px-4 py-2 rounded text-sm transition">
+          Price History
+        </a>
+        <a href="blueprints.html" class="bg-sky-500 hover:bg-sky-400 text-stone-950 font-semibold px-4 py-2 rounded text-sm transition">
+          Back to Blueprints
         </a>
       </div>
     </div>
@@ -33,12 +36,12 @@
   <!-- Main Container -->
   <main class="max-w-6xl mx-auto px-4 py-6 space-y-6">
 
-    <!-- Filters Bar -->
+    <!-- Filter & Search Bar -->
     <section class="bg-stone-900 border border-stone-800 rounded-lg p-4 grid grid-cols-1 md:grid-cols-3 gap-3">
       <div>
         <label class="block text-xs text-stone-400 mb-1">Category</label>
         <select id="filterCategory" onchange="renderBpAverages()" class="w-full bg-stone-950 border border-stone-700 rounded px-3 py-2 text-sm">
-          <option value="ALL">All Blueprints (267+)</option>
+          <option value="ALL">All Blueprints</option>
           <option value="AUGMENT">Augments</option>
           <option value="ARMOR">Armor</option>
           <option value="WEAPON">Weapons</option>
@@ -46,7 +49,6 @@
           <option value="UTILITY">Utility</option>
         </select>
       </div>
-
       <div>
         <label class="block text-xs text-stone-400 mb-1">Region</label>
         <select id="filterRegion" onchange="renderBpAverages()" class="w-full bg-stone-950 border border-stone-700 rounded px-3 py-2 text-sm">
@@ -56,10 +58,9 @@
           <option value="ASIA">Asia-Pacific</option>
         </select>
       </div>
-
       <div>
-        <label class="block text-xs text-stone-400 mb-1">Search Schematic or Tier</label>
-        <input id="filterSearch" oninput="renderBpAverages()" type="text" placeholder="e.g. Lasgun, Mk6, Stillsuit, Shield..." class="w-full bg-stone-950 border border-stone-700 rounded px-3 py-2 text-sm" />
+        <label class="block text-xs text-stone-400 mb-1">Search Blueprint Name</label>
+        <input id="filterSearch" oninput="renderBpAverages()" type="text" placeholder="e.g. Lasgun, Mk6, Stillsuit, Sandcrawler..." class="w-full bg-stone-950 border border-stone-700 rounded px-3 py-2 text-sm" />
       </div>
     </section>
 
@@ -78,7 +79,7 @@
             </tr>
           </thead>
           <tbody id="bpAveragesBody" class="divide-y divide-stone-800">
-            <tr><td colspan="6" class="px-4 py-8 text-center text-stone-500">Calculating 30-day schematic medians...</td></tr>
+            <tr><td colspan="6" class="px-4 py-8 text-center text-stone-500">Calculating 30-day blueprint medians...</td></tr>
           </tbody>
         </table>
       </div>
@@ -460,55 +461,42 @@
       const windowRows = allBlueprints
         .filter(isWithin30DayWindow)
         .filter(row => {
+          if (catFilter !== 'ALL' && row.category !== catFilter) return false;
           if (regionFilter !== 'ALL' && row.region !== regionFilter) return false;
           return true;
         });
 
-      const categoriesToCheck = catFilter === 'ALL'
-        ? ['AUGMENT', 'ARMOR', 'WEAPON', 'VEHICLE', 'UTILITY']
-        : [catFilter];
-
-      // Build map of Category + Blueprint Name -> rows
-      const grouped = new Map();
-
-      categoriesToCheck.forEach(cat => {
-        (BLUEPRINT_CATALOG[cat] || []).forEach(name => {
+      const itemsMap = new Map();
+      Object.entries(BLUEPRINT_CATALOG).forEach(([cat, names]) => {
+        if (catFilter !== 'ALL' && cat !== catFilter) return;
+        names.forEach(name => {
           const key = `${cat}::${name.toLowerCase()}`;
-          grouped.set(key, { category: cat, name, rows: [] });
+          itemsMap.set(key, { category: cat, name, rows: [] });
         });
       });
 
-      // Include 30-day listings (including any custom schematic names players typed)
       windowRows.forEach(row => {
-        const cat = row.category || 'WEAPON';
-        if (!categoriesToCheck.includes(cat)) return;
         const cleanName = (row.blueprint_name || '').trim();
         if (!cleanName) return;
+        const cat = row.category || 'WEAPON';
         const key = `${cat}::${cleanName.toLowerCase()}`;
-        if (!grouped.has(key)) {
-          grouped.set(key, { category: cat, name: cleanName, rows: [] });
+        if (!itemsMap.has(key)) {
+          itemsMap.set(key, { category: cat, name: cleanName, rows: [] });
         }
-        grouped.get(key).rows.push(row);
+        itemsMap.get(key).rows.push(row);
       });
 
-      const entries = [...grouped.values()].filter(entry => {
-        if (!searchQuery) return true;
-        const matchesName = entry.name.toLowerCase().includes(searchQuery) || entry.category.toLowerCase().includes(searchQuery);
-        const matchesRowMeta = entry.rows.some(r =>
-          (r.tier || '').toLowerCase().includes(searchQuery) ||
-          (r.notes || '').toLowerCase().includes(searchQuery) ||
-          (r.world_name || '').toLowerCase().includes(searchQuery)
-        );
-        return matchesName || matchesRowMeta;
-      });
+      const visibleEntries = [...itemsMap.values()]
+        .filter(entry => !searchQuery || entry.name.toLowerCase().includes(searchQuery))
+        .sort((a, b) => a.category.localeCompare(b.category) || a.name.localeCompare(b.name));
 
-      if (!entries.length) {
+      if (!visibleEntries.length) {
         tbody.innerHTML = `<tr><td colspan="6" class="px-4 py-8 text-center text-stone-500">No blueprints match that filter.</td></tr>`;
         return;
       }
 
-      tbody.innerHTML = entries.map(entry => {
-        const sortedRows = [...entry.rows].sort((a, b) => Number(a.price_solari) - Number(b.price_solari));
+      tbody.innerHTML = visibleEntries.map(entry => {
+        const sortedRows = entry.rows.sort((a, b) => Number(a.price_solari) - Number(b.price_solari));
 
         if (!sortedRows.length) {
           return `
@@ -532,13 +520,10 @@
         return `
           <tr class="hover:bg-stone-800/40">
             <td class="px-4 py-3 whitespace-nowrap">${categoryBadge(entry.category)}</td>
-            <td class="px-4 py-3 font-medium text-stone-100">
-              ${entry.name}
-              ${cheapest.tier ? `<span class="ml-1.5 px-1.5 py-0.5 text-[11px] font-semibold rounded bg-stone-800 text-sky-300">${cheapest.tier}</span>` : ''}
-            </td>
-            <td class="px-4 py-3 font-bold text-emerald-400 whitespace-nowrap">${median.toLocaleString()} Solari</td>
-            <td class="px-4 py-3 text-xs text-stone-300 whitespace-nowrap">${low.toLocaleString()} / ${high.toLocaleString()}</td>
-            <td class="px-4 py-3 text-xs text-stone-200 whitespace-nowrap">${cheapest.region || '?'} · ${cheapest.world_name || 'Unknown World'}</td>
+            <td class="px-4 py-3 font-medium text-stone-100">${entry.name}</td>
+            <td class="px-4 py-3 font-bold text-sky-400">${median.toLocaleString()} Solari</td>
+            <td class="px-4 py-3 text-xs text-stone-300">${low.toLocaleString()} / ${high.toLocaleString()}</td>
+            <td class="px-4 py-3 text-xs text-stone-200">${cheapest.region || '?'} · ${cheapest.world_name || 'Unknown World'}</td>
             <td class="px-4 py-3 text-right font-semibold text-stone-300">${sortedRows.length}</td>
           </tr>
         `;
