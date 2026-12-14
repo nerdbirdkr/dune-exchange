@@ -34,21 +34,21 @@
         <a href="averages.html" class="bg-stone-800 hover:bg-stone-700 border border-amber-700/50 text-amber-400 font-semibold px-4 py-2 rounded text-sm transition">
           Market Averages
         </a>
-        <button type="button" onclick="openAuthModal()" class="bg-amber-600 hover:bg-amber-500 text-stone-950 font-semibold px-4 py-2 rounded text-sm transition">
-          Sign In / Post Commodity
+        <button type="button" onclick="signInWithDiscord()" class="bg-indigo-600 hover:bg-indigo-500 text-white font-semibold px-4 py-2 rounded text-sm transition">
+          Sign In with Discord
         </button>
       </div>
     </div>
 
-    <!-- NYSE-Style Live Average Ticker -->
+    <!-- NYSE-Style Live Median Ticker -->
     <div class="border-t border-stone-800/90 bg-stone-950/95 overflow-hidden py-2">
       <div class="max-w-6xl mx-auto px-4 flex items-center gap-3">
         <span class="shrink-0 text-[11px] font-bold uppercase tracking-wider px-2 py-0.5 rounded bg-amber-950 text-amber-400 border border-amber-700/50">
-          CHOAM AVG
+          CHOAM MEDIAN
         </span>
         <div class="overflow-hidden flex-1">
           <div id="tickerTrack" class="ticker-track text-xs text-stone-300">
-            <span class="mx-4 text-stone-500">Loading live commodity averages...</span>
+            <span class="mx-4 text-stone-500">Loading live commodity prices...</span>
           </div>
         </div>
       </div>
@@ -89,7 +89,7 @@
         <h2 class="text-xs font-bold uppercase tracking-wider text-amber-400">
           Commodity Price Range — <span id="priceRangeLabel" class="text-stone-200">All Commodities</span>
         </h2>
-        <span class="text-[11px] text-stone-400">Sorted cheapest to most expensive · Expired timers auto-hide</span>
+        <span class="text-[11px] text-stone-400">Sorted cheapest to most expensive · Flagged &amp; expired auto-hide</span>
       </div>
       <div class="grid grid-cols-1 sm:grid-cols-3 gap-3 text-xs">
         <div class="bg-stone-950 border border-emerald-900/50 rounded p-3">
@@ -103,7 +103,7 @@
           <div id="highestServerText" class="text-stone-400 mt-0.5 truncate">—</div>
         </div>
         <div class="bg-stone-950 border border-stone-800 rounded p-3">
-          <div class="text-amber-400 font-semibold uppercase text-[11px]">Price Spread</div>
+          <div class="text-amber-400 font-semibold uppercase text-[11px]">Median / Spread</div>
           <div id="spreadPriceText" class="text-base font-bold text-stone-100 mt-1">—</div>
           <div id="listingCountText" class="text-stone-400 mt-0.5">0 active listings</div>
         </div>
@@ -112,9 +112,13 @@
 
     <!-- Post Commodity Form (Shown when logged in) -->
     <section id="postOrderBox" class="hidden bg-stone-900 border border-amber-700/50 rounded-lg p-4 space-y-4">
-      <div class="flex items-center justify-between">
+      <div class="flex flex-wrap items-center justify-between gap-2">
         <h2 class="text-sm font-bold uppercase tracking-wider text-amber-400">Post In-Game Market Commodity</h2>
-        <span class="text-xs text-stone-400">CHOAM Exchange duration: 1–14 days</span>
+        <div class="flex flex-wrap items-center gap-2 text-xs">
+          <span id="traderWorldBadge" class="text-stone-300 bg-stone-950 border border-stone-800 px-2.5 py-1 rounded">World not set</span>
+          <button type="button" onclick="openWorldModal()" class="text-amber-400 hover:text-amber-300 underline">Change World</button>
+          <span id="activeCapBadge" class="text-stone-400">0 / 8 active</span>
+        </div>
       </div>
       <form onsubmit="createListing(event)" class="grid grid-cols-1 md:grid-cols-6 gap-3">
         <select id="postItem" required class="md:col-span-2 bg-stone-950 border border-stone-700 rounded px-3 py-2 text-sm"></select>
@@ -144,7 +148,7 @@
               <th class="px-4 py-3">Qty</th>
               <th class="px-4 py-3">Region / World</th>
               <th class="px-4 py-3">Time Left</th>
-              <th class="px-4 py-3 text-right">Manage</th>
+              <th class="px-4 py-3 text-right">Action</th>
             </tr>
           </thead>
           <tbody id="listingsBody" class="divide-y divide-stone-800">
@@ -158,52 +162,50 @@
     <section class="bg-stone-900 border border-stone-800 rounded-lg p-5 space-y-3">
       <h2 class="text-sm font-bold uppercase tracking-wider text-amber-400">How This Commodity Board Works</h2>
       <p class="text-xs text-stone-400">
-        All actual buying and selling happens safely through the in-game CHOAM Exchange for Solari—no direct player-to-player handoffs or contact required. Check <a href="averages.html" class="text-amber-400 underline">Market Averages</a> to see average prices before posting.
+        All actual buying and selling happens safely through the in-game CHOAM Exchange for Solari. Sign in with Discord to post prices (max 8 active listings per account) and flag fake troll prices. Check <a href="averages.html" class="text-amber-400 underline">Market Averages</a> for median prices.
       </p>
       <div class="grid grid-cols-1 md:grid-cols-3 gap-3 text-xs">
         <div class="bg-stone-950 border border-stone-800 rounded p-3 space-y-1">
-          <div class="font-bold text-amber-400">1. Sellers Post In-Game Listings</div>
+          <div class="font-bold text-amber-400">1. Discord Sign-In &amp; World</div>
           <p class="text-stone-300">
-            List your item on your World's in-game Exchange, then post the commodity, price, quantity, World, and how many days (1–14) it is listed.
+            Sign in with Discord, set your Region and World once, and post your in-game CHOAM Exchange price, quantity, and 1–14 day timer.
           </p>
         </div>
         <div class="bg-stone-950 border border-stone-800 rounded p-3 space-y-1">
-          <div class="font-bold text-emerald-400">2. Buyers Compare &amp; Hop</div>
+          <div class="font-bold text-emerald-400">2. Compare &amp; Travel Safely</div>
           <p class="text-stone-300">
-            Pick a commodity to see cheapest to most expensive Worlds and how much time remains before deciding whether to travel there and buy it on the Exchange.
+            Pick a commodity to compare prices across Worlds from cheapest to most expensive and buy directly on that World's in-game Exchange.
           </p>
         </div>
         <div class="bg-stone-950 border border-stone-800 rounded p-3 space-y-1">
-          <div class="font-bold text-sky-400">3. Timers Tick Down &amp; Expire</div>
+          <div class="font-bold text-sky-400">3. Anti-Troll &amp; Auto-Expire</div>
           <p class="text-stone-300">
-            Each listing counts down in real time and automatically disappears once its days run out (or if the owner removes it).
+            Listings expire automatically when their timer hits zero, and prices hit by 3+ community flags auto-hide so fake numbers don't distort the board.
           </p>
         </div>
       </div>
     </section>
   </main>
 
-  <!-- Auth & World Modal -->
-  <div id="authModal" class="hidden fixed inset-0 bg-black/80 flex items-center justify-center p-4 z-50">
+  <!-- World Setup Modal (Shown after Discord login if World isn't set yet) -->
+  <div id="worldModal" class="hidden fixed inset-0 bg-black/80 flex items-center justify-center p-4 z-50">
     <div class="bg-stone-900 border border-stone-700 rounded-lg max-w-md w-full p-6 space-y-4">
       <div class="flex justify-between items-center">
-        <h3 class="text-lg font-bold text-amber-500">Sign In &amp; Set Your World</h3>
-        <button type="button" onclick="closeAuthModal()" class="text-stone-400 hover:text-white">&times;</button>
+        <h3 class="text-lg font-bold text-amber-500">Set Your Dune: Awakening World</h3>
+        <button type="button" onclick="closeWorldModal()" class="text-stone-400 hover:text-white">&times;</button>
       </div>
-      <p class="text-xs text-stone-400">Enter your email, password, and World so your commodity prices show under the right server.</p>
-      <form onsubmit="handleLogin(event)" class="space-y-3">
-        <input id="authEmail" type="email" required placeholder="Email address" class="w-full bg-stone-950 border border-stone-700 rounded px-3 py-2 text-sm" />
-        <input id="authPassword" type="password" required placeholder="Password (min 6 chars)" class="w-full bg-stone-950 border border-stone-700 rounded px-3 py-2 text-sm" />
+      <p class="text-xs text-stone-400">Choose your Region and World so your commodity listings show under the right server.</p>
+      <form onsubmit="saveWorldProfile(event)" class="space-y-3">
         <div class="grid grid-cols-2 gap-2">
-          <select id="authRegion" class="bg-stone-950 border border-stone-700 rounded px-2 py-2 text-sm">
+          <select id="profileRegion" class="bg-stone-950 border border-stone-700 rounded px-2 py-2 text-sm">
             <option value="NA">NA</option>
             <option value="EU">EU</option>
             <option value="ASIA">ASIA</option>
           </select>
-          <input id="authWorld" type="text" required placeholder="World (e.g. Arrakis)" class="bg-stone-950 border border-stone-700 rounded px-2 py-2 text-sm" />
+          <input id="profileWorld" type="text" required placeholder="World (e.g. Arrakis)" class="bg-stone-950 border border-stone-700 rounded px-2 py-2 text-sm" />
         </div>
         <button type="submit" class="w-full bg-amber-600 hover:bg-amber-500 text-stone-950 font-bold py-2 rounded text-sm">
-          Sign In / Save World
+          Save World
         </button>
       </form>
     </div>
@@ -213,6 +215,10 @@
     const SUPABASE_URL = 'https://vblstrdfmromxozcbrdm.supabase.co';
     const SUPABASE_ANON_KEY = 'sb_publishable_Vg7DY4FlzWeia9T5brINaA_5XHRLtJG';
     const sb = window.supabase.createClient(SUPABASE_URL, SUPABASE_ANON_KEY);
+
+    const MAX_ACTIVE_LISTINGS_PER_USER = 8;
+    const FLAG_HIDE_THRESHOLD = 3;
+    const LOCAL_FLAGS_KEY = 'arrakis_exchange_flagged_ids_v1';
 
     const ITEMS = [
       { id: 'plant_fiber', name: 'Plant Fiber', ticker: 'FBR' },
@@ -245,6 +251,7 @@
 
     let allListings = [];
     let currentUser = null;
+    let userProfile = null;
 
     const itemMap = {};
     const tickerMap = {};
@@ -255,16 +262,44 @@
       document.getElementById('postItem').innerHTML += `<option value="${item.id}">${item.name} (${item.ticker})</option>`;
     });
 
-    function openAuthModal() {
-      document.getElementById('authModal').classList.remove('hidden');
+    function getLocalFlaggedIds() {
+      try {
+        return JSON.parse(localStorage.getItem(LOCAL_FLAGS_KEY) || '[]');
+      } catch {
+        return [];
+      }
     }
 
-    function closeAuthModal() {
-      document.getElementById('authModal').classList.add('hidden');
+    function addLocalFlag(listingId) {
+      const ids = new Set(getLocalFlaggedIds());
+      ids.add(String(listingId));
+      localStorage.setItem(LOCAL_FLAGS_KEY, JSON.stringify([...ids]));
     }
 
-    window.openAuthModal = openAuthModal;
-    window.closeAuthModal = closeAuthModal;
+    function openWorldModal() {
+      if (userProfile?.region) document.getElementById('profileRegion').value = userProfile.region;
+      if (userProfile?.world_name) document.getElementById('profileWorld').value = userProfile.world_name;
+      document.getElementById('worldModal').classList.remove('hidden');
+    }
+
+    function closeWorldModal() {
+      document.getElementById('worldModal').classList.add('hidden');
+    }
+
+    window.openWorldModal = openWorldModal;
+    window.closeWorldModal = closeWorldModal;
+
+    async function signInWithDiscord() {
+      const { error } = await sb.auth.signInWithOAuth({
+        provider: 'discord',
+        options: {
+          redirectTo: window.location.origin + window.location.pathname
+        }
+      });
+      if (error) alert(error.message);
+    }
+
+    window.signInWithDiscord = signInWithDiscord;
 
     function getExpiresAtMs(row) {
       if (row.expires_at) {
@@ -276,8 +311,22 @@
       return (Number.isNaN(baseMs) ? Date.now() : baseMs) + days * 24 * 60 * 60 * 1000;
     }
 
+    function isFlaggedOut(row) {
+      const dbFlags = Number(row.flag_count || 0);
+      if (dbFlags >= FLAG_HIDE_THRESHOLD) return true;
+      return getLocalFlaggedIds().includes(String(row.id));
+    }
+
     function isStillActive(row) {
-      return row.is_active !== false && getExpiresAtMs(row) > Date.now();
+      return row.is_active !== false && getExpiresAtMs(row) > Date.now() && !isFlaggedOut(row);
+    }
+
+    function computeMedian(values) {
+      if (!values.length) return 0;
+      const sorted = [...values].sort((a, b) => a - b);
+      const mid = Math.floor(sorted.length / 2);
+      if (sorted.length % 2 !== 0) return Math.round(sorted[mid]);
+      return Math.round((sorted[mid - 1] + sorted[mid]) / 2);
     }
 
     function formatRemainingTime(row) {
@@ -301,16 +350,25 @@
       const activeRows = allListings.filter(isStillActive);
 
       const chips = ITEMS.map(item => {
-        const matching = activeRows.filter(r => r.item_id === item.id);
-        if (!matching.length) {
+        const prices = activeRows
+          .filter(r => r.item_id === item.id)
+          .map(r => Number(r.price_solari) || 0)
+          .filter(p => p > 0);
+
+        if (!prices.length) {
           return `<span class="mx-4 inline-flex items-center gap-1.5"><span class="font-bold text-amber-400">${item.ticker}</span><span class="text-stone-500">—</span></span>`;
         }
-        const sum = matching.reduce((acc, r) => acc + (Number(r.price_solari) || 0), 0);
-        const avg = Math.round(sum / matching.length);
-        return `<span class="mx-4 inline-flex items-center gap-1.5"><span class="font-bold text-amber-400">${item.ticker}</span><span class="text-emerald-400 font-semibold">${avg.toLocaleString()}</span><span class="text-stone-500 text-[11px]">AVG</span></span>`;
+        const med = computeMedian(prices);
+        return `<span class="mx-4 inline-flex items-center gap-1.5"><span class="font-bold text-amber-400">${item.ticker}</span><span class="text-emerald-400 font-semibold">${med.toLocaleString()}</span><span class="text-stone-500 text-[11px]">MED</span></span>`;
       }).join('');
 
       track.innerHTML = `<div class="flex items-center">${chips}</div><div class="flex items-center" aria-hidden="true">${chips}</div>`;
+    }
+
+    function updateUserCapBadge() {
+      if (!currentUser) return;
+      const myActive = allListings.filter(r => isStillActive(r) && r.user_id === currentUser.id).length;
+      document.getElementById('activeCapBadge').textContent = `${myActive} / ${MAX_ACTIVE_LISTINGS_PER_USER} active`;
     }
 
     async function loadListings() {
@@ -322,6 +380,7 @@
 
       if (!error && data) {
         allListings = data;
+        updateUserCapBadge();
         renderTicker();
         renderListings();
       }
@@ -352,6 +411,7 @@
       const priciest = sortedRows[sortedRows.length - 1];
       const minVal = Number(cheapest.price_solari) || 0;
       const maxVal = Number(priciest.price_solari) || 0;
+      const medVal = computeMedian(sortedRows.map(r => Number(r.price_solari) || 0));
 
       lowestPriceEl.textContent = `${minVal.toLocaleString()} Solari`;
       lowestServerEl.textContent = `${formatWorldLabel(cheapest)} (${formatRemainingTime(cheapest)})`;
@@ -359,7 +419,7 @@
       highestPriceEl.textContent = `${maxVal.toLocaleString()} Solari`;
       highestServerEl.textContent = `${formatWorldLabel(priciest)} (${formatRemainingTime(priciest)})`;
 
-      spreadPriceEl.textContent = `${(maxVal - minVal).toLocaleString()} Solari`;
+      spreadPriceEl.textContent = `Med ${medVal.toLocaleString()} · Δ ${(maxVal - minVal).toLocaleString()}`;
     }
 
     async function removeListing(listingId) {
@@ -371,6 +431,22 @@
         .eq('user_id', currentUser.id);
       if (error) return alert(error.message);
       loadListings();
+    }
+
+    async function flagListing(listingId, currentDbFlags) {
+      if (!currentUser) {
+        alert('Sign in with Discord first to flag suspected fake prices.');
+        return signInWithDiscord();
+      }
+      addLocalFlag(listingId);
+      const nextCount = (Number(currentDbFlags) || 0) + 1;
+      await sb
+        .from('listings')
+        .update({ flag_count: nextCount })
+        .eq('id', listingId);
+
+      renderTicker();
+      renderListings();
     }
 
     function renderListings() {
@@ -400,13 +476,15 @@
       }
 
       const minPrice = Number(filtered[0].price_solari) || 0;
+      const hasMultiple = filtered.length >= 2;
 
       tbody.innerHTML = filtered.map(row => {
-        const isCheapest = filtered.length > 1 && Number(row.price_solari) === minPrice;
+        const isCheapest = hasMultiple && Number(row.price_solari) === minPrice;
         const itemName = itemMap[row.item_id] || row.item_id;
         const ticker = tickerMap[row.item_id] || '';
         const p = row.profiles || {};
         const isOwner = currentUser && currentUser.id === row.user_id;
+        const dbFlags = Number(row.flag_count || 0);
 
         return `
           <tr class="hover:bg-stone-800/50 ${isCheapest ? 'bg-emerald-950/15' : ''}">
@@ -422,10 +500,10 @@
               <span class="text-stone-200 ml-1">${p.world_name || 'Unknown World'}</span>
             </td>
             <td class="px-4 py-3 text-xs font-medium text-stone-300">${formatRemainingTime(row)}</td>
-            <td class="px-4 py-3 text-right">
+            <td class="px-4 py-3 text-right space-x-2 whitespace-nowrap">
               ${isOwner
                 ? `<button type="button" onclick="removeListing('${row.id}')" class="bg-stone-800 hover:bg-rose-900/60 text-stone-300 hover:text-rose-200 text-xs px-2.5 py-1.5 rounded transition">Remove</button>`
-                : `<span class="text-xs text-stone-500">In-Game Market</span>`
+                : `<button type="button" onclick="flagListing('${row.id}', ${dbFlags})" class="bg-stone-800 hover:bg-amber-950 text-stone-400 hover:text-amber-300 border border-stone-700/70 text-xs px-2 py-1 rounded transition" title="Flag suspected fake/troll price">Flag${dbFlags > 0 ? ` (${dbFlags})` : ''}</button>`
               }
             </td>
           </tr>
@@ -433,36 +511,42 @@
       }).join('');
     }
 
-    async function handleLogin(e) {
+    async function saveWorldProfile(e) {
       e.preventDefault();
-      const email = document.getElementById('authEmail').value;
-      const password = document.getElementById('authPassword').value;
-      const region = document.getElementById('authRegion').value;
-      const world_name = document.getElementById('authWorld').value.trim();
+      if (!currentUser) return signInWithDiscord();
 
-      let { data, error } = await sb.auth.signInWithPassword({ email, password });
-      if (error) {
-        const signUpRes = await sb.auth.signUp({ email, password });
-        if (signUpRes.error) return alert(signUpRes.error.message);
-        data = signUpRes.data;
-      }
+      const region = document.getElementById('profileRegion').value;
+      const world_name = document.getElementById('profileWorld').value.trim();
+      const discordHandle = currentUser.user_metadata?.full_name || currentUser.user_metadata?.name || 'Discord Trader';
 
-      if (data.user) {
-        await sb.from('profiles').upsert({
-          id: data.user.id,
-          region,
-          world_name,
-          is_online: true
-        });
-        closeAuthModal();
-        await checkUser();
-        loadListings();
-      }
+      const { error } = await sb.from('profiles').upsert({
+        id: currentUser.id,
+        in_game_name: discordHandle,
+        region,
+        world_name,
+        is_online: true
+      });
+
+      if (error) return alert(error.message);
+      userProfile = { ...(userProfile || {}), region, world_name };
+      document.getElementById('traderWorldBadge').textContent = `${region} · ${world_name}`;
+      closeWorldModal();
+      loadListings();
     }
 
     async function createListing(e) {
       e.preventDefault();
-      if (!currentUser) return openAuthModal();
+      if (!currentUser) return signInWithDiscord();
+
+      if (!userProfile?.world_name) {
+        alert('Please set your Region and World first.');
+        return openWorldModal();
+      }
+
+      const myActiveCount = allListings.filter(r => isStillActive(r) && r.user_id === currentUser.id).length;
+      if (myActiveCount >= MAX_ACTIVE_LISTINGS_PER_USER) {
+        return alert(`You already have ${MAX_ACTIVE_LISTINGS_PER_USER} active listings. Remove one or wait for a timer to expire before posting more.`);
+      }
 
       const days = parseInt(document.getElementById('postDays').value, 10) || 3;
       const expiresAt = new Date(Date.now() + days * 24 * 60 * 60 * 1000).toISOString();
@@ -492,16 +576,28 @@
     async function checkUser() {
       const { data: { user } } = await sb.auth.getUser();
       currentUser = user;
-      if (user) {
-        document.getElementById('postOrderBox').classList.remove('hidden');
-        document.getElementById('authSection').innerHTML = `
-          <a href="averages.html" class="bg-stone-800 hover:bg-stone-700 border border-amber-700/50 text-amber-400 font-semibold px-3 py-2 rounded text-xs transition">
-            Market Averages
-          </a>
-          <span class="text-xs text-stone-400">${user.email}</span>
-          <button type="button" onclick="sb.auth.signOut().then(() => location.reload())" class="bg-stone-800 hover:bg-stone-700 text-xs px-3 py-2 rounded">Sign Out</button>
-        `;
+      if (!user) return;
+
+      document.getElementById('postOrderBox').classList.remove('hidden');
+      const displayName = user.user_metadata?.global_name || user.user_metadata?.full_name || user.email || 'Discord User';
+
+      document.getElementById('authSection').innerHTML = `
+        <a href="averages.html" class="bg-stone-800 hover:bg-stone-700 border border-amber-700/50 text-amber-400 font-semibold px-3 py-2 rounded text-xs transition">
+          Market Averages
+        </a>
+        <span class="text-xs text-stone-300 font-medium">${displayName}</span>
+        <button type="button" onclick="sb.auth.signOut().then(() => location.reload())" class="bg-stone-800 hover:bg-stone-700 text-xs px-3 py-2 rounded">Sign Out</button>
+      `;
+
+      const { data: prof } = await sb.from('profiles').select('region, world_name').eq('id', user.id).maybeSingle();
+      userProfile = prof || null;
+
+      if (userProfile?.world_name) {
+        document.getElementById('traderWorldBadge').textContent = `${userProfile.region || '?'} · ${userProfile.world_name}`;
+      } else {
+        openWorldModal();
       }
+      updateUserCapBadge();
     }
 
     (async () => {
