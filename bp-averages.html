@@ -1,0 +1,542 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>Blueprint Market Averages — Arrakis Exchange</title>
+  <script src="https://cdn.tailwindcss.com"></script>
+  <script src="https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2"></script>
+</head>
+<body class="bg-stone-950 text-stone-100 min-h-screen font-sans">
+
+  <!-- Header -->
+  <header class="border-b border-sky-900/40 bg-stone-900/80 sticky top-0 z-10 backdrop-blur">
+    <div class="max-w-6xl mx-auto px-4 py-4 flex flex-wrap items-center justify-between gap-4">
+      <div>
+        <h1 class="text-2xl font-bold tracking-wider text-sky-400 uppercase">Blueprint Index &amp; Median Prices</h1>
+        <p class="text-xs text-stone-400">Median Solari Prices by Schematic Category Across Active Worlds</p>
+      </div>
+      <div class="flex flex-wrap items-center gap-3">
+        <a href="blueprints.html" class="bg-sky-500 hover:bg-sky-400 text-stone-950 font-semibold px-4 py-2 rounded text-sm transition">
+          Live Blueprints
+        </a>
+        <a href="index.html" class="bg-stone-800 hover:bg-stone-700 border border-amber-700/50 text-amber-400 font-semibold px-4 py-2 rounded text-sm transition">
+          Commodities
+        </a>
+        <a href="averages.html" class="bg-stone-800 hover:bg-stone-700 border border-amber-700/50 text-amber-400 font-semibold px-4 py-2 rounded text-sm transition">
+          Commodity Averages
+        </a>
+      </div>
+    </div>
+  </header>
+
+  <!-- Main Container -->
+  <main class="max-w-6xl mx-auto px-4 py-6 space-y-6">
+
+    <!-- Filters Bar -->
+    <section class="bg-stone-900 border border-stone-800 rounded-lg p-4 grid grid-cols-1 md:grid-cols-3 gap-3">
+      <div>
+        <label class="block text-xs text-stone-400 mb-1">Category</label>
+        <select id="filterCategory" onchange="renderBpAverages()" class="w-full bg-stone-950 border border-stone-700 rounded px-3 py-2 text-sm">
+          <option value="ALL">All Blueprints (267+)</option>
+          <option value="AUGMENT">Augments</option>
+          <option value="ARMOR">Armor</option>
+          <option value="WEAPON">Weapons</option>
+          <option value="VEHICLE">Vehicles</option>
+          <option value="UTILITY">Utility</option>
+        </select>
+      </div>
+
+      <div>
+        <label class="block text-xs text-stone-400 mb-1">Region</label>
+        <select id="filterRegion" onchange="renderBpAverages()" class="w-full bg-stone-950 border border-stone-700 rounded px-3 py-2 text-sm">
+          <option value="ALL">All Regions</option>
+          <option value="NA">North America</option>
+          <option value="EU">Europe</option>
+          <option value="ASIA">Asia-Pacific</option>
+        </select>
+      </div>
+
+      <div>
+        <label class="block text-xs text-stone-400 mb-1">Search Schematic or Tier</label>
+        <input id="filterSearch" oninput="renderBpAverages()" type="text" placeholder="e.g. Lasgun, Mk6, Stillsuit, Shield..." class="w-full bg-stone-950 border border-stone-700 rounded px-3 py-2 text-sm" />
+      </div>
+    </section>
+
+    <!-- Blueprint Averages Table -->
+    <section class="bg-stone-900 border border-stone-800 rounded-lg overflow-hidden">
+      <div class="overflow-x-auto">
+        <table class="w-full text-left text-sm">
+          <thead class="bg-stone-950 text-stone-400 uppercase text-xs border-b border-stone-800">
+            <tr>
+              <th class="px-4 py-3">Category</th>
+              <th class="px-4 py-3">Blueprint / Schematic</th>
+              <th class="px-4 py-3">Median Price</th>
+              <th class="px-4 py-3">Low / High</th>
+              <th class="px-4 py-3">Cheapest World</th>
+              <th class="px-4 py-3 text-right">Active Orders</th>
+            </tr>
+          </thead>
+          <tbody id="bpAveragesBody" class="divide-y divide-stone-800">
+            <tr><td colspan="6" class="px-4 py-8 text-center text-stone-500">Calculating schematic medians...</td></tr>
+          </tbody>
+        </table>
+      </div>
+    </section>
+
+  </main>
+
+  <script>
+    const SUPABASE_URL = 'https://vblstrdfmromxozcbrdm.supabase.co';
+    const SUPABASE_ANON_KEY = 'sb_publishable_Vg7DY4FlzWeia9T5brINaA_5XHRLtJG';
+    const sb = window.supabase.createClient(SUPABASE_URL, SUPABASE_ANON_KEY);
+
+    const FLAG_HIDE_THRESHOLD = 3;
+    const LOCAL_BP_FLAGS_KEY = 'arrakis_exchange_flagged_bp_ids_v1';
+
+    const BLUEPRINT_CATALOG = {
+      AUGMENT: [
+        'Karpov 38 Sniper Barrel',
+        'Lasgun Amplifier',
+        'Lasgun Concentrator',
+        'Lasgun Extender',
+        'Lasgun Focuser',
+        'Lasgun Harmonizer',
+        'Lasgun Low-Draw Emitter',
+        'Lightweight Adjuster',
+        'Longhaul Cargo Expansion',
+        'Longsight Scanner Array',
+        'Maula Pistol Antipersonnel Rounds',
+        'Maula Pistol Barrel Extender',
+        'Maula Pistol Close-Quarters Spring',
+        'Maula Pistol Disruptive Coating',
+        'Maula Pistol Expander',
+        'Maula Pistol Sprayer',
+        'Maula Pistol Tactical Enhancer',
+        'Maula Pistol Weighted Spring Housing',
+        'Missile Launcher Disruptive Coating',
+        'Missile Launcher Fragmenter',
+        'Missile Launcher Heavy Payload',
+        'Missile Launcher Obliterator',
+        'Missile Launcher Quickloader',
+        'Open-Weave Joints',
+        'Overcut Harvester',
+        'Overlong Edge',
+        'Penetrative Reinforcement',
+        'Precision Barrel Adjuster',
+        'Protective Coating',
+        'Pyrocket Decimator',
+        'Pyrocket Quickloader',
+        'Pyrocket Supercharger',
+        'Quick-release Trigger',
+        'Quickcool System',
+        'Quickloader',
+        'Quilted Lining',
+        'Radiation Absorbing Fabrics',
+        'Radiation Shielded Latticing',
+        'Rafiq Snubnose Disruptive Coating',
+        'Rafiq Snubnose Expander',
+        'Rafiq Snubnose Extended Magazine',
+        'Rafiq Snubnose Heavy Kit',
+        'Rafiq Snubnose Marksman',
+        'Rafiq Snubnose Quickdraw Assembly',
+        'Rafiq Snubnose Sprayer',
+        'Rapid-Cycle Regulator',
+        'Rapid-Recovery Field Module',
+        'Recoil Adjuster',
+        'Rhythm Breaker System',
+        'Rockhound Mining Package',
+        'Scattergun Rampage-Enhancement',
+        'Silent Harvest Package',
+        'Skeletonized Hilt',
+        'Slipstream Handling Kit',
+        'Slitted Fabrics',
+        'Steadfast Field Regulator',
+        'Tactical Enhancer',
+        'Tanker Module',
+        'Terrainmaster Handling Kit',
+        'Thermal Layer',
+        'Velox Lift Package',
+        'Vulcan GAU-92 Accelerator',
+        'Vulcan GAU-92 Disruptive Coating',
+        'Vulcan GAU-92 Expander',
+        'Vulcan GAU-92 Focuser',
+        'Vulcan GAU-92 Overclocked Feed',
+        'Vulcan GAU-92 Sprayer',
+        'Weighted Core',
+        'Wintercoat Plating',
+        'Woven Reinforcement'
+      ],
+      ARMOR: [
+        'Auditor Boots',
+        'Auditor Chestplate',
+        'Auditor Gauntlets',
+        'Auditor Helmet',
+        'Auditor Pants',
+        "Bracer’s Boots",
+        "Bracer’s Gloves",
+        "Bracer’s Helmet",
+        "Bracer’s Jacket",
+        "Bracer’s Pants",
+        'Bulwark Boots',
+        'Bulwark Chest',
+        'Bulwark Gloves',
+        'Bulwark Helmet',
+        'Bulwark Leggings',
+        'Circuit Gauntlets',
+        "Clairby’s Insulated Stillsuit Boots",
+        "Clairby’s Insulated Stillsuit Garment",
+        "Clairby’s Insulated Stillsuit Gloves",
+        "Clairby’s Insulated Stillsuit Mask",
+        'Combat Exoskeleton Chestpiece',
+        "Crew Chief’s Stillsuit Garment",
+        'Desert Garb',
+        "Executor's Boots",
+        "Executor's Chestpiece",
+        "Executor's Gauntlets",
+        "Executor's Helmet",
+        "Executor's Pants",
+        "Hannivar’s Insulated Stillsuit Boots",
+        "Hannivar’s Insulated Stillsuit Garment",
+        "Hannivar’s Insulated Stillsuit Gloves",
+        "Hannivar’s Insulated Stillsuit Mask",
+        'Hook-claw Gloves',
+        "Idaho's Charge",
+        'Imperial Stillsuit Boots',
+        'Imperial Stillsuit Garment',
+        'Imperial Stillsuit Gloves',
+        'Imperial Stillsuit Mask',
+        'Ix-core Leggings',
+        "Larik’s Boots",
+        "Larik’s Chestplate",
+        "Larik’s Gauntlets",
+        "Larik’s Helmet",
+        "Larik’s Pants",
+        'Liquidator Boots',
+        'Liquidator Gloves',
+        'Liquidator Helmet',
+        'Liquidator Jacket',
+        'Liquidator Pants',
+        "Pardot's Hood",
+        'Phantom Whisper Chestpiece',
+        'Phantom Whisper Helm',
+        'Pincushion Boots',
+        'Pincushion Chestpiece',
+        'Pincushion Gauntlets',
+        'Pincushion Helmet',
+        'Pincushion Pants',
+        'Power Harness',
+        "Shaddam's Bladder",
+        'Tabr Softstep Boots',
+        'Tactical Radiation Suit',
+        'The Forge Boots',
+        'The Forge Chestpiece',
+        'The Forge Gloves',
+        'The Forge Helmet',
+        'The Forge Pants',
+        "Villari's Stillsuit Boots",
+        "Villari's Stillsuit Garment",
+        "Villari's Stillsuit Gloves",
+        "Villari's Stillsuit Mask",
+        'Wayfinder Helm',
+        "Yueh's Reaper Gloves"
+      ],
+      WEAPON: [
+        'A Dart for Every Man',
+        'Ambition',
+        'Avalanche',
+        "Bashar's Command",
+        "Bewt’s Retinue",
+        'Bjondax Hunter',
+        'Black Market K-28 Lasgun',
+        'Blind Fury',
+        'Borderspitter',
+        'Branding Blade',
+        'Breath of the Gloom',
+        'Broken Chain',
+        'Burning Blades',
+        "Cairn's Due",
+        'Calibrant',
+        'Cauterizer',
+        'Clean Harvest',
+        'Consequence',
+        'Dunewatcher',
+        "Eel’s Tooth",
+        'Experimental Lightning Gun',
+        "Feyd's Drinker",
+        'Firedamp',
+        'Glasser',
+        "Halleck's Pick",
+        "Hawat's Counter",
+        'Hell-Fury Pistol',
+        "Idaho's Lesson",
+        "Indara's Lullaby",
+        "Leech’s Maw",
+        "Melena’s Chorus",
+        'Nunatak Doorwarden',
+        "Ordos's Auger",
+        "Orlek’s Tab",
+        'Paid in Full',
+        'Penetrator',
+        'Perforator',
+        'Plasma Cannon',
+        'Plastanium Pyrocket',
+        'Prescient Edge',
+        'Quietus',
+        'Regis Burst Drillshot',
+        'Regis Disruptor Pistol',
+        'Regis Tripleshot Repeating Rifle',
+        'Replica Pulse-knife',
+        'Replica Pulse-sword',
+        "Rondo’s Partner",
+        'Salusan Vengeance',
+        'Sardaukar Intimidator',
+        'Seethe',
+        "Serpent’s Fang",
+        'Shellburster',
+        "Shishakli's Bite",
+        'Spike Hilt Sword',
+        'Spitting Cobra',
+        'Static Needle',
+        'The Ancient Way',
+        'The Angry Adder',
+        "The Beast's Tithe",
+        'The Hateful Barker',
+        "The Na-Baron's Choice",
+        'Vaporizer',
+        'Way of the Misr',
+        'Whiteout'
+      ],
+      VEHICLE: [
+        'Albatross Wing Module Mk6',
+        'Bigger Buggy Boot Mk6',
+        'Bluddshot Buggy Engine Mk6',
+        'Breakrunner Buggy Engine Mk6',
+        'Bulldog Sandcrawler Tread Mk6',
+        'Cargomaster Buggy Ice Cutteray Mk6',
+        'Carrier Ornithopter Water Container',
+        'Coldstart Assault Generator Mk6',
+        'Coldstart Buggy Generator Mk6',
+        'Coldstart Carrier Generator Mk6',
+        'Coldstart Sandbike Generator Mk6',
+        'Coldstart Scout Generator Mk6',
+        'Coldstart Treadwheel Generator Mk6',
+        'Condor Carrier Ornithopter Wing Mk6',
+        'Convoy Carrier Ornithopter Main Hull Mk6',
+        'Dampened Sandcrawler Treads',
+        'Deepwell Assault Ornithopter Water Storage',
+        'Deepwell Buggy Water Storage',
+        'Deepwell Scout Ornithopter Water Storage',
+        'Focused Buggy Cutteray Mk6',
+        'Gyrfalcon Assault Ornithopter Thruster Mk6',
+        'Hummingbird Wing Module Mk6',
+        'Ice-Bite Buggy Tread Mk6',
+        'Icespike Treadwheel Tread Mk6',
+        'Ironhide Sandcrawler Cabin Mk6',
+        'Kestrel Scout Ornithopter Wing Mk6',
+        'Longhaul Sandcrawler Generator Mk6',
+        'Mohandis Sandbike Engine Mk6',
+        'Night Rider Sandbike Boost Mk6',
+        'Rattler Boost Module Mk6',
+        'Roc Carrier Wing',
+        'Scrapwall Treadwheel Hull Mk6',
+        'Steady Assault Boost Module Mk6',
+        'Steady Carrier Boost Module Mk6',
+        'Steady Treadwheel Boost Module Mk6',
+        'Stormrider Boost Module Mk6',
+        'Swift Treadwheel Engine Mk6',
+        'Upgraded Regis Spice Container',
+        'Walker Sandcrawler Engine Mk6'
+      ],
+      UTILITY: [
+        'Accelerator Power Pack',
+        'Adaptive Holtzman Shield',
+        'Buoyant Reaper Mk6',
+        'Collapsible Dew Reaper Mk6',
+        'Compact Compactor Mk6',
+        'Elohim-Class Suspensor Belt',
+        'Experimental Toxin-Absorption Pills',
+        'Filter Extractor Mk6',
+        'Flickering Aegis',
+        'Hajra Literjon Mk6',
+        'Impure Extractor Mk6',
+        "Kynes's Cutteray",
+        'Omni Focused Dew Scythe',
+        'Prospectors Power Pack',
+        'Sentinel Belt',
+        "The Baron's Bloodbag",
+        "The Emperor's Wings Mk6",
+        'The Last Joint',
+        'The Specialist',
+        'Thermal Stabilizer',
+        'Wormbait',
+        'Young Sparky Mk6'
+      ]
+    };
+
+    let allBlueprints = [];
+
+    function getLocalFlaggedIds() {
+      try {
+        return JSON.parse(localStorage.getItem(LOCAL_BP_FLAGS_KEY) || '[]');
+      } catch {
+        return [];
+      }
+    }
+
+    function getExpiresAtMs(row) {
+      if (row.expires_at) {
+        const exp = new Date(row.expires_at).getTime();
+        if (!Number.isNaN(exp)) return exp;
+      }
+      const days = Number(row.duration_days) > 0 ? Number(row.duration_days) : 3;
+      const baseMs = row.created_at ? new Date(row.created_at).getTime() : Date.now();
+      return (Number.isNaN(baseMs) ? Date.now() : baseMs) + days * 24 * 60 * 60 * 1000;
+    }
+
+    function isFlaggedOut(row) {
+      if (Number(row.flag_count || 0) >= FLAG_HIDE_THRESHOLD) return true;
+      return getLocalFlaggedIds().includes(String(row.id));
+    }
+
+    function isStillActive(row) {
+      return row.is_active !== false && getExpiresAtMs(row) > Date.now() && !isFlaggedOut(row);
+    }
+
+    function computeMedian(values) {
+      if (!values.length) return 0;
+      const sorted = [...values].sort((a, b) => a - b);
+      const mid = Math.floor(sorted.length / 2);
+      if (sorted.length % 2 !== 0) return Math.round(sorted[mid]);
+      return Math.round((sorted[mid - 1] + sorted[mid]) / 2);
+    }
+
+    function categoryBadge(cat) {
+      if (cat === 'AUGMENT') {
+        return `<span class="px-2 py-0.5 text-[11px] font-bold uppercase rounded bg-purple-950 text-purple-300 border border-purple-700/60">Augment</span>`;
+      }
+      if (cat === 'ARMOR') {
+        return `<span class="px-2 py-0.5 text-[11px] font-bold uppercase rounded bg-emerald-950 text-emerald-300 border border-emerald-700/60">Armor</span>`;
+      }
+      if (cat === 'VEHICLE') {
+        return `<span class="px-2 py-0.5 text-[11px] font-bold uppercase rounded bg-amber-950 text-amber-300 border border-amber-700/60">Vehicle</span>`;
+      }
+      if (cat === 'UTILITY') {
+        return `<span class="px-2 py-0.5 text-[11px] font-bold uppercase rounded bg-cyan-950 text-cyan-300 border border-cyan-700/60">Utility</span>`;
+      }
+      return `<span class="px-2 py-0.5 text-[11px] font-bold uppercase rounded bg-rose-950 text-rose-300 border border-rose-700/60">Weapon</span>`;
+    }
+
+    async function loadBlueprints() {
+      const { data, error } = await sb
+        .from('blueprints')
+        .select('*')
+        .eq('is_active', true);
+
+      if (!error && data) {
+        allBlueprints = data;
+        renderBpAverages();
+      }
+    }
+
+    function renderBpAverages() {
+      const catFilter = document.getElementById('filterCategory').value;
+      const regionFilter = document.getElementById('filterRegion').value;
+      const searchQuery = document.getElementById('filterSearch').value.trim().toLowerCase();
+      const tbody = document.getElementById('bpAveragesBody');
+
+      const activeRows = allBlueprints
+        .filter(isStillActive)
+        .filter(row => {
+          if (regionFilter !== 'ALL' && row.region !== regionFilter) return false;
+          return true;
+        });
+
+      const categoriesToCheck = catFilter === 'ALL'
+        ? ['AUGMENT', 'ARMOR', 'WEAPON', 'VEHICLE', 'UTILITY']
+        : [catFilter];
+
+      // Build map of Category + Blueprint Name -> rows
+      const grouped = new Map();
+
+      categoriesToCheck.forEach(cat => {
+        (BLUEPRINT_CATALOG[cat] || []).forEach(name => {
+          const key = `${cat}::${name.toLowerCase()}`;
+          grouped.set(key, { category: cat, name, rows: [] });
+        });
+      });
+
+      // Include active listings (including any custom schematic names players typed)
+      activeRows.forEach(row => {
+        const cat = row.category || 'WEAPON';
+        if (!categoriesToCheck.includes(cat)) return;
+        const cleanName = (row.blueprint_name || '').trim();
+        if (!cleanName) return;
+        const key = `${cat}::${cleanName.toLowerCase()}`;
+        if (!grouped.has(key)) {
+          grouped.set(key, { category: cat, name: cleanName, rows: [] });
+        }
+        grouped.get(key).rows.push(row);
+      });
+
+      const entries = [...grouped.values()].filter(entry => {
+        if (!searchQuery) return true;
+        const matchesName = entry.name.toLowerCase().includes(searchQuery) || entry.category.toLowerCase().includes(searchQuery);
+        const matchesRowMeta = entry.rows.some(r =>
+          (r.tier || '').toLowerCase().includes(searchQuery) ||
+          (r.notes || '').toLowerCase().includes(searchQuery) ||
+          (r.world_name || '').toLowerCase().includes(searchQuery)
+        );
+        return matchesName || matchesRowMeta;
+      });
+
+      if (!entries.length) {
+        tbody.innerHTML = `<tr><td colspan="6" class="px-4 py-8 text-center text-stone-500">No blueprints match that filter.</td></tr>`;
+        return;
+      }
+
+      tbody.innerHTML = entries.map(entry => {
+        const sortedRows = [...entry.rows].sort((a, b) => Number(a.price_solari) - Number(b.price_solari));
+
+        if (!sortedRows.length) {
+          return `
+            <tr class="hover:bg-stone-800/40">
+              <td class="px-4 py-3 whitespace-nowrap">${categoryBadge(entry.category)}</td>
+              <td class="px-4 py-3 font-medium text-stone-200">${entry.name}</td>
+              <td class="px-4 py-3 text-stone-500">—</td>
+              <td class="px-4 py-3 text-stone-500 text-xs">—</td>
+              <td class="px-4 py-3 text-stone-500 text-xs">—</td>
+              <td class="px-4 py-3 text-right text-stone-500 text-xs">0</td>
+            </tr>
+          `;
+        }
+
+        const prices = sortedRows.map(r => Number(r.price_solari) || 0);
+        const median = computeMedian(prices);
+        const low = prices[0];
+        const high = prices[prices.length - 1];
+        const cheapest = sortedRows[0];
+
+        return `
+          <tr class="hover:bg-stone-800/40">
+            <td class="px-4 py-3 whitespace-nowrap">${categoryBadge(entry.category)}</td>
+            <td class="px-4 py-3 font-medium text-stone-100">
+              ${entry.name}
+              ${cheapest.tier ? `<span class="ml-1.5 px-1.5 py-0.5 text-[11px] font-semibold rounded bg-stone-800 text-sky-300">${cheapest.tier}</span>` : ''}
+            </td>
+            <td class="px-4 py-3 font-bold text-emerald-400 whitespace-nowrap">${median.toLocaleString()} Solari</td>
+            <td class="px-4 py-3 text-xs text-stone-300 whitespace-nowrap">${low.toLocaleString()} / ${high.toLocaleString()}</td>
+            <td class="px-4 py-3 text-xs text-stone-200 whitespace-nowrap">${cheapest.region || '?'} · ${cheapest.world_name || 'Unknown World'}</td>
+            <td class="px-4 py-3 text-right font-semibold text-stone-300">${sortedRows.length}</td>
+          </tr>
+        `;
+      }).join('');
+    }
+
+    (async () => {
+      await loadBlueprints();
+      setInterval(renderBpAverages, 60000);
+    })();
+  </script>
+</body>
+</html>
