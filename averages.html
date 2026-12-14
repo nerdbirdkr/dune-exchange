@@ -1,0 +1,198 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>CHOAM Market Averages — Arrakis Exchange</title>
+  <script src="https://cdn.tailwindcss.com"></script>
+  <script src="https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2"></script>
+</head>
+<body class="bg-stone-950 text-stone-100 min-h-screen font-sans">
+
+  <!-- Header -->
+  <header class="border-b border-amber-900/40 bg-stone-900/80 sticky top-0 z-10 backdrop-blur">
+    <div class="max-w-6xl mx-auto px-4 py-4 flex flex-wrap items-center justify-between gap-4">
+      <div>
+        <h1 class="text-2xl font-bold tracking-wider text-amber-500 uppercase">CHOAM Index &amp; Averages</h1>
+        <p class="text-xs text-stone-400">Average Solari Prices by Commodity Ticker Across Active Worlds</p>
+      </div>
+      <div class="flex items-center gap-3">
+        <a href="index.html" class="bg-amber-600 hover:bg-amber-500 text-stone-950 font-semibold px-4 py-2 rounded text-sm transition">
+          Back to Live Board
+        </a>
+      </div>
+    </div>
+  </header>
+
+  <!-- Main Container -->
+  <main class="max-w-6xl mx-auto px-4 py-6 space-y-6">
+
+    <!-- Filter & Search Bar -->
+    <section class="bg-stone-900 border border-stone-800 rounded-lg p-4 grid grid-cols-1 md:grid-cols-2 gap-3">
+      <div>
+        <label class="block text-xs text-stone-400 mb-1">Region</label>
+        <select id="filterRegion" onchange="renderAverages()" class="w-full bg-stone-950 border border-stone-700 rounded px-3 py-2 text-sm">
+          <option value="ALL">All Regions</option>
+          <option value="NA">North America</option>
+          <option value="EU">Europe</option>
+          <option value="ASIA">Asia-Pacific</option>
+        </select>
+      </div>
+      <div>
+        <label class="block text-xs text-stone-400 mb-1">Filter by Ticker or Commodity</label>
+        <input id="filterSearch" oninput="renderAverages()" type="text" placeholder="e.g. MLG, STL, Spice, Iron..." class="w-full bg-stone-950 border border-stone-700 rounded px-3 py-2 text-sm" />
+      </div>
+    </section>
+
+    <!-- NYSE-Style Averages Board -->
+    <section class="bg-stone-900 border border-stone-800 rounded-lg overflow-hidden">
+      <div class="overflow-x-auto">
+        <table class="w-full text-left text-sm">
+          <thead class="bg-stone-950 text-stone-400 uppercase text-xs border-b border-stone-800">
+            <tr>
+              <th class="px-4 py-3">Ticker</th>
+              <th class="px-4 py-3">Commodity</th>
+              <th class="px-4 py-3">Avg Price</th>
+              <th class="px-4 py-3">Low / High</th>
+              <th class="px-4 py-3">Cheapest World</th>
+              <th class="px-4 py-3 text-right">Active Orders</th>
+            </tr>
+          </thead>
+          <tbody id="averagesBody" class="divide-y divide-stone-800">
+            <tr><td colspan="6" class="px-4 py-8 text-center text-stone-500">Calculating commodity averages...</td></tr>
+          </tbody>
+        </table>
+      </div>
+    </section>
+
+  </main>
+
+  <script>
+    const SUPABASE_URL = 'https://vblstrdfmromxozcbrdm.supabase.co';
+    const SUPABASE_ANON_KEY = 'sb_publishable_Vg7DY4FlzWeia9T5brINaA_5XHRLtJG';
+    const sb = window.supabase.createClient(SUPABASE_URL, SUPABASE_ANON_KEY);
+
+    const ITEMS = [
+      { id: 'plant_fiber', name: 'Plant Fiber', ticker: 'FBR' },
+      { id: 'spice_sand', name: 'Spice Sand', ticker: 'SND' },
+      { id: 'spice_melange', name: 'Spice Melange', ticker: 'MLG' },
+      { id: 'copper_ore', name: 'Copper Ore', ticker: 'CPO' },
+      { id: 'iron_ore', name: 'Iron Ore', ticker: 'IRO' },
+      { id: 'carbon_ore', name: 'Carbon Ore', ticker: 'CBO' },
+      { id: 'aluminum_ore', name: 'Aluminum Ore', ticker: 'ALO' },
+      { id: 'jasmium_crystal', name: 'Jasmium Crystal', ticker: 'JSM' },
+      { id: 'titanium_ore', name: 'Titanium Ore', ticker: 'TIO' },
+      { id: 'stravidium_mass', name: 'Stravidium Mass', ticker: 'STR' },
+      { id: 'copper_ingot', name: 'Copper Ingot', ticker: 'CPI' },
+      { id: 'iron_ingot', name: 'Iron Ingot', ticker: 'IRI' },
+      { id: 'steel_ingot', name: 'Steel Ingot', ticker: 'STL' },
+      { id: 'aluminum_ingot', name: 'Aluminum Ingot', ticker: 'ALI' },
+      { id: 'duraluminum_ingot', name: 'Duraluminum Ingot', ticker: 'DURL' },
+      { id: 'plastanium_ingot', name: 'Plastanium Ingot', ticker: 'PLST' },
+      { id: 'silicone_block', name: 'Silicone Block', ticker: 'SLK' },
+      { id: 'cobalt_paste', name: 'Cobalt Paste', ticker: 'CBP' },
+      { id: 'plastone', name: 'Plastone', ticker: 'PLS' },
+      { id: 'holtzman_actuator', name: 'Holtzman Actuator', ticker: 'HLZ' },
+      { id: 'complex_machinery', name: 'Complex Machinery', ticker: 'CMX' },
+      { id: 'industrial_pump', name: 'Industrial Pump', ticker: 'PMP' },
+      { id: 'diamondine_dust', name: 'Diamondine Dust', ticker: 'DMD' },
+      { id: 'fuel_cell', name: 'Fuel Cell', ticker: 'FCL' },
+      { id: 'schematic_tier6_unique', name: 'Unique Tier 6 Schematic', ticker: 'T6S' },
+      { id: 'vehicle_module_ornithopter', name: 'Ornithopter Module / Part', ticker: 'ORN' }
+    ];
+
+    let allListings = [];
+
+    function getExpiresAtMs(row) {
+      if (row.expires_at) {
+        const exp = new Date(row.expires_at).getTime();
+        if (!Number.isNaN(exp)) return exp;
+      }
+      const days = Number(row.duration_days) > 0 ? Number(row.duration_days) : 3;
+      const baseMs = row.created_at ? new Date(row.created_at).getTime() : Date.now();
+      return (Number.isNaN(baseMs) ? Date.now() : baseMs) + days * 24 * 60 * 60 * 1000;
+    }
+
+    function isStillActive(row) {
+      return row.is_active !== false && getExpiresAtMs(row) > Date.now();
+    }
+
+    async function loadListings() {
+      const { data, error } = await sb
+        .from('listings')
+        .select('*, profiles(region, world_name)')
+        .eq('is_active', true);
+
+      if (!error && data) {
+        allListings = data;
+        renderAverages();
+      }
+    }
+
+    function renderAverages() {
+      const regionFilter = document.getElementById('filterRegion').value;
+      const searchQuery = document.getElementById('filterSearch').value.trim().toLowerCase();
+      const tbody = document.getElementById('averagesBody');
+
+      const activeRows = allListings
+        .filter(isStillActive)
+        .filter(row => {
+          if (regionFilter !== 'ALL' && row.profiles?.region !== regionFilter) return false;
+          return true;
+        });
+
+      const visibleItems = ITEMS.filter(item => {
+        if (!searchQuery) return true;
+        return item.ticker.toLowerCase().includes(searchQuery) || item.name.toLowerCase().includes(searchQuery);
+      });
+
+      if (!visibleItems.length) {
+        tbody.innerHTML = `<tr><td colspan="6" class="px-4 py-8 text-center text-stone-500">No commodities match that filter.</td></tr>`;
+        return;
+      }
+
+      tbody.innerHTML = visibleItems.map(item => {
+        const rows = activeRows
+          .filter(r => r.item_id === item.id)
+          .sort((a, b) => Number(a.price_solari) - Number(b.price_solari));
+
+        if (!rows.length) {
+          return `
+            <tr class="hover:bg-stone-800/40">
+              <td class="px-4 py-3"><span class="px-2 py-0.5 text-xs font-bold rounded bg-stone-800 text-amber-400">${item.ticker}</span></td>
+              <td class="px-4 py-3 font-medium text-stone-200">${item.name}</td>
+              <td class="px-4 py-3 text-stone-500">—</td>
+              <td class="px-4 py-3 text-stone-500 text-xs">—</td>
+              <td class="px-4 py-3 text-stone-500 text-xs">—</td>
+              <td class="px-4 py-3 text-right text-stone-500 text-xs">0</td>
+            </tr>
+          `;
+        }
+
+        const prices = rows.map(r => Number(r.price_solari) || 0);
+        const avg = Math.round(prices.reduce((a, b) => a + b, 0) / prices.length);
+        const low = prices[0];
+        const high = prices[prices.length - 1];
+        const cheapestRow = rows[0];
+        const p = cheapestRow.profiles || {};
+
+        return `
+          <tr class="hover:bg-stone-800/40">
+            <td class="px-4 py-3"><span class="px-2 py-0.5 text-xs font-bold rounded bg-amber-950 text-amber-400 border border-amber-700/50">${item.ticker}</span></td>
+            <td class="px-4 py-3 font-medium text-stone-100">${item.name}</td>
+            <td class="px-4 py-3 font-bold text-emerald-400">${avg.toLocaleString()} Solari</td>
+            <td class="px-4 py-3 text-xs text-stone-300">${low.toLocaleString()} / ${high.toLocaleString()}</td>
+            <td class="px-4 py-3 text-xs text-stone-200">${p.region || '?'} · ${p.world_name || 'Unknown World'}</td>
+            <td class="px-4 py-3 text-right font-semibold text-stone-300">${rows.length}</td>
+          </tr>
+        `;
+      }).join('');
+    }
+
+    (async () => {
+      await loadListings();
+      setInterval(renderAverages, 60000);
+    })();
+  </script>
+</body>
+</html>
