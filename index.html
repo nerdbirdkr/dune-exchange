@@ -17,7 +17,7 @@
         <p class="text-xs text-stone-400">Cross-Server Player Marketplace for Dune: Awakening</p>
       </div>
       <div id="authSection" class="flex items-center gap-3">
-        <button onclick="openAuthModal()" class="bg-amber-600 hover:bg-amber-500 text-stone-950 font-semibold px-4 py-2 rounded text-sm transition">
+        <button type="button" onclick="openAuthModal()" class="bg-amber-600 hover:bg-amber-500 text-stone-950 font-semibold px-4 py-2 rounded text-sm transition">
           Sign In / Post Order
         </button>
       </div>
@@ -32,9 +32,9 @@
       <div>
         <label class="block text-xs text-stone-400 mb-1">Order Type</label>
         <div class="grid grid-cols-3 gap-1 bg-stone-950 p-1 rounded border border-stone-800">
-          <button onclick="setTypeFilter('ALL')" id="btn-ALL" class="type-btn bg-amber-600 text-stone-950 font-bold text-xs py-1.5 rounded">ALL</button>
-          <button onclick="setTypeFilter('WTS')" id="btn-WTS" class="type-btn text-stone-300 text-xs py-1.5 rounded hover:bg-stone-800">SELLING</button>
-          <button onclick="setTypeFilter('WTB')" id="btn-WTB" class="type-btn text-stone-300 text-xs py-1.5 rounded hover:bg-stone-800">BUYING</button>
+          <button type="button" onclick="setTypeFilter('ALL')" id="btn-ALL" class="type-btn bg-amber-600 text-stone-950 font-bold text-xs py-1.5 rounded">ALL</button>
+          <button type="button" onclick="setTypeFilter('WTS')" id="btn-WTS" class="type-btn text-stone-300 text-xs py-1.5 rounded hover:bg-stone-800">SELLING</button>
+          <button type="button" onclick="setTypeFilter('WTB')" id="btn-WTB" class="type-btn text-stone-300 text-xs py-1.5 rounded hover:bg-stone-800">BUYING</button>
         </div>
       </div>
 
@@ -111,7 +111,7 @@
     <div class="bg-stone-900 border border-stone-700 rounded-lg max-w-md w-full p-6 space-y-4">
       <div class="flex justify-between items-center">
         <h3 class="text-lg font-bold text-amber-500">Trader Account & Server Info</h3>
-        <button onclick="closeAuthModal()" class="text-stone-400 hover:text-white">&times;</button>
+        <button type="button" onclick="closeAuthModal()" class="text-stone-400 hover:text-white">&times;</button>
       </div>
       <p class="text-xs text-stone-400">Enter your email and password, plus your home server so buyers know where to find you.</p>
       <form onsubmit="handleLogin(event)" class="space-y-3">
@@ -135,9 +135,6 @@
   </div>
 
   <script>
-    // ==========================================
-    // 1. PASTE YOUR SUPABASE KEYS HERE
-    // ==========================================
     const SUPABASE_URL = 'https://vblstrdfmromxozcbrdm.supabase.co';
     const SUPABASE_ANON_KEY = 'sb_publishable_Vg7DY4FlzWeia9T5brINaA_5XHRLtJG';
     const sb = window.supabase.createClient(SUPABASE_URL, SUPABASE_ANON_KEY);
@@ -182,6 +179,17 @@
       document.getElementById('postItem').innerHTML += `<option value="${item.id}">${item.name}</option>`;
     });
 
+    function openAuthModal() {
+      document.getElementById('authModal').classList.remove('hidden');
+    }
+
+    function closeAuthModal() {
+      document.getElementById('authModal').classList.add('hidden');
+    }
+
+    window.openAuthModal = openAuthModal;
+    window.closeAuthModal = closeAuthModal;
+
     function setTypeFilter(type) {
       currentTypeFilter = type;
       document.querySelectorAll('.type-btn').forEach(btn => {
@@ -224,14 +232,14 @@
       const status = row.trade_status || 'open';
 
       let buttons = `
-        <button onclick='copyWhisper(${JSON.stringify(whisper)})' class="bg-stone-800 hover:bg-stone-700 text-xs px-2.5 py-1.5 rounded transition">
+        <button type="button" onclick='copyWhisper(${JSON.stringify(whisper)})' class="bg-stone-800 hover:bg-stone-700 text-xs px-2.5 py-1.5 rounded transition">
           Copy Whisper
         </button>
       `;
 
       if (!currentUser) {
         buttons += `
-          <button onclick="openAuthModal()" class="bg-amber-600 hover:bg-amber-500 text-stone-950 font-semibold text-xs px-2.5 py-1.5 rounded transition">
+          <button type="button" onclick="openAuthModal()" class="bg-amber-600 hover:bg-amber-500 text-stone-950 font-semibold text-xs px-2.5 py-1.5 rounded transition">
             Sign In to Trade
           </button>
         `;
@@ -240,7 +248,7 @@
 
       if (!isOwner && status === 'open') {
         buttons += `
-          <button onclick="requestTrade('${row.id}')" class="bg-amber-600 hover:bg-amber-500 text-stone-950 font-semibold text-xs px-2.5 py-1.5 rounded transition">
+          <button type="button" onclick="requestTrade('${row.id}')" class="bg-amber-600 hover:bg-amber-500 text-stone-950 font-semibold text-xs px-2.5 py-1.5 rounded transition">
             Request Trade
           </button>
         `;
@@ -248,7 +256,7 @@
 
       if (isOwner && status === 'contacted') {
         buttons += `
-          <button onclick="acceptContact('${row.id}')" class="bg-emerald-600 hover:bg-emerald-500 text-stone-950 font-semibold text-xs px-2.5 py-1.5 rounded transition">
+          <button type="button" onclick="acceptContact('${row.id}')" class="bg-emerald-600 hover:bg-emerald-500 text-stone-950 font-semibold text-xs px-2.5 py-1.5 rounded transition">
             Accept Contact
           </button>
         `;
@@ -256,7 +264,7 @@
 
       if (isBuyer && (status === 'contacted' || status === 'accepted')) {
         buttons += `
-          <button onclick="completeTrade('${row.id}')" class="bg-sky-600 hover:bg-sky-500 text-stone-950 font-semibold text-xs px-2.5 py-1.5 rounded transition">
+          <button type="button" onclick="completeTrade('${row.id}')" class="bg-sky-600 hover:bg-sky-500 text-stone-950 font-semibold text-xs px-2.5 py-1.5 rounded transition">
             Received & Close
           </button>
         `;
@@ -264,7 +272,7 @@
 
       if (isOwner && status !== 'open') {
         buttons += `
-          <button onclick="resetTrade('${row.id}')" class="bg-stone-800 hover:bg-stone-700 text-stone-300 text-xs px-2.5 py-1.5 rounded transition">
+          <button type="button" onclick="resetTrade('${row.id}')" class="bg-stone-800 hover:bg-stone-700 text-stone-300 text-xs px-2.5 py-1.5 rounded transition">
             Reset
           </button>
         `;
@@ -372,9 +380,6 @@
       alert('Copied in-game whisper to clipboard:\n\n' + text);
     }
 
-    function openAuthModal() { document.getElementById('authModal').classList.remove('hidden'); }
-    function closeAuthModal() { document.getElementById('authModal').classList.add('hidden'); }
-
     async function handleLogin(e) {
       e.preventDefault();
       const email = document.getElementById('authEmail').value;
@@ -433,7 +438,7 @@
         document.getElementById('postOrderBox').classList.remove('hidden');
         document.getElementById('authSection').innerHTML = `
           <span class="text-xs text-stone-400">${user.email}</span>
-          <button onclick="sb.auth.signOut().then(() => location.reload())" class="bg-stone-800 hover:bg-stone-700 text-xs px-3 py-2 rounded">Sign Out</button>
+          <button type="button" onclick="sb.auth.signOut().then(() => location.reload())" class="bg-stone-800 hover:bg-stone-700 text-xs px-3 py-2 rounded">Sign Out</button>
         `;
       }
     }
