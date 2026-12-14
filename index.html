@@ -135,7 +135,7 @@
         <div class="flex flex-wrap items-center gap-2 text-xs">
           <span id="traderWorldBadge" class="text-stone-300 bg-stone-950 border border-stone-800 px-2.5 py-1 rounded">World not set</span>
           <button type="button" onclick="openWorldModal()" class="text-amber-400 hover:text-amber-300 underline">Change World</button>
-          <span id="activeCapBadge" class="text-stone-400">0 / 8 active</span>
+          <span id="activeCapBadge" class="text-stone-400">0 / 50 active</span>
         </div>
       </div>
       <form onsubmit="createListing(event)" class="grid grid-cols-1 md:grid-cols-6 gap-3">
@@ -180,7 +180,7 @@
     <section class="bg-stone-900 border border-stone-800 rounded-lg p-5 space-y-3">
       <h2 class="text-sm font-bold uppercase tracking-wider text-amber-400">How This Commodity Board Works</h2>
       <p class="text-xs text-stone-400">
-        All actual buying and selling happens safely through the in-game CHOAM Exchange for Solari. Sign in with Discord to post prices (max 8 active listings per account) and flag fake troll prices. Check <a href="averages.html" class="text-amber-400 underline">Market Averages</a> for commodity medians, <a href="bp-averages.html" class="text-sky-300 underline">BP Averages</a> for schematic medians, or browse <a href="blueprints.html" class="text-sky-400 underline">Blueprints</a> for schematics.
+        All actual buying and selling happens safely through the in-game CHOAM Exchange for Solari. Sign in with Discord to post prices (max 50 active listings per account) and flag fake troll prices. Check <a href="averages.html" class="text-amber-400 underline">Market Averages</a> for commodity medians, <a href="bp-averages.html" class="text-sky-300 underline">BP Averages</a> for schematic medians, or browse <a href="blueprints.html" class="text-sky-400 underline">Blueprints</a> for schematics.
       </p>
       <div class="grid grid-cols-1 md:grid-cols-3 gap-3 text-xs">
         <div class="bg-stone-950 border border-stone-800 rounded p-3 space-y-1">
@@ -234,7 +234,7 @@
     const SUPABASE_ANON_KEY = 'sb_publishable_Vg7DY4FlzWeia9T5brINaA_5XHRLtJG';
     const sb = window.supabase.createClient(SUPABASE_URL, SUPABASE_ANON_KEY);
 
-    const MAX_ACTIVE_LISTINGS_PER_USER = 8;
+    const MAX_ACTIVE_LISTINGS_PER_USER = 50;
     const FLAG_HIDE_THRESHOLD = 3;
     const LOCAL_FLAGS_KEY = 'arrakis_exchange_flagged_ids_v1';
 
