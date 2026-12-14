@@ -1,0 +1,338 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>Arrakis Exchange — Dune: Awakening Player Trade Board</title>
+  <script src="https://cdn.tailwindcss.com"></script>
+  <script src="https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2"></script>
+</head>
+<body class="bg-stone-950 text-stone-100 min-h-screen font-sans">
+
+  <!-- Header -->
+  <header class="border-b border-amber-900/40 bg-stone-900/80 sticky top-0 z-10 backdrop-blur">
+    <div class="max-w-6xl mx-auto px-4 py-4 flex flex-wrap items-center justify-between gap-4">
+      <div>
+        <h1 class="text-2xl font-bold tracking-wider text-amber-500 uppercase">Arrakis Exchange</h1>
+        <p class="text-xs text-stone-400">Cross-Server Player Marketplace for Dune: Awakening</p>
+      </div>
+      <div id="authSection" class="flex items-center gap-3">
+        <button onclick="openAuthModal()" class="bg-amber-600 hover:bg-amber-500 text-stone-950 font-semibold px-4 py-2 rounded text-sm transition">
+          Sign In / Post Order
+        </button>
+      </div>
+    </div>
+  </header>
+
+  <!-- Main Container -->
+  <main class="max-w-6xl mx-auto px-4 py-6 space-y-6">
+
+    <!-- Filters Bar -->
+    <section class="bg-stone-900 border border-stone-800 rounded-lg p-4 grid grid-cols-1 md:grid-cols-4 gap-3">
+      <div>
+        <label class="block text-xs text-stone-400 mb-1">Order Type</label>
+        <div class="grid grid-cols-3 gap-1 bg-stone-950 p-1 rounded border border-stone-800">
+          <button onclick="setTypeFilter('ALL')" id="btn-ALL" class="type-btn bg-amber-600 text-stone-950 font-bold text-xs py-1.5 rounded">ALL</button>
+          <button onclick="setTypeFilter('WTS')" id="btn-WTS" class="type-btn text-stone-300 text-xs py-1.5 rounded hover:bg-stone-800">SELLING</button>
+          <button onclick="setTypeFilter('WTB')" id="btn-WTB" class="type-btn text-stone-300 text-xs py-1.5 rounded hover:bg-stone-800">BUYING</button>
+        </div>
+      </div>
+
+      <div>
+        <label class="block text-xs text-stone-400 mb-1">Commodity / Item</label>
+        <select id="filterItem" onchange="renderListings()" class="w-full bg-stone-950 border border-stone-700 rounded px-3 py-2 text-sm">
+          <option value="ALL">All Commodities</option>
+        </select>
+      </div>
+
+      <div>
+        <label class="block text-xs text-stone-400 mb-1">Region</label>
+        <select id="filterRegion" onchange="renderListings()" class="w-full bg-stone-950 border border-stone-700 rounded px-3 py-2 text-sm">
+          <option value="ALL">All Regions</option>
+          <option value="NA">North America</option>
+          <option value="EU">Europe</option>
+          <option value="ASIA">Asia-Pacific</option>
+        </select>
+      </div>
+
+      <div>
+        <label class="block text-xs text-stone-400 mb-1">Search World / Sietch</label>
+        <input id="filterServer" oninput="renderListings()" type="text" placeholder="e.g. Arrakis, Sietch Tabr..." class="w-full bg-stone-950 border border-stone-700 rounded px-3 py-2 text-sm" />
+      </div>
+    </section>
+
+    <!-- New Listing Form (Shown when logged in) -->
+    <section id="postOrderBox" class="hidden bg-stone-900 border border-amber-700/50 rounded-lg p-4 space-y-4">
+      <div class="flex items-center justify-between">
+        <h2 class="text-sm font-bold uppercase tracking-wider text-amber-400">Create New Trade Listing</h2>
+        <span id="userServerBadge" class="text-xs text-stone-400"></span>
+      </div>
+      <form onsubmit="createListing(event)" class="grid grid-cols-1 md:grid-cols-6 gap-3">
+        <select id="postType" class="bg-stone-950 border border-stone-700 rounded px-3 py-2 text-sm">
+          <option value="WTS">WTS (Selling)</option>
+          <option value="WTB">WTB (Buying)</option>
+        </select>
+        <select id="postItem" required class="md:col-span-2 bg-stone-950 border border-stone-700 rounded px-3 py-2 text-sm"></select>
+        <input id="postPrice" type="number" min="1" required placeholder="Solari / unit" class="bg-stone-950 border border-stone-700 rounded px-3 py-2 text-sm" />
+        <input id="postQty" type="number" min="1" required placeholder="Quantity" class="bg-stone-950 border border-stone-700 rounded px-3 py-2 text-sm" />
+        <button type="submit" class="bg-amber-600 hover:bg-amber-500 text-stone-950 font-bold rounded px-4 py-2 text-sm">Post Order</button>
+        <input id="postNotes" type="text" placeholder="Optional note (e.g. 'Can hop to your Sietch' or 'Meet at Arrakeen')" class="md:col-span-5 bg-stone-950 border border-stone-700 rounded px-3 py-2 text-sm" />
+        <label class="flex items-center gap-2 text-xs text-stone-300">
+          <input id="postHop" type="checkbox" checked class="accent-amber-500" /> Will Server Hop
+        </label>
+      </form>
+    </section>
+
+    <!-- Live Market Table -->
+    <section class="bg-stone-900 border border-stone-800 rounded-lg overflow-hidden">
+      <div class="overflow-x-auto">
+        <table class="w-full text-left text-sm">
+          <thead class="bg-stone-950 text-stone-400 uppercase text-xs border-b border-stone-800">
+            <tr>
+              <th class="px-4 py-3">Type</th>
+              <th class="px-4 py-3">Item</th>
+              <th class="px-4 py-3">Unit Price</th>
+              <th class="px-4 py-3">Qty</th>
+              <th class="px-4 py-3">Region / World / Sietch</th>
+              <th class="px-4 py-3">Trader</th>
+              <th class="px-4 py-3 text-right">Action</th>
+            </tr>
+          </thead>
+          <tbody id="listingsBody" class="divide-y divide-stone-800">
+            <tr><td colspan="7" class="px-4 py-8 text-center text-stone-500">Loading live exchange orders...</td></tr>
+          </tbody>
+        </table>
+      </div>
+    </section>
+  </main>
+
+  <!-- Auth & Profile Modal -->
+  <div id="authModal" class="hidden fixed inset-0 bg-black/80 flex items-center justify-center p-4 z-50">
+    <div class="bg-stone-900 border border-stone-700 rounded-lg max-w-md w-full p-6 space-y-4">
+      <div class="flex justify-between items-center">
+        <h3 class="text-lg font-bold text-amber-500">Trader Account & Server Info</h3>
+        <button onclick="closeAuthModal()" class="text-stone-400 hover:text-white">&times;</button>
+      </div>
+      <p class="text-xs text-stone-400">Enter your email and password, plus your home server so buyers know where to find you.</p>
+      <form onsubmit="handleLogin(event)" class="space-y-3">
+        <input id="authEmail" type="email" required placeholder="Email address" class="w-full bg-stone-950 border border-stone-700 rounded px-3 py-2 text-sm" />
+        <input id="authPassword" type="password" required placeholder="Password (min 6 chars)" class="w-full bg-stone-950 border border-stone-700 rounded px-3 py-2 text-sm" />
+        <input id="authIgn" type="text" required placeholder="In-Game Character Name" class="w-full bg-stone-950 border border-stone-700 rounded px-3 py-2 text-sm" />
+        <div class="grid grid-cols-3 gap-2">
+          <select id="authRegion" class="bg-stone-950 border border-stone-700 rounded px-2 py-2 text-sm">
+            <option value="NA">NA</option>
+            <option value="EU">EU</option>
+            <option value="ASIA">ASIA</option>
+          </select>
+          <input id="authWorld" type="text" required placeholder="World (e.g. Arrakis)" class="bg-stone-950 border border-stone-700 rounded px-2 py-2 text-sm" />
+          <input id="authSietch" type="text" required placeholder="Sietch Name" class="bg-stone-950 border border-stone-700 rounded px-2 py-2 text-sm" />
+        </div>
+        <button type="submit" class="w-full bg-amber-600 hover:bg-amber-500 text-stone-950 font-bold py-2 rounded text-sm">
+          Sign In / Create Trader Profile
+        </button>
+      </form>
+    </div>
+  </div>
+
+  <script>
+    // ==========================================
+    // 1. PASTE YOUR SUPABASE KEYS HERE
+    // ==========================================
+    const SUPABASE_URL = 'YOUR_SUPABASE_URL';
+    const SUPABASE_ANON_KEY = 'YOUR_SUPABASE_ANON_KEY';
+    const sb = window.supabase.createClient(SUPABASE_URL, SUPABASE_ANON_KEY);
+
+    // Core Tradable Items Catalog
+    const ITEMS = [
+      { id: 'plant_fiber', name: 'Plant Fiber' },
+      { id: 'spice_sand', name: 'Spice Sand' },
+      { id: 'spice_melange', name: 'Spice Melange' },
+      { id: 'copper_ore', name: 'Copper Ore' },
+      { id: 'iron_ore', name: 'Iron Ore' },
+      { id: 'carbon_ore', name: 'Carbon Ore' },
+      { id: 'aluminum_ore', name: 'Aluminum Ore' },
+      { id: 'jasmium_crystal', name: 'Jasmium Crystal' },
+      { id: 'titanium_ore', name: 'Titanium Ore' },
+      { id: 'stravidium_mass', name: 'Stravidium Mass' },
+      { id: 'copper_ingot', name: 'Copper Ingot' },
+      { id: 'iron_ingot', name: 'Iron Ingot' },
+      { id: 'steel_ingot', name: 'Steel Ingot' },
+      { id: 'aluminum_ingot', name: 'Aluminum Ingot' },
+      { id: 'duraluminum_ingot', name: 'Duraluminum Ingot' },
+      { id: 'plastanium_ingot', name: 'Plastanium Ingot' },
+      { id: 'silicone_block', name: 'Silicone Block' },
+      { id: 'cobalt_paste', name: 'Cobalt Paste' },
+      { id: 'plastone', name: 'Plastone' },
+      { id: 'holtzman_actuator', name: 'Holtzman Actuator' },
+      { id: 'complex_machinery', name: 'Complex Machinery' },
+      { id: 'industrial_pump', name: 'Industrial Pump' },
+      { id: 'diamondine_dust', name: 'Diamondine Dust' },
+      { id: 'fuel_cell', name: 'Fuel Cell' },
+      { id: 'schematic_tier6_unique', name: 'Unique Tier 6 Schematic (See Notes)' },
+      { id: 'vehicle_module_ornithopter', name: 'Ornithopter Module / Part' }
+    ];
+
+    let allListings = [];
+    let currentTypeFilter = 'ALL';
+    let currentUser = null;
+
+    // Populate item dropdowns
+    const itemMap = {};
+    ITEMS.forEach(item => {
+      itemMap[item.id] = item.name;
+      document.getElementById('filterItem').innerHTML += `<option value="${item.id}">${item.name}</option>`;
+      document.getElementById('postItem').innerHTML += `<option value="${item.id}">${item.name}</option>`;
+    });
+
+    function setTypeFilter(type) {
+      currentTypeFilter = type;
+      document.querySelectorAll('.type-btn').forEach(btn => {
+        btn.className = 'type-btn text-stone-300 text-xs py-1.5 rounded hover:bg-stone-800';
+      });
+      document.getElementById(`btn-${type}`).className = 'type-btn bg-amber-600 text-stone-950 font-bold text-xs py-1.5 rounded';
+      renderListings();
+    }
+
+    async function loadListings() {
+      const { data, error } = await sb
+        .from('listings')
+        .select('*, profiles(in_game_name, region, world_name, sietch_name)')
+        .eq('is_active', true)
+        .order('price_solari', { ascending: true });
+
+      if (!error && data) {
+        allListings = data;
+        renderListings();
+      }
+    }
+
+    function renderListings() {
+      const itemFilter = document.getElementById('filterItem').value;
+      const regionFilter = document.getElementById('filterRegion').value;
+      const serverQuery = document.getElementById('filterServer').value.toLowerCase();
+      const tbody = document.getElementById('listingsBody');
+
+      const filtered = allListings.filter(row => {
+        if (currentTypeFilter !== 'ALL' && row.order_type !== currentTypeFilter) return false;
+        if (itemFilter !== 'ALL' && row.item_id !== itemFilter) return false;
+        if (regionFilter !== 'ALL' && row.profiles?.region !== regionFilter) return false;
+        if (serverQuery) {
+          const serverStr = `${row.profiles?.world_name || ''} ${row.profiles?.sietch_name || ''}`.toLowerCase();
+          if (!serverStr.includes(serverQuery)) return false;
+        }
+        return true;
+      });
+
+      if (filtered.length === 0) {
+        tbody.innerHTML = `<tr><td colspan="7" class="px-4 py-8 text-center text-stone-500">No matching orders found. Be the first to post one!</td></tr>`;
+        return;
+      }
+
+      tbody.innerHTML = filtered.map(row => {
+        const badgeColor = row.order_type === 'WTS'
+          ? 'bg-emerald-950 text-emerald-400 border-emerald-700'
+          : 'bg-sky-950 text-sky-400 border-sky-700';
+        const itemName = itemMap[row.item_id] || row.item_id;
+        const p = row.profiles || {};
+        const whisper = `/w ${p.in_game_name} Hi! I saw your ${row.order_type} order on Arrakis Exchange for ${row.quantity}x ${itemName} @ ${row.price_solari} Solari each.`;
+
+        return `
+          <tr class="hover:bg-stone-800/50">
+            <td class="px-4 py-3"><span class="px-2 py-0.5 text-xs font-bold border rounded ${badgeColor}">${row.order_type}</span></td>
+            <td class="px-4 py-3 font-medium text-stone-100">
+              ${itemName}
+              ${row.notes ? `<div class="text-xs text-stone-400 font-normal">${row.notes}</div>` : ''}
+            </td>
+            <td class="px-4 py-3 font-bold text-amber-400">${row.price_solari.toLocaleString()} Solari</td>
+            <td class="px-4 py-3 text-stone-300">${row.quantity.toLocaleString()}</td>
+            <td class="px-4 py-3 text-xs">
+              <span class="bg-stone-800 px-1.5 py-0.5 rounded font-semibold">${p.region || '?'}</span>
+              <span class="text-stone-200 ml-1">${p.world_name || 'Unknown'}</span>
+              <span class="text-stone-400">/ ${p.sietch_name || 'Unknown'}</span>
+              ${row.willing_to_hop ? '<span class="ml-1 text-amber-500" title="Willing to hop servers">⇄</span>' : ''}
+            </td>
+            <td class="px-4 py-3 text-stone-300">${p.in_game_name || 'Trader'}</td>
+            <td class="px-4 py-3 text-right">
+              <button onclick='copyWhisper(${JSON.stringify(whisper)})' class="bg-stone-800 hover:bg-amber-600 hover:text-stone-950 text-xs px-3 py-1.5 rounded transition">
+                Copy Whisper
+              </button>
+            </td>
+          </tr>
+        `;
+      }).join('');
+    }
+
+    function copyWhisper(text) {
+      navigator.clipboard.writeText(text);
+      alert('Copied in-game whisper to clipboard:\n\n' + text);
+    }
+
+    function openAuthModal() { document.getElementById('authModal').classList.remove('hidden'); }
+    function closeAuthModal() { document.getElementById('authModal').classList.add('hidden'); }
+
+    async function handleLogin(e) {
+      e.preventDefault();
+      const email = document.getElementById('authEmail').value;
+      const password = document.getElementById('authPassword').value;
+      const in_game_name = document.getElementById('authIgn').value;
+      const region = document.getElementById('authRegion').value;
+      const world_name = document.getElementById('authWorld').value;
+      const sietch_name = document.getElementById('authSietch').value;
+
+      let { data, error } = await sb.auth.signInWithPassword({ email, password });
+      if (error) {
+        const signUpRes = await sb.auth.signUp({ email, password });
+        if (signUpRes.error) return alert(signUpRes.error.message);
+        data = signUpRes.data;
+      }
+
+      if (data.user) {
+        await sb.from('profiles').upsert({
+          id: data.user.id,
+          in_game_name,
+          region,
+          world_name,
+          sietch_name,
+          is_online: true
+        });
+        closeAuthModal();
+        checkUser();
+      }
+    }
+
+    async function createListing(e) {
+      e.preventDefault();
+      if (!currentUser) return openAuthModal();
+
+      const { error } = await sb.from('listings').insert({
+        user_id: currentUser.id,
+        order_type: document.getElementById('postType').value,
+        item_id: document.getElementById('postItem').value,
+        price_solari: parseInt(document.getElementById('postPrice').value),
+        quantity: parseInt(document.getElementById('postQty').value),
+        notes: document.getElementById('postNotes').value,
+        willing_to_hop: document.getElementById('postHop').checked
+      });
+
+      if (error) return alert(error.message);
+      document.getElementById('postNotes').value = '';
+      loadListings();
+    }
+
+    async function checkUser() {
+      const { data: { user } } = await sb.auth.getUser();
+      currentUser = user;
+      if (user) {
+        document.getElementById('postOrderBox').classList.remove('hidden');
+        document.getElementById('authSection').innerHTML = `
+          <span class="text-xs text-stone-400">${user.email}</span>
+          <button onclick="sb.auth.signOut().then(() => location.reload())" class="bg-stone-800 hover:bg-stone-700 text-xs px-3 py-2 rounded">Sign Out</button>
+        `;
+      }
+    }
+
+    checkUser();
+    loadListings();
+  </script>
+</body>
+</html>
