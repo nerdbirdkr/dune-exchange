@@ -94,7 +94,7 @@
               <th class="px-4 py-3">Unit Price</th>
               <th class="px-4 py-3">Qty</th>
               <th class="px-4 py-3">Region / World / Sietch</th>
-              <th class="px-4 py-3">Trader</th>
+              <th class="px-4 py-3">Trader & Status</th>
               <th class="px-4 py-3 text-right">Action</th>
             </tr>
           </thead>
@@ -138,11 +138,10 @@
     // ==========================================
     // 1. PASTE YOUR SUPABASE KEYS HERE
     // ==========================================
-    const SUPABASE_URL = 'https://vblstrdfmromxozcbrdm.supabase.co';
-    const SUPABASE_ANON_KEY = 'sb_publishable_Vg7DY4FlzWeia9T5brINaA_5XHRLtJG';
+    const SUPABASE_URL = 'YOUR_SUPABASE_URL';
+    const SUPABASE_ANON_KEY = 'YOUR_SUPABASE_ANON_KEY';
     const sb = window.supabase.createClient(SUPABASE_URL, SUPABASE_ANON_KEY);
 
-    // Core Tradable Items Catalog
     const ITEMS = [
       { id: 'plant_fiber', name: 'Plant Fiber' },
       { id: 'spice_sand', name: 'Spice Sand' },
@@ -176,7 +175,6 @@
     let currentTypeFilter = 'ALL';
     let currentUser = null;
 
-    // Populate item dropdowns
     const itemMap = {};
     ITEMS.forEach(item => {
       itemMap[item.id] = item.name;
@@ -204,6 +202,113 @@
         allListings = data;
         renderListings();
       }
+    }
+
+    function renderStatusBadge(status) {
+      if (status === 'contacted') {
+        return `<span class="inline-block mt-1 px-2 py-0.5 text-[11px] rounded bg-amber-950 text-amber-300 border border-amber-700/60">Contact Pending</span>`;
+      }
+      if (status === 'accepted') {
+        return `<span class="inline-block mt-1 px-2 py-0.5 text-[11px] rounded bg-emerald-950 text-emerald-300 border border-emerald-700/60">Seller Accepted</span>`;
+      }
+      return `<span class="inline-block mt-1 px-2 py-0.5 text-[11px] rounded bg-stone-800 text-stone-300">Open</span>`;
+    }
+
+    function renderActionButtons(row) {
+      const itemName = itemMap[row.item_id] || row.item_id;
+      const p = row.profiles || {};
+      const whisper = `/w ${p.in_game_name} Hi! I saw your ${row.order_type} order on Arrakis Exchange for ${row.quantity}x ${itemName} @ ${row.price_solari} Solari each.`;
+
+      const isOwner = currentUser && currentUser.id === row.user_id;
+      const isBuyer = currentUser && currentUser.id === row.buyer_id;
+      const status = row.trade_status || 'open';
+
+      let buttons = `
+        <button onclick='copyWhisper(${JSON.stringify(whisper)})' class="bg-stone-800 hover:bg-stone-700 text-xs px-2.5 py-1.5 rounded transition">
+          Copy Whisper
+        </button>
+      `;
+
+      if (!currentUser) {
+        buttons += `
+          <button onclick="openAuthModal()" class="bg-amber-600 hover:bg-amber-500 text-stone-950 font-semibold text-xs px-2.5 py-1.5 rounded transition">
+            Sign In to Trade
+          </button>
+        `;
+        return buttons;
+      }
+
+      if (!isOwner && status === 'open') {
+        buttons += `
+          <button onclick="requestTrade('${row.id}')" class="bg-amber-600 hover:bg-amber-500 text-stone-950 font-semibold text-xs px-2.5 py-1.5 rounded transition">
+            Request Trade
+          </button>
+        `;
+      }
+
+      if (isOwner && status === 'contacted') {
+        buttons += `
+          <button onclick="acceptContact('${row.id}')" class="bg-emerald-600 hover:bg-emerald-500 text-stone-950 font-semibold text-xs px-2.5 py-1.5 rounded transition">
+            Accept Contact
+          </button>
+        `;
+      }
+
+      if (isBuyer && (status === 'contacted' || status === 'accepted')) {
+        buttons += `
+          <button onclick="completeTrade('${row.id}')" class="bg-sky-600 hover:bg-sky-500 text-stone-950 font-semibold text-xs px-2.5 py-1.5 rounded transition">
+            Received & Close
+          </button>
+        `;
+      }
+
+      if (isOwner && status !== 'open') {
+        buttons += `
+          <button onclick="resetTrade('${row.id}')" class="bg-stone-800 hover:bg-stone-700 text-stone-300 text-xs px-2.5 py-1.5 rounded transition">
+            Reset
+          </button>
+        `;
+      }
+
+      return buttons;
+    }
+
+    async function requestTrade(listingId) {
+      if (!currentUser) return openAuthModal();
+      const { error } = await sb
+        .from('listings')
+        .update({ trade_status: 'contacted', buyer_id: currentUser.id })
+        .eq('id', listingId);
+      if (error) return alert(error.message);
+      loadListings();
+    }
+
+    async function acceptContact(listingId) {
+      const { error } = await sb
+        .from('listings')
+        .update({ trade_status: 'accepted' })
+        .eq('id', listingId);
+      if (error) return alert(error.message);
+      loadListings();
+    }
+
+    async function completeTrade(listingId) {
+      const { error } = await sb
+        .from('listings')
+        .update({ is_active: false })
+        .eq('id', listingId)
+        .eq('buyer_id', currentUser.id);
+      if (error) return alert(error.message);
+      loadListings();
+    }
+
+    async function resetTrade(listingId) {
+      const { error } = await sb
+        .from('listings')
+        .update({ trade_status: 'open', buyer_id: null })
+        .eq('id', listingId);
+      if (error) return alert(error.message);
+      loadListings();
     }
 
     function renderListings() {
@@ -234,7 +339,6 @@
           : 'bg-sky-950 text-sky-400 border-sky-700';
         const itemName = itemMap[row.item_id] || row.item_id;
         const p = row.profiles || {};
-        const whisper = `/w ${p.in_game_name} Hi! I saw your ${row.order_type} order on Arrakis Exchange for ${row.quantity}x ${itemName} @ ${row.price_solari} Solari each.`;
 
         return `
           <tr class="hover:bg-stone-800/50">
@@ -251,11 +355,12 @@
               <span class="text-stone-400">/ ${p.sietch_name || 'Unknown'}</span>
               ${row.willing_to_hop ? '<span class="ml-1 text-amber-500" title="Willing to hop servers">⇄</span>' : ''}
             </td>
-            <td class="px-4 py-3 text-stone-300">${p.in_game_name || 'Trader'}</td>
-            <td class="px-4 py-3 text-right">
-              <button onclick='copyWhisper(${JSON.stringify(whisper)})' class="bg-stone-800 hover:bg-amber-600 hover:text-stone-950 text-xs px-3 py-1.5 rounded transition">
-                Copy Whisper
-              </button>
+            <td class="px-4 py-3 text-stone-300">
+              <div>${p.in_game_name || 'Trader'}</div>
+              ${renderStatusBadge(row.trade_status)}
+            </td>
+            <td class="px-4 py-3 text-right space-x-1 whitespace-nowrap">
+              ${renderActionButtons(row)}
             </td>
           </tr>
         `;
@@ -296,7 +401,8 @@
           is_online: true
         });
         closeAuthModal();
-        checkUser();
+        await checkUser();
+        loadListings();
       }
     }
 
@@ -311,7 +417,8 @@
         price_solari: parseInt(document.getElementById('postPrice').value),
         quantity: parseInt(document.getElementById('postQty').value),
         notes: document.getElementById('postNotes').value,
-        willing_to_hop: document.getElementById('postHop').checked
+        willing_to_hop: document.getElementById('postHop').checked,
+        trade_status: 'open'
       });
 
       if (error) return alert(error.message);
@@ -331,8 +438,10 @@
       }
     }
 
-    checkUser();
-    loadListings();
+    (async () => {
+      await checkUser();
+      await loadListings();
+    })();
   </script>
 </body>
 </html>
