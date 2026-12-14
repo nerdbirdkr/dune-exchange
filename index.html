@@ -6,6 +6,20 @@
   <title>Arrakis Exchange — Dune: Awakening Commodity Price Board</title>
   <script src="https://cdn.tailwindcss.com"></script>
   <script src="https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2"></script>
+  <style>
+    @keyframes tickerScroll {
+      0% { transform: translateX(0%); }
+      100% { transform: translateX(-50%); }
+    }
+    .ticker-track {
+      display: flex;
+      width: max-content;
+      animation: tickerScroll 36s linear infinite;
+    }
+    .ticker-track:hover {
+      animation-play-state: paused;
+    }
+  </style>
 </head>
 <body class="bg-stone-950 text-stone-100 min-h-screen font-sans">
 
@@ -16,10 +30,27 @@
         <h1 class="text-2xl font-bold tracking-wider text-amber-500 uppercase">Arrakis Exchange</h1>
         <p class="text-xs text-stone-400">Dune: Awakening In-Game Market Prices &amp; Listing Timers by World</p>
       </div>
-      <div id="authSection" class="flex items-center gap-3">
+      <div id="authSection" class="flex flex-wrap items-center gap-3">
+        <a href="averages.html" class="bg-stone-800 hover:bg-stone-700 border border-amber-700/50 text-amber-400 font-semibold px-4 py-2 rounded text-sm transition">
+          Market Averages
+        </a>
         <button type="button" onclick="openAuthModal()" class="bg-amber-600 hover:bg-amber-500 text-stone-950 font-semibold px-4 py-2 rounded text-sm transition">
           Sign In / Post Commodity
         </button>
+      </div>
+    </div>
+
+    <!-- NYSE-Style Live Average Ticker -->
+    <div class="border-t border-stone-800/90 bg-stone-950/95 overflow-hidden py-2">
+      <div class="max-w-6xl mx-auto px-4 flex items-center gap-3">
+        <span class="shrink-0 text-[11px] font-bold uppercase tracking-wider px-2 py-0.5 rounded bg-amber-950 text-amber-400 border border-amber-700/50">
+          CHOAM AVG
+        </span>
+        <div class="overflow-hidden flex-1">
+          <div id="tickerTrack" class="ticker-track text-xs text-stone-300">
+            <span class="mx-4 text-stone-500">Loading live commodity averages...</span>
+          </div>
+        </div>
       </div>
     </div>
   </header>
@@ -127,7 +158,7 @@
     <section class="bg-stone-900 border border-stone-800 rounded-lg p-5 space-y-3">
       <h2 class="text-sm font-bold uppercase tracking-wider text-amber-400">How This Commodity Board Works</h2>
       <p class="text-xs text-stone-400">
-        All actual buying and selling happens safely through the in-game CHOAM Exchange for Solari—no direct player-to-player handoffs or contact required.
+        All actual buying and selling happens safely through the in-game CHOAM Exchange for Solari—no direct player-to-player handoffs or contact required. Check <a href="averages.html" class="text-amber-400 underline">Market Averages</a> to see average prices before posting.
       </p>
       <div class="grid grid-cols-1 md:grid-cols-3 gap-3 text-xs">
         <div class="bg-stone-950 border border-stone-800 rounded p-3 space-y-1">
@@ -184,42 +215,44 @@
     const sb = window.supabase.createClient(SUPABASE_URL, SUPABASE_ANON_KEY);
 
     const ITEMS = [
-      { id: 'plant_fiber', name: 'Plant Fiber' },
-      { id: 'spice_sand', name: 'Spice Sand' },
-      { id: 'spice_melange', name: 'Spice Melange' },
-      { id: 'copper_ore', name: 'Copper Ore' },
-      { id: 'iron_ore', name: 'Iron Ore' },
-      { id: 'carbon_ore', name: 'Carbon Ore' },
-      { id: 'aluminum_ore', name: 'Aluminum Ore' },
-      { id: 'jasmium_crystal', name: 'Jasmium Crystal' },
-      { id: 'titanium_ore', name: 'Titanium Ore' },
-      { id: 'stravidium_mass', name: 'Stravidium Mass' },
-      { id: 'copper_ingot', name: 'Copper Ingot' },
-      { id: 'iron_ingot', name: 'Iron Ingot' },
-      { id: 'steel_ingot', name: 'Steel Ingot' },
-      { id: 'aluminum_ingot', name: 'Aluminum Ingot' },
-      { id: 'duraluminum_ingot', name: 'Duraluminum Ingot' },
-      { id: 'plastanium_ingot', name: 'Plastanium Ingot' },
-      { id: 'silicone_block', name: 'Silicone Block' },
-      { id: 'cobalt_paste', name: 'Cobalt Paste' },
-      { id: 'plastone', name: 'Plastone' },
-      { id: 'holtzman_actuator', name: 'Holtzman Actuator' },
-      { id: 'complex_machinery', name: 'Complex Machinery' },
-      { id: 'industrial_pump', name: 'Industrial Pump' },
-      { id: 'diamondine_dust', name: 'Diamondine Dust' },
-      { id: 'fuel_cell', name: 'Fuel Cell' },
-      { id: 'schematic_tier6_unique', name: 'Unique Tier 6 Schematic' },
-      { id: 'vehicle_module_ornithopter', name: 'Ornithopter Module / Part' }
+      { id: 'plant_fiber', name: 'Plant Fiber', ticker: 'FBR' },
+      { id: 'spice_sand', name: 'Spice Sand', ticker: 'SND' },
+      { id: 'spice_melange', name: 'Spice Melange', ticker: 'MLG' },
+      { id: 'copper_ore', name: 'Copper Ore', ticker: 'CPO' },
+      { id: 'iron_ore', name: 'Iron Ore', ticker: 'IRO' },
+      { id: 'carbon_ore', name: 'Carbon Ore', ticker: 'CBO' },
+      { id: 'aluminum_ore', name: 'Aluminum Ore', ticker: 'ALO' },
+      { id: 'jasmium_crystal', name: 'Jasmium Crystal', ticker: 'JSM' },
+      { id: 'titanium_ore', name: 'Titanium Ore', ticker: 'TIO' },
+      { id: 'stravidium_mass', name: 'Stravidium Mass', ticker: 'STR' },
+      { id: 'copper_ingot', name: 'Copper Ingot', ticker: 'CPI' },
+      { id: 'iron_ingot', name: 'Iron Ingot', ticker: 'IRI' },
+      { id: 'steel_ingot', name: 'Steel Ingot', ticker: 'STL' },
+      { id: 'aluminum_ingot', name: 'Aluminum Ingot', ticker: 'ALI' },
+      { id: 'duraluminum_ingot', name: 'Duraluminum Ingot', ticker: 'DURL' },
+      { id: 'plastanium_ingot', name: 'Plastanium Ingot', ticker: 'PLST' },
+      { id: 'silicone_block', name: 'Silicone Block', ticker: 'SLK' },
+      { id: 'cobalt_paste', name: 'Cobalt Paste', ticker: 'CBP' },
+      { id: 'plastone', name: 'Plastone', ticker: 'PLS' },
+      { id: 'holtzman_actuator', name: 'Holtzman Actuator', ticker: 'HLZ' },
+      { id: 'complex_machinery', name: 'Complex Machinery', ticker: 'CMX' },
+      { id: 'industrial_pump', name: 'Industrial Pump', ticker: 'PMP' },
+      { id: 'diamondine_dust', name: 'Diamondine Dust', ticker: 'DMD' },
+      { id: 'fuel_cell', name: 'Fuel Cell', ticker: 'FCL' },
+      { id: 'schematic_tier6_unique', name: 'Unique Tier 6 Schematic', ticker: 'T6S' },
+      { id: 'vehicle_module_ornithopter', name: 'Ornithopter Module / Part', ticker: 'ORN' }
     ];
 
     let allListings = [];
     let currentUser = null;
 
     const itemMap = {};
+    const tickerMap = {};
     ITEMS.forEach(item => {
       itemMap[item.id] = item.name;
-      document.getElementById('filterItem').innerHTML += `<option value="${item.id}">${item.name}</option>`;
-      document.getElementById('postItem').innerHTML += `<option value="${item.id}">${item.name}</option>`;
+      tickerMap[item.id] = item.ticker;
+      document.getElementById('filterItem').innerHTML += `<option value="${item.id}">${item.name} (${item.ticker})</option>`;
+      document.getElementById('postItem').innerHTML += `<option value="${item.id}">${item.name} (${item.ticker})</option>`;
     });
 
     function openAuthModal() {
@@ -263,6 +296,23 @@
       return `${p.region || '?'} · ${p.world_name || 'Unknown World'}`;
     }
 
+    function renderTicker() {
+      const track = document.getElementById('tickerTrack');
+      const activeRows = allListings.filter(isStillActive);
+
+      const chips = ITEMS.map(item => {
+        const matching = activeRows.filter(r => r.item_id === item.id);
+        if (!matching.length) {
+          return `<span class="mx-4 inline-flex items-center gap-1.5"><span class="font-bold text-amber-400">${item.ticker}</span><span class="text-stone-500">—</span></span>`;
+        }
+        const sum = matching.reduce((acc, r) => acc + (Number(r.price_solari) || 0), 0);
+        const avg = Math.round(sum / matching.length);
+        return `<span class="mx-4 inline-flex items-center gap-1.5"><span class="font-bold text-amber-400">${item.ticker}</span><span class="text-emerald-400 font-semibold">${avg.toLocaleString()}</span><span class="text-stone-500 text-[11px]">AVG</span></span>`;
+      }).join('');
+
+      track.innerHTML = `<div class="flex items-center">${chips}</div><div class="flex items-center" aria-hidden="true">${chips}</div>`;
+    }
+
     async function loadListings() {
       const { data, error } = await sb
         .from('listings')
@@ -272,6 +322,7 @@
 
       if (!error && data) {
         allListings = data;
+        renderTicker();
         renderListings();
       }
     }
@@ -353,12 +404,14 @@
       tbody.innerHTML = filtered.map(row => {
         const isCheapest = filtered.length > 1 && Number(row.price_solari) === minPrice;
         const itemName = itemMap[row.item_id] || row.item_id;
+        const ticker = tickerMap[row.item_id] || '';
         const p = row.profiles || {};
         const isOwner = currentUser && currentUser.id === row.user_id;
 
         return `
           <tr class="hover:bg-stone-800/50 ${isCheapest ? 'bg-emerald-950/15' : ''}">
             <td class="px-4 py-3 font-medium text-stone-100">
+              <span class="mr-1.5 px-1.5 py-0.5 text-[11px] font-bold rounded bg-stone-800 text-amber-400">${ticker}</span>
               ${itemName}
               ${isCheapest ? `<span class="ml-2 px-1.5 py-0.5 text-[10px] font-bold uppercase rounded bg-emerald-900/70 text-emerald-300 border border-emerald-700/60">Cheapest</span>` : ''}
             </td>
@@ -442,6 +495,9 @@
       if (user) {
         document.getElementById('postOrderBox').classList.remove('hidden');
         document.getElementById('authSection').innerHTML = `
+          <a href="averages.html" class="bg-stone-800 hover:bg-stone-700 border border-amber-700/50 text-amber-400 font-semibold px-3 py-2 rounded text-xs transition">
+            Market Averages
+          </a>
           <span class="text-xs text-stone-400">${user.email}</span>
           <button type="button" onclick="sb.auth.signOut().then(() => location.reload())" class="bg-stone-800 hover:bg-stone-700 text-xs px-3 py-2 rounded">Sign Out</button>
         `;
@@ -451,7 +507,10 @@
     (async () => {
       await checkUser();
       await loadListings();
-      setInterval(renderListings, 60000);
+      setInterval(() => {
+        renderTicker();
+        renderListings();
+      }, 60000);
     })();
   </script>
 </body>
