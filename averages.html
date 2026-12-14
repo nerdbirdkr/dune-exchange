@@ -13,8 +13,8 @@
   <header class="border-b border-amber-900/40 bg-stone-900/80 sticky top-0 z-10 backdrop-blur">
     <div class="max-w-6xl mx-auto px-4 py-4 flex flex-wrap items-center justify-between gap-4">
       <div>
-        <h1 class="text-2xl font-bold tracking-wider text-amber-500 uppercase">CHOAM Index &amp; Averages</h1>
-        <p class="text-xs text-stone-400">Average Solari Prices by Commodity Ticker Across Active Worlds</p>
+        <h1 class="text-2xl font-bold tracking-wider text-amber-500 uppercase">CHOAM Index &amp; Median Prices</h1>
+        <p class="text-xs text-stone-400">Median Solari Prices by Commodity Ticker Across Active Worlds</p>
       </div>
       <div class="flex items-center gap-3">
         <a href="index.html" class="bg-amber-600 hover:bg-amber-500 text-stone-950 font-semibold px-4 py-2 rounded text-sm transition">
@@ -52,14 +52,14 @@
             <tr>
               <th class="px-4 py-3">Ticker</th>
               <th class="px-4 py-3">Commodity</th>
-              <th class="px-4 py-3">Avg Price</th>
+              <th class="px-4 py-3">Median Price</th>
               <th class="px-4 py-3">Low / High</th>
               <th class="px-4 py-3">Cheapest World</th>
               <th class="px-4 py-3 text-right">Active Orders</th>
             </tr>
           </thead>
           <tbody id="averagesBody" class="divide-y divide-stone-800">
-            <tr><td colspan="6" class="px-4 py-8 text-center text-stone-500">Calculating commodity averages...</td></tr>
+            <tr><td colspan="6" class="px-4 py-8 text-center text-stone-500">Calculating commodity prices...</td></tr>
           </tbody>
         </table>
       </div>
@@ -71,6 +71,9 @@
     const SUPABASE_URL = 'https://vblstrdfmromxozcbrdm.supabase.co';
     const SUPABASE_ANON_KEY = 'sb_publishable_Vg7DY4FlzWeia9T5brINaA_5XHRLtJG';
     const sb = window.supabase.createClient(SUPABASE_URL, SUPABASE_ANON_KEY);
+
+    const FLAG_HIDE_THRESHOLD = 3;
+    const LOCAL_FLAGS_KEY = 'arrakis_exchange_flagged_ids_v1';
 
     const ITEMS = [
       { id: 'plant_fiber', name: 'Plant Fiber', ticker: 'FBR' },
@@ -103,6 +106,14 @@
 
     let allListings = [];
 
+    function getLocalFlaggedIds() {
+      try {
+        return JSON.parse(localStorage.getItem(LOCAL_FLAGS_KEY) || '[]');
+      } catch {
+        return [];
+      }
+    }
+
     function getExpiresAtMs(row) {
       if (row.expires_at) {
         const exp = new Date(row.expires_at).getTime();
@@ -113,8 +124,21 @@
       return (Number.isNaN(baseMs) ? Date.now() : baseMs) + days * 24 * 60 * 60 * 1000;
     }
 
+    function isFlaggedOut(row) {
+      if (Number(row.flag_count || 0) >= FLAG_HIDE_THRESHOLD) return true;
+      return getLocalFlaggedIds().includes(String(row.id));
+    }
+
     function isStillActive(row) {
-      return row.is_active !== false && getExpiresAtMs(row) > Date.now();
+      return row.is_active !== false && getExpiresAtMs(row) > Date.now() && !isFlaggedOut(row);
+    }
+
+    function computeMedian(values) {
+      if (!values.length) return 0;
+      const sorted = [...values].sort((a, b) => a - b);
+      const mid = Math.floor(sorted.length / 2);
+      if (sorted.length % 2 !== 0) return Math.round(sorted[mid]);
+      return Math.round((sorted[mid - 1] + sorted[mid]) / 2);
     }
 
     async function loadListings() {
@@ -170,7 +194,7 @@
         }
 
         const prices = rows.map(r => Number(r.price_solari) || 0);
-        const avg = Math.round(prices.reduce((a, b) => a + b, 0) / prices.length);
+        const median = computeMedian(prices);
         const low = prices[0];
         const high = prices[prices.length - 1];
         const cheapestRow = rows[0];
@@ -180,7 +204,7 @@
           <tr class="hover:bg-stone-800/40">
             <td class="px-4 py-3"><span class="px-2 py-0.5 text-xs font-bold rounded bg-amber-950 text-amber-400 border border-amber-700/50">${item.ticker}</span></td>
             <td class="px-4 py-3 font-medium text-stone-100">${item.name}</td>
-            <td class="px-4 py-3 font-bold text-emerald-400">${avg.toLocaleString()} Solari</td>
+            <td class="px-4 py-3 font-bold text-emerald-400">${median.toLocaleString()} Solari</td>
             <td class="px-4 py-3 text-xs text-stone-300">${low.toLocaleString()} / ${high.toLocaleString()}</td>
             <td class="px-4 py-3 text-xs text-stone-200">${p.region || '?'} · ${p.world_name || 'Unknown World'}</td>
             <td class="px-4 py-3 text-right font-semibold text-stone-300">${rows.length}</td>
