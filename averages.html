@@ -17,6 +17,9 @@
         <p class="text-xs text-stone-400">Median Solari Prices by Commodity Ticker Across Active Worlds</p>
       </div>
       <div class="flex items-center gap-3">
+        <a href="blueprints.html" class="bg-stone-800 hover:bg-stone-700 border border-sky-700/50 text-sky-400 font-semibold px-4 py-2 rounded text-sm transition">
+          Blueprints
+        </a>
         <a href="index.html" class="bg-amber-600 hover:bg-amber-500 text-stone-950 font-semibold px-4 py-2 rounded text-sm transition">
           Back to Live Board
         </a>
@@ -76,32 +79,92 @@
     const LOCAL_FLAGS_KEY = 'arrakis_exchange_flagged_ids_v1';
 
     const ITEMS = [
-      { id: 'plant_fiber', name: 'Plant Fiber', ticker: 'FBR' },
-      { id: 'spice_sand', name: 'Spice Sand', ticker: 'SND' },
-      { id: 'spice_melange', name: 'Spice Melange', ticker: 'MLG' },
-      { id: 'copper_ore', name: 'Copper Ore', ticker: 'CPO' },
-      { id: 'iron_ore', name: 'Iron Ore', ticker: 'IRO' },
-      { id: 'carbon_ore', name: 'Carbon Ore', ticker: 'CBO' },
+      // Raw Ores, Stones & Natural Resources
+      { id: 'agave-seeds', name: 'Agave Seeds', ticker: 'AGAV' },
       { id: 'aluminum_ore', name: 'Aluminum Ore', ticker: 'ALO' },
+      { id: 'basalt-stone', name: 'Basalt Stone', ticker: 'BSLT' },
+      { id: 'carbon_ore', name: 'Carbon Ore', ticker: 'CBO' },
+      { id: 'chromium-mass', name: 'Chromium Mass', ticker: 'CHRM' },
+      { id: 'copper_ore', name: 'Copper Ore', ticker: 'CPO' },
+      { id: 'erythrite-crystal', name: 'Erythrite Crystal', ticker: 'ERYT' },
+      { id: 'flour-sand', name: 'Flour Sand', ticker: 'FLRS' },
+      { id: 'glacial-ice', name: 'Glacial Ice', ticker: 'GLIC' },
+      { id: 'granite', name: 'Granite', ticker: 'GRNT' },
+      { id: 'iron_ore', name: 'Iron Ore', ticker: 'IRO' },
       { id: 'jasmium_crystal', name: 'Jasmium Crystal', ticker: 'JSM' },
-      { id: 'titanium_ore', name: 'Titanium Ore', ticker: 'TIO' },
+      { id: 'plant_fiber', name: 'Plant Fiber', ticker: 'FBR' },
+      { id: 'salvaged-metal', name: 'Salvaged Metal', ticker: 'SLVG' },
+      { id: 'spice_sand', name: 'Spice Sand', ticker: 'SND' },
       { id: 'stravidium_mass', name: 'Stravidium Mass', ticker: 'STR' },
-      { id: 'copper_ingot', name: 'Copper Ingot', ticker: 'CPI' },
-      { id: 'iron_ingot', name: 'Iron Ingot', ticker: 'IRI' },
-      { id: 'steel_ingot', name: 'Steel Ingot', ticker: 'STL' },
+      { id: 'titanium_ore', name: 'Titanium Ore', ticker: 'TIO' },
+
+      // Refined Ingots, Alloys, Spice & Fuels
       { id: 'aluminum_ingot', name: 'Aluminum Ingot', ticker: 'ALI' },
-      { id: 'duraluminum_ingot', name: 'Duraluminum Ingot', ticker: 'DURL' },
-      { id: 'plastanium_ingot', name: 'Plastanium Ingot', ticker: 'PLST' },
-      { id: 'silicone_block', name: 'Silicone Block', ticker: 'SLK' },
+      { id: 'chromium-ingot', name: 'Chromium Ingot', ticker: 'CHRI' },
       { id: 'cobalt_paste', name: 'Cobalt Paste', ticker: 'CBP' },
-      { id: 'plastone', name: 'Plastone', ticker: 'PLS' },
-      { id: 'holtzman_actuator', name: 'Holtzman Actuator', ticker: 'HLZ' },
-      { id: 'complex_machinery', name: 'Complex Machinery', ticker: 'CMX' },
-      { id: 'industrial_pump', name: 'Industrial Pump', ticker: 'PMP' },
-      { id: 'diamondine_dust', name: 'Diamondine Dust', ticker: 'DMD' },
+      { id: 'copper_ingot', name: 'Copper Ingot', ticker: 'CPI' },
+      { id: 'deuterium', name: 'Deuterium', ticker: 'DEUT' },
+      { id: 'duraluminum_ingot', name: 'Duraluminum Ingot', ticker: 'DURL' },
       { id: 'fuel_cell', name: 'Fuel Cell', ticker: 'FCL' },
-      { id: 'schematic_tier6_unique', name: 'Unique Tier 6 Schematic', ticker: 'T6S' },
-      { id: 'vehicle_module_ornithopter', name: 'Ornithopter Module / Part', ticker: 'ORN' }
+      { id: 'iron_ingot', name: 'Iron Ingot', ticker: 'IRI' },
+      { id: 'isotope-fuel-cell', name: 'Isotope Fuel Cell', ticker: 'ISFC' },
+      { id: 'large-vehicle-fuel-cell', name: 'Large Vehicle Fuel Cell', ticker: 'LVFC' },
+      { id: 'plastanium_ingot', name: 'Plastanium Ingot', ticker: 'PLST' },
+      { id: 'plastone', name: 'Plastone', ticker: 'PLS' },
+      { id: 'processed-ice', name: 'Processed Ice', ticker: 'PRIC' },
+      { id: 'silicone_block', name: 'Silicone Block', ticker: 'SLK' },
+      { id: 'spice-infused-fuel-cell', name: 'Spice-infused Fuel Cell', ticker: 'SPFC' },
+      { id: 'spice_melange', name: 'Spice Melange', ticker: 'MLG' },
+      { id: 'spice-residue', name: 'Spice Residue', ticker: 'SPRS' },
+      { id: 'steel_ingot', name: 'Steel Ingot', ticker: 'STL' },
+
+      // Mineral & Spice-Infused Dusts
+      { id: 'diamondine_dust', name: 'Diamondine Dust', ticker: 'DMD' },
+      { id: 'spice-infused-aluminum-dust', name: 'Spice-infused Aluminum Dust', ticker: 'SPAL' },
+      { id: 'spice-infused-copper-dust', name: 'Spice-infused Copper Dust', ticker: 'SPCP' },
+      { id: 'spice-infused-duraluminum-dust', name: 'Spice-infused Duraluminum Dust', ticker: 'SPDU' },
+      { id: 'spice-infused-iron-dust', name: 'Spice-infused Iron Dust', ticker: 'SPIR' },
+      { id: 'spice-infused-plastanium-dust', name: 'Spice-infused Plastanium Dust', ticker: 'SPPL' },
+      { id: 'spice-infused-steel-dust', name: 'Spice-infused Steel Dust', ticker: 'SPST' },
+
+      // Crafted & Looted Components
+      { id: 'advanced-machinery', name: 'Advanced Machinery', ticker: 'ADVM' },
+      { id: 'advanced-servoks', name: 'Advanced Servoks', ticker: 'ADVS' },
+      { id: 'armor-plating', name: 'Armor Plating', ticker: 'ARMP' },
+      { id: 'bjondax-whale-fur', name: 'Bjondax Whale Fur', ticker: 'BJWF' },
+      { id: 'blade-parts', name: 'Blade Parts', ticker: 'BLDP' },
+      { id: 'calibrated-servoks', name: 'Calibrated Servoks', ticker: 'CALS' },
+      { id: 'carbide-blade-parts', name: 'Carbide Blade Parts', ticker: 'CBDP' },
+      { id: 'carbide-scraps', name: 'Carbide Scraps', ticker: 'CRBS' },
+      { id: 'cold-resistant-grease', name: 'Cold Resistant Grease', ticker: 'CRGR' },
+      { id: 'complex_machinery', name: 'Complex Machinery', ticker: 'CMX' },
+      { id: 'cryo-adapter', name: 'Cryo Adapter', ticker: 'CRYO' },
+      { id: 'emf-generator', name: 'EMF Generator', ticker: 'EMFG' },
+      { id: 'heating-coil', name: 'Heating Coil', ticker: 'HTCL' },
+      { id: 'holtzman_actuator', name: 'Holtzman Actuator', ticker: 'HLZ' },
+      { id: 'hydraulic-piston', name: 'Hydraulic Piston', ticker: 'HYDP' },
+      { id: 'industrial_pump', name: 'Industrial Pump', ticker: 'PMP' },
+      { id: 'industrial-thermocore', name: 'Industrial Thermocore', ticker: 'ITHC' },
+      { id: 'insulated-fabric', name: 'Insulated Fabric', ticker: 'INSF' },
+      { id: 'insulated-polymer-sheeting', name: 'Insulated Polymer Sheeting', ticker: 'IPSH' },
+      { id: 'irradiated-slag', name: 'Irradiated Slag', ticker: 'IRSL' },
+      { id: 'micro-sandwich-fabric', name: 'Micro-sandwich Fabric', ticker: 'MSWF' },
+      { id: 'military-power-regulator', name: 'Military Power Regulator', ticker: 'MLPR' },
+      { id: 'offworld-regis-compound', name: 'Offworld Regis Compound', ticker: 'ORGC' },
+      { id: 'overclocked-power-regulator', name: 'Overclocked Power Regulator', ticker: 'OCPR' },
+      { id: 'particle-capacitor', name: 'Particle Capacitor', ticker: 'PRTC' },
+      { id: 'plasteel-composite-armor-plating', name: 'Plasteel Composite Armor Plating', ticker: 'PCAP' },
+      { id: 'plasteel-composite-blade-parts', name: 'Plasteel Composite Blade Parts', ticker: 'PCBP' },
+      { id: 'plasteel-microflora-fiber', name: 'Plasteel Microflora Fiber', ticker: 'PMFF' },
+      { id: 'plasteel-plate', name: 'Plasteel Plate', ticker: 'PLSP' },
+      { id: 'ray-amplifier', name: 'Ray Amplifier', ticker: 'RAYA' },
+      { id: 'regis-component', name: 'Regis Component', ticker: 'RGSC' },
+      { id: 'sandtrout-leathers', name: 'Sandtrout Leathers', ticker: 'SDTL' },
+      { id: 'stillsuit-tubing', name: 'Stillsuit Tubing', ticker: 'STLT' },
+      { id: 'thermocore', name: 'Thermocore', ticker: 'THRC' },
+      { id: 'thermoelectric-cooler', name: 'Thermoelectric Cooler', ticker: 'THMC' },
+      { id: 'thermoweave', name: 'Thermoweave', ticker: 'THMW' },
+      { id: 'tri-forged-hydraulic-piston', name: 'Tri-Forged Hydraulic Piston', ticker: 'TFHP' }
     ];
 
     let allListings = [];
