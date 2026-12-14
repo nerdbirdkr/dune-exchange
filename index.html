@@ -3,7 +3,7 @@
 <head>
   <meta charset="UTF-8" />
   <meta name="viewport" content="width=device-width, initial-scale=1.0" />
-  <title>Arrakis Exchange — Dune: Awakening Player Trade Board</title>
+  <title>Arrakis Exchange — Dune: Awakening Commodity Price Board</title>
   <script src="https://cdn.tailwindcss.com"></script>
   <script src="https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2"></script>
 </head>
@@ -14,11 +14,11 @@
     <div class="max-w-6xl mx-auto px-4 py-4 flex flex-wrap items-center justify-between gap-4">
       <div>
         <h1 class="text-2xl font-bold tracking-wider text-amber-500 uppercase">Arrakis Exchange</h1>
-        <p class="text-xs text-stone-400">Cross-Server Player Marketplace for Dune: Awakening</p>
+        <p class="text-xs text-stone-400">Dune: Awakening In-Game Market Prices &amp; Listing Timers by World</p>
       </div>
       <div id="authSection" class="flex items-center gap-3">
         <button type="button" onclick="openAuthModal()" class="bg-amber-600 hover:bg-amber-500 text-stone-950 font-semibold px-4 py-2 rounded text-sm transition">
-          Sign In / Post Order
+          Sign In / Post Commodity
         </button>
       </div>
     </div>
@@ -28,18 +28,9 @@
   <main class="max-w-6xl mx-auto px-4 py-6 space-y-6">
 
     <!-- Filters Bar -->
-    <section class="bg-stone-900 border border-stone-800 rounded-lg p-4 grid grid-cols-1 md:grid-cols-4 gap-3">
+    <section class="bg-stone-900 border border-stone-800 rounded-lg p-4 grid grid-cols-1 md:grid-cols-3 gap-3">
       <div>
-        <label class="block text-xs text-stone-400 mb-1">Order Type</label>
-        <div class="grid grid-cols-3 gap-1 bg-stone-950 p-1 rounded border border-stone-800">
-          <button type="button" onclick="setTypeFilter('ALL')" id="btn-ALL" class="type-btn bg-amber-600 text-stone-950 font-bold text-xs py-1.5 rounded">ALL</button>
-          <button type="button" onclick="setTypeFilter('WTS')" id="btn-WTS" class="type-btn text-stone-300 text-xs py-1.5 rounded hover:bg-stone-800">SELLING</button>
-          <button type="button" onclick="setTypeFilter('WTB')" id="btn-WTB" class="type-btn text-stone-300 text-xs py-1.5 rounded hover:bg-stone-800">BUYING</button>
-        </div>
-      </div>
-
-      <div>
-        <label class="block text-xs text-stone-400 mb-1">Commodity / Item</label>
+        <label class="block text-xs text-stone-400 mb-1">Commodity</label>
         <select id="filterItem" onchange="renderListings()" class="w-full bg-stone-950 border border-stone-700 rounded px-3 py-2 text-sm">
           <option value="ALL">All Commodities</option>
         </select>
@@ -56,107 +47,132 @@
       </div>
 
       <div>
-        <label class="block text-xs text-stone-400 mb-1">Search World / Sietch</label>
-        <input id="filterServer" oninput="renderListings()" type="text" placeholder="e.g. Arrakis, Sietch Tabr..." class="w-full bg-stone-950 border border-stone-700 rounded px-3 py-2 text-sm" />
+        <label class="block text-xs text-stone-400 mb-1">Search World</label>
+        <input id="filterServer" oninput="renderListings()" type="text" placeholder="e.g. Arrakis..." class="w-full bg-stone-950 border border-stone-700 rounded px-3 py-2 text-sm" />
       </div>
     </section>
 
-    <!-- New Listing Form (Shown when logged in) -->
+    <!-- Commodity Price Range (Cheapest to Most Expensive) -->
+    <section class="bg-stone-900 border border-stone-800 rounded-lg p-4">
+      <div class="flex flex-wrap items-center justify-between gap-2 mb-3">
+        <h2 class="text-xs font-bold uppercase tracking-wider text-amber-400">
+          Commodity Price Range — <span id="priceRangeLabel" class="text-stone-200">All Commodities</span>
+        </h2>
+        <span class="text-[11px] text-stone-400">Sorted cheapest to most expensive · Expired timers auto-hide</span>
+      </div>
+      <div class="grid grid-cols-1 sm:grid-cols-3 gap-3 text-xs">
+        <div class="bg-stone-950 border border-emerald-900/50 rounded p-3">
+          <div class="text-emerald-400 font-semibold uppercase text-[11px]">Cheapest World</div>
+          <div id="lowestPriceText" class="text-base font-bold text-stone-100 mt-1">—</div>
+          <div id="lowestServerText" class="text-stone-400 mt-0.5 truncate">—</div>
+        </div>
+        <div class="bg-stone-950 border border-rose-900/50 rounded p-3">
+          <div class="text-rose-400 font-semibold uppercase text-[11px]">Most Expensive World</div>
+          <div id="highestPriceText" class="text-base font-bold text-stone-100 mt-1">—</div>
+          <div id="highestServerText" class="text-stone-400 mt-0.5 truncate">—</div>
+        </div>
+        <div class="bg-stone-950 border border-stone-800 rounded p-3">
+          <div class="text-amber-400 font-semibold uppercase text-[11px]">Price Spread</div>
+          <div id="spreadPriceText" class="text-base font-bold text-stone-100 mt-1">—</div>
+          <div id="listingCountText" class="text-stone-400 mt-0.5">0 active listings</div>
+        </div>
+      </div>
+    </section>
+
+    <!-- Post Commodity Form (Shown when logged in) -->
     <section id="postOrderBox" class="hidden bg-stone-900 border border-amber-700/50 rounded-lg p-4 space-y-4">
       <div class="flex items-center justify-between">
-        <h2 class="text-sm font-bold uppercase tracking-wider text-amber-400">Create New Trade Listing</h2>
-        <span id="userServerBadge" class="text-xs text-stone-400"></span>
+        <h2 class="text-sm font-bold uppercase tracking-wider text-amber-400">Post In-Game Market Commodity</h2>
+        <span class="text-xs text-stone-400">CHOAM Exchange duration: 1–14 days</span>
       </div>
       <form onsubmit="createListing(event)" class="grid grid-cols-1 md:grid-cols-6 gap-3">
-        <select id="postType" class="bg-stone-950 border border-stone-700 rounded px-3 py-2 text-sm">
-          <option value="WTS">WTS (Selling)</option>
-          <option value="WTB">WTB (Buying)</option>
-        </select>
         <select id="postItem" required class="md:col-span-2 bg-stone-950 border border-stone-700 rounded px-3 py-2 text-sm"></select>
         <input id="postPrice" type="number" min="1" required placeholder="Solari / unit" class="bg-stone-950 border border-stone-700 rounded px-3 py-2 text-sm" />
         <input id="postQty" type="number" min="1" required placeholder="Quantity" class="bg-stone-950 border border-stone-700 rounded px-3 py-2 text-sm" />
-        <button type="submit" class="bg-amber-600 hover:bg-amber-500 text-stone-950 font-bold rounded px-4 py-2 text-sm">Post Order</button>
-        <input id="postNotes" type="text" placeholder="Optional note (e.g. 'Can hop to your Sietch' or 'Meet at Arrakeen')" class="md:col-span-5 bg-stone-950 border border-stone-700 rounded px-3 py-2 text-sm" />
-        <label class="flex items-center gap-2 text-xs text-stone-300">
-          <input id="postHop" type="checkbox" checked class="accent-amber-500" /> Will Server Hop
-        </label>
+        <select id="postDays" class="bg-stone-950 border border-stone-700 rounded px-3 py-2 text-sm">
+          <option value="1">1 Day Left</option>
+          <option value="2">2 Days Left</option>
+          <option value="3" selected>3 Days Left</option>
+          <option value="5">5 Days Left</option>
+          <option value="7">7 Days Left</option>
+          <option value="10">10 Days Left</option>
+          <option value="14">14 Days Left</option>
+        </select>
+        <button type="submit" class="bg-amber-600 hover:bg-amber-500 text-stone-950 font-bold rounded px-4 py-2 text-sm">Post Listing</button>
       </form>
     </section>
 
-    <!-- Live Market Table -->
+    <!-- Live Commodity Table -->
     <section class="bg-stone-900 border border-stone-800 rounded-lg overflow-hidden">
       <div class="overflow-x-auto">
         <table class="w-full text-left text-sm">
           <thead class="bg-stone-950 text-stone-400 uppercase text-xs border-b border-stone-800">
             <tr>
-              <th class="px-4 py-3">Type</th>
-              <th class="px-4 py-3">Item</th>
+              <th class="px-4 py-3">Commodity</th>
               <th class="px-4 py-3">Unit Price</th>
               <th class="px-4 py-3">Qty</th>
-              <th class="px-4 py-3">Region / World / Sietch</th>
-              <th class="px-4 py-3">Trader & Status</th>
-              <th class="px-4 py-3 text-right">Action</th>
+              <th class="px-4 py-3">Region / World</th>
+              <th class="px-4 py-3">Time Left</th>
+              <th class="px-4 py-3 text-right">Manage</th>
             </tr>
           </thead>
           <tbody id="listingsBody" class="divide-y divide-stone-800">
-            <tr><td colspan="7" class="px-4 py-8 text-center text-stone-500">Loading live exchange orders...</td></tr>
+            <tr><td colspan="6" class="px-4 py-8 text-center text-stone-500">Loading commodity prices...</td></tr>
           </tbody>
         </table>
       </div>
     </section>
 
-    <!-- How It Works Guide at Bottom of Page -->
+    <!-- Simple How It Works Guide at Bottom -->
     <section class="bg-stone-900 border border-stone-800 rounded-lg p-5 space-y-3">
-      <h2 class="text-sm font-bold uppercase tracking-wider text-amber-400">How Cross-Server Trades Work</h2>
+      <h2 class="text-sm font-bold uppercase tracking-wider text-amber-400">How This Commodity Board Works</h2>
       <p class="text-xs text-stone-400">
-        Since in-game whispers don't reach across separate worlds or regions, use the board buttons to track your handoff and wipe completed trades off the board:
+        All actual buying and selling happens safely through the in-game CHOAM Exchange for Solari—no direct player-to-player handoffs or contact required.
       </p>
       <div class="grid grid-cols-1 md:grid-cols-3 gap-3 text-xs">
         <div class="bg-stone-950 border border-stone-800 rounded p-3 space-y-1">
-          <div class="font-bold text-amber-400">1. Buyer Starts the Trade</div>
+          <div class="font-bold text-amber-400">1. Sellers Post In-Game Listings</div>
           <p class="text-stone-300">
-            Sign in, copy the whisper, head to the trader's server/region to message them, and click <span class="font-semibold text-white">Request Trade</span> so others see it's pending.
+            List your item on your World's in-game Exchange, then post the commodity, price, quantity, World, and how many days (1–14) it is listed.
           </p>
         </div>
         <div class="bg-stone-950 border border-stone-800 rounded p-3 space-y-1">
-          <div class="font-bold text-emerald-400">2. Seller Confirms</div>
+          <div class="font-bold text-emerald-400">2. Buyers Compare &amp; Hop</div>
           <p class="text-stone-300">
-            The listing owner clicks <span class="font-semibold text-white">Accept Contact</span> to confirm the handoff—or <span class="font-semibold text-white">Reset</span> to reopen the listing if the buyer never shows.
+            Pick a commodity to see cheapest to most expensive Worlds and how much time remains before deciding whether to travel there and buy it on the Exchange.
           </p>
         </div>
         <div class="bg-stone-950 border border-stone-800 rounded p-3 space-y-1">
-          <div class="font-bold text-sky-400">3. Wipe It Off the Board</div>
+          <div class="font-bold text-sky-400">3. Timers Tick Down &amp; Expire</div>
           <p class="text-stone-300">
-            Once the trade is done in-game, either the buyer clicks <span class="font-semibold text-white">Received &amp; Close</span> or the seller clicks <span class="font-semibold text-white">Sold &amp; Close</span> to remove the listing from the board.
+            Each listing counts down in real time and automatically disappears once its days run out (or if the owner removes it).
           </p>
         </div>
       </div>
     </section>
   </main>
 
-  <!-- Auth & Profile Modal -->
+  <!-- Auth & World Modal -->
   <div id="authModal" class="hidden fixed inset-0 bg-black/80 flex items-center justify-center p-4 z-50">
     <div class="bg-stone-900 border border-stone-700 rounded-lg max-w-md w-full p-6 space-y-4">
       <div class="flex justify-between items-center">
-        <h3 class="text-lg font-bold text-amber-500">Trader Account & Server Info</h3>
+        <h3 class="text-lg font-bold text-amber-500">Sign In &amp; Set Your World</h3>
         <button type="button" onclick="closeAuthModal()" class="text-stone-400 hover:text-white">&times;</button>
       </div>
-      <p class="text-xs text-stone-400">Enter your email and password, plus your home server so buyers know where to find you.</p>
+      <p class="text-xs text-stone-400">Enter your email, password, and World so your commodity prices show under the right server.</p>
       <form onsubmit="handleLogin(event)" class="space-y-3">
         <input id="authEmail" type="email" required placeholder="Email address" class="w-full bg-stone-950 border border-stone-700 rounded px-3 py-2 text-sm" />
         <input id="authPassword" type="password" required placeholder="Password (min 6 chars)" class="w-full bg-stone-950 border border-stone-700 rounded px-3 py-2 text-sm" />
-        <input id="authIgn" type="text" required placeholder="In-Game Character Name" class="w-full bg-stone-950 border border-stone-700 rounded px-3 py-2 text-sm" />
-        <div class="grid grid-cols-3 gap-2">
+        <div class="grid grid-cols-2 gap-2">
           <select id="authRegion" class="bg-stone-950 border border-stone-700 rounded px-2 py-2 text-sm">
             <option value="NA">NA</option>
             <option value="EU">EU</option>
             <option value="ASIA">ASIA</option>
           </select>
           <input id="authWorld" type="text" required placeholder="World (e.g. Arrakis)" class="bg-stone-950 border border-stone-700 rounded px-2 py-2 text-sm" />
-          <input id="authSietch" type="text" required placeholder="Sietch Name" class="bg-stone-950 border border-stone-700 rounded px-2 py-2 text-sm" />
         </div>
         <button type="submit" class="w-full bg-amber-600 hover:bg-amber-500 text-stone-950 font-bold py-2 rounded text-sm">
-          Sign In / Create Trader Profile
+          Sign In / Save World
         </button>
       </form>
     </div>
@@ -192,12 +208,11 @@
       { id: 'industrial_pump', name: 'Industrial Pump' },
       { id: 'diamondine_dust', name: 'Diamondine Dust' },
       { id: 'fuel_cell', name: 'Fuel Cell' },
-      { id: 'schematic_tier6_unique', name: 'Unique Tier 6 Schematic (See Notes)' },
+      { id: 'schematic_tier6_unique', name: 'Unique Tier 6 Schematic' },
       { id: 'vehicle_module_ornithopter', name: 'Ornithopter Module / Part' }
     ];
 
     let allListings = [];
-    let currentTypeFilter = 'ALL';
     let currentUser = null;
 
     const itemMap = {};
@@ -218,19 +233,40 @@
     window.openAuthModal = openAuthModal;
     window.closeAuthModal = closeAuthModal;
 
-    function setTypeFilter(type) {
-      currentTypeFilter = type;
-      document.querySelectorAll('.type-btn').forEach(btn => {
-        btn.className = 'type-btn text-stone-300 text-xs py-1.5 rounded hover:bg-stone-800';
-      });
-      document.getElementById(`btn-${type}`).className = 'type-btn bg-amber-600 text-stone-950 font-bold text-xs py-1.5 rounded';
-      renderListings();
+    function getExpiresAtMs(row) {
+      if (row.expires_at) {
+        const exp = new Date(row.expires_at).getTime();
+        if (!Number.isNaN(exp)) return exp;
+      }
+      const days = Number(row.duration_days) > 0 ? Number(row.duration_days) : 3;
+      const baseMs = row.created_at ? new Date(row.created_at).getTime() : Date.now();
+      return (Number.isNaN(baseMs) ? Date.now() : baseMs) + days * 24 * 60 * 60 * 1000;
+    }
+
+    function isStillActive(row) {
+      return row.is_active !== false && getExpiresAtMs(row) > Date.now();
+    }
+
+    function formatRemainingTime(row) {
+      const diffMs = Math.max(0, getExpiresAtMs(row) - Date.now());
+      const totalMinutes = Math.floor(diffMs / 60000);
+      const days = Math.floor(totalMinutes / (60 * 24));
+      const hours = Math.floor((totalMinutes % (60 * 24)) / 60);
+      const mins = totalMinutes % 60;
+      if (days > 0) return `${days}d ${hours}h left`;
+      if (hours > 0) return `${hours}h ${mins}m left`;
+      return `${mins}m left`;
+    }
+
+    function formatWorldLabel(row) {
+      const p = row.profiles || {};
+      return `${p.region || '?'} · ${p.world_name || 'Unknown World'}`;
     }
 
     async function loadListings() {
       const { data, error } = await sb
         .from('listings')
-        .select('*, profiles(in_game_name, region, world_name, sietch_name)')
+        .select('*, profiles(region, world_name)')
         .eq('is_active', true)
         .order('price_solari', { ascending: true });
 
@@ -240,127 +276,48 @@
       }
     }
 
-    function renderStatusBadge(status) {
-      if (status === 'contacted') {
-        return `<span class="inline-block mt-1 px-2 py-0.5 text-[11px] rounded bg-amber-950 text-amber-300 border border-amber-700/60">Contact Pending</span>`;
+    function updatePriceRange(sortedRows, itemFilter) {
+      const labelEl = document.getElementById('priceRangeLabel');
+      const lowestPriceEl = document.getElementById('lowestPriceText');
+      const lowestServerEl = document.getElementById('lowestServerText');
+      const highestPriceEl = document.getElementById('highestPriceText');
+      const highestServerEl = document.getElementById('highestServerText');
+      const spreadPriceEl = document.getElementById('spreadPriceText');
+      const countEl = document.getElementById('listingCountText');
+
+      labelEl.textContent = itemFilter === 'ALL' ? 'All Commodities' : (itemMap[itemFilter] || itemFilter);
+      countEl.textContent = `${sortedRows.length} active listing${sortedRows.length === 1 ? '' : 's'}`;
+
+      if (!sortedRows.length) {
+        lowestPriceEl.textContent = '—';
+        lowestServerEl.textContent = 'No active listings';
+        highestPriceEl.textContent = '—';
+        highestServerEl.textContent = 'No active listings';
+        spreadPriceEl.textContent = '—';
+        return;
       }
-      if (status === 'accepted') {
-        return `<span class="inline-block mt-1 px-2 py-0.5 text-[11px] rounded bg-emerald-950 text-emerald-300 border border-emerald-700/60">Seller Accepted</span>`;
-      }
-      return `<span class="inline-block mt-1 px-2 py-0.5 text-[11px] rounded bg-stone-800 text-stone-300">Open</span>`;
+
+      const cheapest = sortedRows[0];
+      const priciest = sortedRows[sortedRows.length - 1];
+      const minVal = Number(cheapest.price_solari) || 0;
+      const maxVal = Number(priciest.price_solari) || 0;
+
+      lowestPriceEl.textContent = `${minVal.toLocaleString()} Solari`;
+      lowestServerEl.textContent = `${formatWorldLabel(cheapest)} (${formatRemainingTime(cheapest)})`;
+
+      highestPriceEl.textContent = `${maxVal.toLocaleString()} Solari`;
+      highestServerEl.textContent = `${formatWorldLabel(priciest)} (${formatRemainingTime(priciest)})`;
+
+      spreadPriceEl.textContent = `${(maxVal - minVal).toLocaleString()} Solari`;
     }
 
-    function renderActionButtons(row) {
-      const itemName = itemMap[row.item_id] || row.item_id;
-      const p = row.profiles || {};
-      const whisper = `/w ${p.in_game_name} Hi! I saw your ${row.order_type} order on Arrakis Exchange for ${row.quantity}x ${itemName} @ ${row.price_solari} Solari each.`;
-
-      const isOwner = currentUser && currentUser.id === row.user_id;
-      const isBuyer = currentUser && currentUser.id === row.buyer_id;
-      const status = row.trade_status || 'open';
-
-      let buttons = `
-        <button type="button" onclick='copyWhisper(${JSON.stringify(whisper)})' class="bg-stone-800 hover:bg-stone-700 text-xs px-2.5 py-1.5 rounded transition">
-          Copy Whisper
-        </button>
-      `;
-
-      if (!currentUser) {
-        buttons += `
-          <button type="button" onclick="openAuthModal()" class="bg-amber-600 hover:bg-amber-500 text-stone-950 font-semibold text-xs px-2.5 py-1.5 rounded transition">
-            Sign In to Trade
-          </button>
-        `;
-        return buttons;
-      }
-
-      if (!isOwner && status === 'open') {
-        buttons += `
-          <button type="button" onclick="requestTrade('${row.id}')" class="bg-amber-600 hover:bg-amber-500 text-stone-950 font-semibold text-xs px-2.5 py-1.5 rounded transition">
-            Request Trade
-          </button>
-        `;
-      }
-
-      if (isOwner && status === 'contacted') {
-        buttons += `
-          <button type="button" onclick="acceptContact('${row.id}')" class="bg-emerald-600 hover:bg-emerald-500 text-stone-950 font-semibold text-xs px-2.5 py-1.5 rounded transition">
-            Accept Contact
-          </button>
-        `;
-      }
-
-      if (isBuyer && (status === 'contacted' || status === 'accepted')) {
-        buttons += `
-          <button type="button" onclick="completeTrade('${row.id}')" class="bg-sky-600 hover:bg-sky-500 text-stone-950 font-semibold text-xs px-2.5 py-1.5 rounded transition">
-            Received & Close
-          </button>
-        `;
-      }
-
-      if (isOwner && (status === 'contacted' || status === 'accepted')) {
-        buttons += `
-          <button type="button" onclick="sellerCloseTrade('${row.id}')" class="bg-sky-600 hover:bg-sky-500 text-stone-950 font-semibold text-xs px-2.5 py-1.5 rounded transition">
-            Sold & Close
-          </button>
-        `;
-      }
-
-      if (isOwner && status !== 'open') {
-        buttons += `
-          <button type="button" onclick="resetTrade('${row.id}')" class="bg-stone-800 hover:bg-stone-700 text-stone-300 text-xs px-2.5 py-1.5 rounded transition">
-            Reset
-          </button>
-        `;
-      }
-
-      return buttons;
-    }
-
-    async function requestTrade(listingId) {
-      if (!currentUser) return openAuthModal();
-      const { error } = await sb
-        .from('listings')
-        .update({ trade_status: 'contacted', buyer_id: currentUser.id })
-        .eq('id', listingId);
-      if (error) return alert(error.message);
-      loadListings();
-    }
-
-    async function acceptContact(listingId) {
-      const { error } = await sb
-        .from('listings')
-        .update({ trade_status: 'accepted' })
-        .eq('id', listingId);
-      if (error) return alert(error.message);
-      loadListings();
-    }
-
-    async function completeTrade(listingId) {
-      const { error } = await sb
-        .from('listings')
-        .update({ is_active: false })
-        .eq('id', listingId)
-        .eq('buyer_id', currentUser.id);
-      if (error) return alert(error.message);
-      loadListings();
-    }
-
-    async function sellerCloseTrade(listingId) {
+    async function removeListing(listingId) {
+      if (!currentUser) return;
       const { error } = await sb
         .from('listings')
         .update({ is_active: false })
         .eq('id', listingId)
         .eq('user_id', currentUser.id);
-      if (error) return alert(error.message);
-      loadListings();
-    }
-
-    async function resetTrade(listingId) {
-      const { error } = await sb
-        .from('listings')
-        .update({ trade_status: 'open', buyer_id: null })
-        .eq('id', listingId);
       if (error) return alert(error.message);
       loadListings();
     }
@@ -371,69 +328,64 @@
       const serverQuery = document.getElementById('filterServer').value.toLowerCase();
       const tbody = document.getElementById('listingsBody');
 
-      const filtered = allListings.filter(row => {
-        if (currentTypeFilter !== 'ALL' && row.order_type !== currentTypeFilter) return false;
-        if (itemFilter !== 'ALL' && row.item_id !== itemFilter) return false;
-        if (regionFilter !== 'ALL' && row.profiles?.region !== regionFilter) return false;
-        if (serverQuery) {
-          const serverStr = `${row.profiles?.world_name || ''} ${row.profiles?.sietch_name || ''}`.toLowerCase();
-          if (!serverStr.includes(serverQuery)) return false;
-        }
-        return true;
-      });
+      const filtered = allListings
+        .filter(isStillActive)
+        .filter(row => {
+          if (itemFilter !== 'ALL' && row.item_id !== itemFilter) return false;
+          if (regionFilter !== 'ALL' && row.profiles?.region !== regionFilter) return false;
+          if (serverQuery) {
+            const worldName = (row.profiles?.world_name || '').toLowerCase();
+            if (!worldName.includes(serverQuery)) return false;
+          }
+          return true;
+        })
+        .sort((a, b) => Number(a.price_solari) - Number(b.price_solari));
 
-      if (filtered.length === 0) {
-        tbody.innerHTML = `<tr><td colspan="7" class="px-4 py-8 text-center text-stone-500">No matching orders found. Be the first to post one!</td></tr>`;
+      updatePriceRange(filtered, itemFilter);
+
+      if (!filtered.length) {
+        tbody.innerHTML = `<tr><td colspan="6" class="px-4 py-8 text-center text-stone-500">No active commodity listings match your filter.</td></tr>`;
         return;
       }
 
+      const minPrice = Number(filtered[0].price_solari) || 0;
+
       tbody.innerHTML = filtered.map(row => {
-        const badgeColor = row.order_type === 'WTS'
-          ? 'bg-emerald-950 text-emerald-400 border-emerald-700'
-          : 'bg-sky-950 text-sky-400 border-sky-700';
+        const isCheapest = filtered.length > 1 && Number(row.price_solari) === minPrice;
         const itemName = itemMap[row.item_id] || row.item_id;
         const p = row.profiles || {};
+        const isOwner = currentUser && currentUser.id === row.user_id;
 
         return `
-          <tr class="hover:bg-stone-800/50">
-            <td class="px-4 py-3"><span class="px-2 py-0.5 text-xs font-bold border rounded ${badgeColor}">${row.order_type}</span></td>
+          <tr class="hover:bg-stone-800/50 ${isCheapest ? 'bg-emerald-950/15' : ''}">
             <td class="px-4 py-3 font-medium text-stone-100">
               ${itemName}
-              ${row.notes ? `<div class="text-xs text-stone-400 font-normal">${row.notes}</div>` : ''}
+              ${isCheapest ? `<span class="ml-2 px-1.5 py-0.5 text-[10px] font-bold uppercase rounded bg-emerald-900/70 text-emerald-300 border border-emerald-700/60">Cheapest</span>` : ''}
             </td>
-            <td class="px-4 py-3 font-bold text-amber-400">${row.price_solari.toLocaleString()} Solari</td>
-            <td class="px-4 py-3 text-stone-300">${row.quantity.toLocaleString()}</td>
+            <td class="px-4 py-3 font-bold text-amber-400">${Number(row.price_solari).toLocaleString()} Solari</td>
+            <td class="px-4 py-3 text-stone-300">${Number(row.quantity).toLocaleString()}</td>
             <td class="px-4 py-3 text-xs">
               <span class="bg-stone-800 px-1.5 py-0.5 rounded font-semibold">${p.region || '?'}</span>
-              <span class="text-stone-200 ml-1">${p.world_name || 'Unknown'}</span>
-              <span class="text-stone-400">/ ${p.sietch_name || 'Unknown'}</span>
-              ${row.willing_to_hop ? '<span class="ml-1 text-amber-500" title="Willing to hop servers">⇄</span>' : ''}
+              <span class="text-stone-200 ml-1">${p.world_name || 'Unknown World'}</span>
             </td>
-            <td class="px-4 py-3 text-stone-300">
-              <div>${p.in_game_name || 'Trader'}</div>
-              ${renderStatusBadge(row.trade_status)}
-            </td>
-            <td class="px-4 py-3 text-right space-x-1 whitespace-nowrap">
-              ${renderActionButtons(row)}
+            <td class="px-4 py-3 text-xs font-medium text-stone-300">${formatRemainingTime(row)}</td>
+            <td class="px-4 py-3 text-right">
+              ${isOwner
+                ? `<button type="button" onclick="removeListing('${row.id}')" class="bg-stone-800 hover:bg-rose-900/60 text-stone-300 hover:text-rose-200 text-xs px-2.5 py-1.5 rounded transition">Remove</button>`
+                : `<span class="text-xs text-stone-500">In-Game Market</span>`
+              }
             </td>
           </tr>
         `;
       }).join('');
     }
 
-    function copyWhisper(text) {
-      navigator.clipboard.writeText(text);
-      alert('Copied in-game whisper to clipboard:\n\n' + text);
-    }
-
     async function handleLogin(e) {
       e.preventDefault();
       const email = document.getElementById('authEmail').value;
       const password = document.getElementById('authPassword').value;
-      const in_game_name = document.getElementById('authIgn').value;
       const region = document.getElementById('authRegion').value;
-      const world_name = document.getElementById('authWorld').value;
-      const sietch_name = document.getElementById('authSietch').value;
+      const world_name = document.getElementById('authWorld').value.trim();
 
       let { data, error } = await sb.auth.signInWithPassword({ email, password });
       if (error) {
@@ -445,10 +397,8 @@
       if (data.user) {
         await sb.from('profiles').upsert({
           id: data.user.id,
-          in_game_name,
           region,
           world_name,
-          sietch_name,
           is_online: true
         });
         closeAuthModal();
@@ -461,19 +411,28 @@
       e.preventDefault();
       if (!currentUser) return openAuthModal();
 
-      const { error } = await sb.from('listings').insert({
+      const days = parseInt(document.getElementById('postDays').value, 10) || 3;
+      const expiresAt = new Date(Date.now() + days * 24 * 60 * 60 * 1000).toISOString();
+
+      const payload = {
         user_id: currentUser.id,
-        order_type: document.getElementById('postType').value,
+        order_type: 'WTS',
         item_id: document.getElementById('postItem').value,
-        price_solari: parseInt(document.getElementById('postPrice').value),
-        quantity: parseInt(document.getElementById('postQty').value),
-        notes: document.getElementById('postNotes').value,
-        willing_to_hop: document.getElementById('postHop').checked,
-        trade_status: 'open'
-      });
+        price_solari: parseInt(document.getElementById('postPrice').value, 10),
+        quantity: parseInt(document.getElementById('postQty').value, 10),
+        is_active: true,
+        expires_at: expiresAt
+      };
+
+      let { error } = await sb.from('listings').insert(payload);
+      if (error && String(error.message || '').includes('expires_at')) {
+        delete payload.expires_at;
+        ({ error } = await sb.from('listings').insert(payload));
+      }
 
       if (error) return alert(error.message);
-      document.getElementById('postNotes').value = '';
+      document.getElementById('postPrice').value = '';
+      document.getElementById('postQty').value = '';
       loadListings();
     }
 
@@ -492,6 +451,7 @@
     (async () => {
       await checkUser();
       await loadListings();
+      setInterval(renderListings, 60000);
     })();
   </script>
 </body>
