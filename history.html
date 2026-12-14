@@ -1,0 +1,769 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>Price History &amp; Trends — Arrakis Exchange</title>
+  <script src="https://cdn.tailwindcss.com"></script>
+  <script src="https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2"></script>
+  <script src="https://cdn.jsdelivr.net/npm/chart.js@4.4.1/dist/chart.umd.min.js"></script>
+</head>
+<body class="bg-stone-950 text-stone-100 min-h-screen font-sans">
+
+  <!-- Header -->
+  <header class="border-b border-amber-900/40 bg-stone-900/80 sticky top-0 z-10 backdrop-blur">
+    <div class="max-w-6xl mx-auto px-4 py-4 flex flex-wrap items-center justify-between gap-4">
+      <div>
+        <h1 class="text-2xl font-bold tracking-wider text-amber-500 uppercase">CHOAM Price History</h1>
+        <p class="text-xs text-stone-400">Stock-Style Price Tracking, Fluctuations &amp; Trends Across Commodities &amp; Blueprints</p>
+      </div>
+      <div class="flex flex-wrap items-center gap-2 sm:gap-3">
+        <a href="index.html" class="bg-stone-800 hover:bg-stone-700 border border-amber-700/50 text-amber-400 font-semibold px-3 py-2 rounded text-xs sm:text-sm transition">
+          Live Board
+        </a>
+        <a href="blueprints.html" class="bg-stone-800 hover:bg-stone-700 border border-sky-700/50 text-sky-400 font-semibold px-3 py-2 rounded text-xs sm:text-sm transition">
+          Blueprints
+        </a>
+        <a href="averages.html" class="bg-stone-800 hover:bg-stone-700 border border-amber-700/50 text-amber-400 font-semibold px-3 py-2 rounded text-xs sm:text-sm transition">
+          Market Averages
+        </a>
+        <a href="bp-averages.html" class="bg-stone-800 hover:bg-stone-700 border border-sky-700/50 text-sky-300 font-semibold px-3 py-2 rounded text-xs sm:text-sm transition">
+          BP Averages
+        </a>
+      </div>
+    </div>
+  </header>
+
+  <!-- Main Container -->
+  <main class="max-w-6xl mx-auto px-4 py-6 space-y-6">
+
+    <!-- Search & Filter Controls -->
+    <section class="bg-stone-900 border border-stone-800 rounded-lg p-4 space-y-4">
+      <div class="grid grid-cols-1 md:grid-cols-4 gap-3">
+        <div class="md:col-span-2">
+          <label class="block text-xs text-stone-400 mb-1">Search Commodity, Ticker, or Blueprint</label>
+          <input
+            id="searchInput"
+            oninput="handleSearchChange()"
+            type="text"
+            placeholder="Type to search (e.g. MLG, Spice Melange, Lasgun, Mk6)..."
+            class="w-full bg-stone-950 border border-stone-700 rounded px-3 py-2 text-sm focus:outline-none focus:border-amber-500"
+          />
+        </div>
+
+        <div>
+          <label class="block text-xs text-stone-400 mb-1">Tracked Item</label>
+          <select
+            id="itemSelect"
+            onchange="handleItemSelectChange()"
+            class="w-full bg-stone-950 border border-stone-700 rounded px-3 py-2 text-sm focus:outline-none focus:border-amber-500"
+          ></select>
+        </div>
+
+        <div>
+          <label class="block text-xs text-stone-400 mb-1">Region</label>
+          <select
+            id="regionFilter"
+            onchange="renderHistory()"
+            class="w-full bg-stone-950 border border-stone-700 rounded px-3 py-2 text-sm focus:outline-none focus:border-amber-500"
+          >
+            <option value="ALL">All Regions</option>
+            <option value="NA">North America</option>
+            <option value="EU">Europe</option>
+            <option value="ASIA">Asia-Pacific</option>
+          </select>
+        </div>
+      </div>
+
+      <div class="flex flex-wrap items-center justify-between gap-3 pt-1 text-xs">
+        <div class="flex items-center gap-1.5">
+          <span class="text-stone-400 mr-1">Range:</span>
+          <button type="button" id="range7D" onclick="setRange('7D')" class="range-btn px-3 py-1 rounded font-semibold bg-stone-800 text-stone-300 hover:bg-stone-700">7D</button>
+          <button type="button" id="range30D" onclick="setRange('30D')" class="range-btn px-3 py-1 rounded font-semibold bg-amber-600 text-stone-950">30D</button>
+          <button type="button" id="rangeALL" onclick="setRange('ALL')" class="range-btn px-3 py-1 rounded font-semibold bg-stone-800 text-stone-300 hover:bg-stone-700">ALL</button>
+        </div>
+
+        <div class="flex items-center gap-2">
+          <span class="text-stone-400">Chart Mode:</span>
+          <button type="button" id="modeMedian" onclick="setChartMode('MEDIAN')" class="mode-btn px-3 py-1 rounded font-semibold bg-sky-500 text-stone-950">Daily Median</button>
+          <button type="button" id="modePoints" onclick="setChartMode('POINTS')" class="mode-btn px-3 py-1 rounded font-semibold bg-stone-800 text-stone-300 hover:bg-stone-700">All Listings</button>
+        </div>
+      </div>
+    </section>
+
+    <!-- Stock-Style Summary Strip -->
+    <section class="grid grid-cols-2 lg:grid-cols-5 gap-3">
+      <div class="bg-stone-900 border border-stone-800 rounded-lg p-3.5">
+        <div class="text-[11px] uppercase tracking-wider text-stone-400 font-semibold">Latest Price</div>
+        <div id="statLatest" class="text-lg font-bold text-stone-100 mt-1">—</div>
+        <div id="statLatestMeta" class="text-xs text-stone-400 mt-0.5 truncate">—</div>
+      </div>
+
+      <div class="bg-stone-900 border border-stone-800 rounded-lg p-3.5">
+        <div class="text-[11px] uppercase tracking-wider text-stone-400 font-semibold">Period Change</div>
+        <div id="statChange" class="text-lg font-bold text-stone-300 mt-1">—</div>
+        <div id="statChangePct" class="text-xs text-stone-400 mt-0.5">First vs. Latest point</div>
+      </div>
+
+      <div class="bg-stone-900 border border-stone-800 rounded-lg p-3.5">
+        <div class="text-[11px] uppercase tracking-wider text-emerald-400 font-semibold">Period Low</div>
+        <div id="statLow" class="text-lg font-bold text-stone-100 mt-1">—</div>
+        <div id="statLowMeta" class="text-xs text-stone-400 mt-0.5 truncate">—</div>
+      </div>
+
+      <div class="bg-stone-900 border border-stone-800 rounded-lg p-3.5">
+        <div class="text-[11px] uppercase tracking-wider text-rose-400 font-semibold">Period High</div>
+        <div id="statHigh" class="text-lg font-bold text-stone-100 mt-1">—</div>
+        <div id="statHighMeta" class="text-xs text-stone-400 mt-0.5 truncate">—</div>
+      </div>
+
+      <div class="bg-stone-900 border border-stone-800 rounded-lg p-3.5 col-span-2 lg:col-span-1">
+        <div class="text-[11px] uppercase tracking-wider text-amber-400 font-semibold">Median / Samples</div>
+        <div id="statMedian" class="text-lg font-bold text-stone-100 mt-1">—</div>
+        <div id="statSamples" class="text-xs text-stone-400 mt-0.5">0 data points</div>
+      </div>
+    </section>
+
+    <!-- Price Chart -->
+    <section class="bg-stone-900 border border-stone-800 rounded-lg p-4 space-y-3">
+      <div class="flex flex-wrap items-center justify-between gap-2">
+        <div>
+          <h2 id="chartTitle" class="text-sm font-bold uppercase tracking-wider text-amber-400">Select an Item</h2>
+          <p id="chartSubtitle" class="text-xs text-stone-400">Showing recorded Solari prices over time (flagged entries excluded)</p>
+        </div>
+        <span id="chartBadge" class="text-[11px] font-bold uppercase px-2 py-0.5 rounded bg-stone-800 text-stone-300">—</span>
+      </div>
+
+      <div class="relative h-72 sm:h-80 w-full">
+        <canvas id="priceChart"></canvas>
+        <div id="emptyChartMsg" class="hidden absolute inset-0 flex items-center justify-center text-sm text-stone-500 bg-stone-950/60 rounded">
+          No price points found for this item in the selected range.
+        </div>
+      </div>
+    </section>
+
+    <!-- Recent Price Points Table -->
+    <section class="bg-stone-900 border border-stone-800 rounded-lg overflow-hidden">
+      <div class="px-4 py-3 border-b border-stone-800 flex items-center justify-between">
+        <h3 class="text-xs font-bold uppercase tracking-wider text-stone-300">Recorded Price Log</h3>
+        <span id="logCountLabel" class="text-xs text-stone-400">0 entries</span>
+      </div>
+      <div class="overflow-x-auto">
+        <table class="w-full text-left text-sm">
+          <thead class="bg-stone-950 text-stone-400 uppercase text-xs border-b border-stone-800">
+            <tr>
+              <th class="px-4 py-3">Date</th>
+              <th class="px-4 py-3">Price</th>
+              <th class="px-4 py-3">Qty</th>
+              <th class="px-4 py-3">Region / World</th>
+              <th class="px-4 py-3">Details</th>
+            </tr>
+          </thead>
+          <tbody id="historyLogBody" class="divide-y divide-stone-800">
+            <tr><td colspan="5" class="px-4 py-8 text-center text-stone-500">Loading historical price data...</td></tr>
+          </tbody>
+        </table>
+      </div>
+    </section>
+
+  </main>
+
+  <!-- PayPal Tip / Support Section -->
+  <section class="max-w-6xl mx-auto px-4 pb-8">
+    <div class="bg-stone-900 border border-stone-800 rounded-lg p-4 flex flex-col sm:flex-row sm:items-center sm:justify-between gap-4">
+      <div class="space-y-0.5">
+        <div class="text-xs font-bold uppercase tracking-wider text-emerald-400">Support Arrakis Exchange</div>
+        <p class="text-xs text-stone-400">Optional tip to help cover hosting and server upkeep.</p>
+      </div>
+      <div class="w-full sm:w-72 shrink-0 overflow-x-auto">
+        <div id="paypal-container-KS3DSUZE4T3NE" class="w-full"></div>
+      </div>
+    </div>
+  </section>
+
+  <script
+    src="https://www.paypal.com/sdk/js?client-id=BAAc4ciHYD4EkD_kPZ5akqDSzxnnrBIrrNh_pQTHADfoQZqbL6Cqlcbz9iXevjJUw6lpkzYpuPvyop5Ivw&components=hosted-buttons&disable-funding=venmo&currency=USD">
+  </script>
+  <script>
+    paypal.HostedButtons({
+      hostedButtonId: "KS3DSUZE4T3NE",
+    }).render("#paypal-container-KS3DSUZE4T3NE");
+  </script>
+
+  <script>
+    const SUPABASE_URL = 'https://vblstrdfmromxozcbrdm.supabase.co';
+    const SUPABASE_ANON_KEY = 'sb_publishable_Vg7DY4FlzWeia9T5brINaA_5XHRLtJG';
+    const sb = window.supabase.createClient(SUPABASE_URL, SUPABASE_ANON_KEY);
+
+    const FLAG_HIDE_THRESHOLD = 3;
+    const LOCAL_COMMODITY_FLAGS_KEY = 'arrakis_exchange_flagged_ids_v1';
+    const LOCAL_BP_FLAGS_KEY = 'arrakis_exchange_flagged_bp_ids_v1';
+
+    const ITEMS = [
+      { id: 'agave-seeds', name: 'Agave Seeds', ticker: 'AGAV' },
+      { id: 'aluminum_ore', name: 'Aluminum Ore', ticker: 'ALO' },
+      { id: 'basalt-stone', name: 'Basalt Stone', ticker: 'BSLT' },
+      { id: 'carbon_ore', name: 'Carbon Ore', ticker: 'CBO' },
+      { id: 'chromium-mass', name: 'Chromium Mass', ticker: 'CHRM' },
+      { id: 'copper_ore', name: 'Copper Ore', ticker: 'CPO' },
+      { id: 'erythrite-crystal', name: 'Erythrite Crystal', ticker: 'ERYT' },
+      { id: 'flour-sand', name: 'Flour Sand', ticker: 'FLRS' },
+      { id: 'glacial-ice', name: 'Glacial Ice', ticker: 'GLIC' },
+      { id: 'granite', name: 'Granite', ticker: 'GRNT' },
+      { id: 'iron_ore', name: 'Iron Ore', ticker: 'IRO' },
+      { id: 'jasmium_crystal', name: 'Jasmium Crystal', ticker: 'JSM' },
+      { id: 'plant_fiber', name: 'Plant Fiber', ticker: 'FBR' },
+      { id: 'salvaged-metal', name: 'Salvaged Metal', ticker: 'SLVG' },
+      { id: 'spice_sand', name: 'Spice Sand', ticker: 'SND' },
+      { id: 'stravidium_mass', name: 'Stravidium Mass', ticker: 'STR' },
+      { id: 'titanium_ore', name: 'Titanium Ore', ticker: 'TIO' },
+      { id: 'aluminum_ingot', name: 'Aluminum Ingot', ticker: 'ALI' },
+      { id: 'chromium-ingot', name: 'Chromium Ingot', ticker: 'CHRI' },
+      { id: 'cobalt_paste', name: 'Cobalt Paste', ticker: 'CBP' },
+      { id: 'copper_ingot', name: 'Copper Ingot', ticker: 'CPI' },
+      { id: 'deuterium', name: 'Deuterium', ticker: 'DEUT' },
+      { id: 'duraluminum_ingot', name: 'Duraluminum Ingot', ticker: 'DURL' },
+      { id: 'fuel_cell', name: 'Fuel Cell', ticker: 'FCL' },
+      { id: 'iron_ingot', name: 'Iron Ingot', ticker: 'IRI' },
+      { id: 'isotope-fuel-cell', name: 'Isotope Fuel Cell', ticker: 'ISFC' },
+      { id: 'large-vehicle-fuel-cell', name: 'Large Vehicle Fuel Cell', ticker: 'LVFC' },
+      { id: 'plastanium_ingot', name: 'Plastanium Ingot', ticker: 'PLST' },
+      { id: 'plastone', name: 'Plastone', ticker: 'PLS' },
+      { id: 'processed-ice', name: 'Processed Ice', ticker: 'PRIC' },
+      { id: 'silicone_block', name: 'Silicone Block', ticker: 'SLK' },
+      { id: 'spice-infused-fuel-cell', name: 'Spice-infused Fuel Cell', ticker: 'SPFC' },
+      { id: 'spice_melange', name: 'Spice Melange', ticker: 'MLG' },
+      { id: 'spice-residue', name: 'Spice Residue', ticker: 'SPRS' },
+      { id: 'steel_ingot', name: 'Steel Ingot', ticker: 'STL' },
+      { id: 'diamondine_dust', name: 'Diamondine Dust', ticker: 'DMD' },
+      { id: 'spice-infused-aluminum-dust', name: 'Spice-infused Aluminum Dust', ticker: 'SPAL' },
+      { id: 'spice-infused-copper-dust', name: 'Spice-infused Copper Dust', ticker: 'SPCP' },
+      { id: 'spice-infused-duraluminum-dust', name: 'Spice-infused Duraluminum Dust', ticker: 'SPDU' },
+      { id: 'spice-infused-iron-dust', name: 'Spice-infused Iron Dust', ticker: 'SPIR' },
+      { id: 'spice-infused-plastanium-dust', name: 'Spice-infused Plastanium Dust', ticker: 'SPPL' },
+      { id: 'spice-infused-steel-dust', name: 'Spice-infused Steel Dust', ticker: 'SPST' },
+      { id: 'advanced-machinery', name: 'Advanced Machinery', ticker: 'ADVM' },
+      { id: 'advanced-servoks', name: 'Advanced Servoks', ticker: 'ADVS' },
+      { id: 'armor-plating', name: 'Armor Plating', ticker: 'ARMP' },
+      { id: 'bjondax-whale-fur', name: 'Bjondax Whale Fur', ticker: 'BJWF' },
+      { id: 'blade-parts', name: 'Blade Parts', ticker: 'BLDP' },
+      { id: 'calibrated-servoks', name: 'Calibrated Servoks', ticker: 'CALS' },
+      { id: 'carbide-blade-parts', name: 'Carbide Blade Parts', ticker: 'CBDP' },
+      { id: 'carbide-scraps', name: 'Carbide Scraps', ticker: 'CRBS' },
+      { id: 'cold-resistant-grease', name: 'Cold Resistant Grease', ticker: 'CRGR' },
+      { id: 'complex_machinery', name: 'Complex Machinery', ticker: 'CMX' },
+      { id: 'cryo-adapter', name: 'Cryo Adapter', ticker: 'CRYO' },
+      { id: 'emf-generator', name: 'EMF Generator', ticker: 'EMFG' },
+      { id: 'heating-coil', name: 'Heating Coil', ticker: 'HTCL' },
+      { id: 'holtzman_actuator', name: 'Holtzman Actuator', ticker: 'HLZ' },
+      { id: 'hydraulic-piston', name: 'Hydraulic Piston', ticker: 'HYDP' },
+      { id: 'industrial_pump', name: 'Industrial Pump', ticker: 'PMP' },
+      { id: 'industrial-thermocore', name: 'Industrial Thermocore', ticker: 'ITHC' },
+      { id: 'insulated-fabric', name: 'Insulated Fabric', ticker: 'INSF' },
+      { id: 'insulated-polymer-sheeting', name: 'Insulated Polymer Sheeting', ticker: 'IPSH' },
+      { id: 'irradiated-slag', name: 'Irradiated Slag', ticker: 'IRSL' },
+      { id: 'micro-sandwich-fabric', name: 'Micro-sandwich Fabric', ticker: 'MSWF' },
+      { id: 'military-power-regulator', name: 'Military Power Regulator', ticker: 'MLPR' },
+      { id: 'offworld-regis-compound', name: 'Offworld Regis Compound', ticker: 'ORGC' },
+      { id: 'overclocked-power-regulator', name: 'Overclocked Power Regulator', ticker: 'OCPR' },
+      { id: 'particle-capacitor', name: 'Particle Capacitor', ticker: 'PRTC' },
+      { id: 'plasteel-composite-armor-plating', name: 'Plasteel Composite Armor Plating', ticker: 'PCAP' },
+      { id: 'plasteel-composite-blade-parts', name: 'Plasteel Composite Blade Parts', ticker: 'PCBP' },
+      { id: 'plasteel-microflora-fiber', name: 'Plasteel Microflora Fiber', ticker: 'PMFF' },
+      { id: 'plasteel-plate', name: 'Plasteel Plate', ticker: 'PLSP' },
+      { id: 'ray-amplifier', name: 'Ray Amplifier', ticker: 'RAYA' },
+      { id: 'regis-component', name: 'Regis Component', ticker: 'RGSC' },
+      { id: 'sandtrout-leathers', name: 'Sandtrout Leathers', ticker: 'SDTL' },
+      { id: 'stillsuit-tubing', name: 'Stillsuit Tubing', ticker: 'STLT' },
+      { id: 'thermocore', name: 'Thermocore', ticker: 'THRC' },
+      { id: 'thermoelectric-cooler', name: 'Thermoelectric Cooler', ticker: 'THMC' },
+      { id: 'thermoweave', name: 'Thermoweave', ticker: 'THMW' },
+      { id: 'tri-forged-hydraulic-piston', name: 'Tri-Forged Hydraulic Piston', ticker: 'TFHP' }
+    ];
+
+    const BLUEPRINT_CATALOG = {
+      AUGMENT: [
+        'Karpov 38 Sniper Barrel', 'Lasgun Amplifier', 'Lasgun Concentrator', 'Lasgun Extender',
+        'Lasgun Focuser', 'Lasgun Harmonizer', 'Lasgun Low-Draw Emitter', 'Lightweight Adjuster',
+        'Longhaul Cargo Expansion', 'Longsight Scanner Array', 'Maula Pistol Antipersonnel Rounds',
+        'Maula Pistol Barrel Extender', 'Maula Pistol Close-Quarters Spring', 'Maula Pistol Disruptive Coating',
+        'Maula Pistol Expander', 'Maula Pistol Sprayer', 'Maula Pistol Tactical Enhancer',
+        'Maula Pistol Weighted Spring Housing', 'Missile Launcher Disruptive Coating', 'Missile Launcher Fragmenter',
+        'Missile Launcher Heavy Payload', 'Missile Launcher Obliterator', 'Missile Launcher Quickloader',
+        'Open-Weave Joints', 'Overcut Harvester', 'Overlong Edge', 'Penetrative Reinforcement',
+        'Precision Barrel Adjuster', 'Protective Coating', 'Pyrocket Decimator', 'Pyrocket Quickloader',
+        'Pyrocket Supercharger', 'Quick-release Trigger', 'Quickcool System', 'Quickloader', 'Quilted Lining',
+        'Radiation Absorbing Fabrics', 'Radiation Shielded Latticing', 'Rafiq Snubnose Disruptive Coating',
+        'Rafiq Snubnose Expander', 'Rafiq Snubnose Extended Magazine', 'Rafiq Snubnose Heavy Kit',
+        'Rafiq Snubnose Marksman', 'Rafiq Snubnose Quickdraw Assembly', 'Rafiq Snubnose Sprayer',
+        'Rapid-Cycle Regulator', 'Rapid-Recovery Field Module', 'Recoil Adjuster', 'Rhythm Breaker System',
+        'Rockhound Mining Package', 'Scattergun Rampage-Enhancement', 'Silent Harvest Package',
+        'Skeletonized Hilt', 'Slipstream Handling Kit', 'Slitted Fabrics', 'Steadfast Field Regulator',
+        'Tactical Enhancer', 'Tanker Module', 'Terrainmaster Handling Kit', 'Thermal Layer',
+        'Velox Lift Package', 'Vulcan GAU-92 Accelerator', 'Vulcan GAU-92 Disruptive Coating',
+        'Vulcan GAU-92 Expander', 'Vulcan GAU-92 Focuser', 'Vulcan GAU-92 Overclocked Feed',
+        'Vulcan GAU-92 Sprayer', 'Weighted Core', 'Wintercoat Plating', 'Woven Reinforcement'
+      ],
+      ARMOR: [
+        'Auditor Boots', 'Auditor Chestplate', 'Auditor Gauntlets', 'Auditor Helmet', 'Auditor Pants',
+        "Bracer’s Boots", "Bracer’s Gloves", "Bracer’s Helmet", "Bracer’s Jacket", "Bracer’s Pants",
+        'Bulwark Boots', 'Bulwark Chest', 'Bulwark Gloves', 'Bulwark Helmet', 'Bulwark Leggings',
+        'Circuit Gauntlets', "Clairby’s Insulated Stillsuit Boots", "Clairby’s Insulated Stillsuit Garment",
+        "Clairby’s Insulated Stillsuit Gloves", "Clairby’s Insulated Stillsuit Mask",
+        'Combat Exoskeleton Chestpiece', "Crew Chief’s Stillsuit Garment", 'Desert Garb',
+        "Executor's Boots", "Executor's Chestpiece", "Executor's Gauntlets", "Executor's Helmet", "Executor's Pants",
+        "Hannivar’s Insulated Stillsuit Boots", "Hannivar’s Insulated Stillsuit Garment",
+        "Hannivar’s Insulated Stillsuit Gloves", "Hannivar’s Insulated Stillsuit Mask",
+        'Hook-claw Gloves', "Idaho's Charge", 'Imperial Stillsuit Boots', 'Imperial Stillsuit Garment',
+        'Imperial Stillsuit Gloves', 'Imperial Stillsuit Mask', 'Ix-core Leggings',
+        "Larik’s Boots", "Larik’s Chestplate", "Larik’s Gauntlets", "Larik’s Helmet", "Larik’s Pants",
+        'Liquidator Boots', 'Liquidator Gloves', 'Liquidator Helmet', 'Liquidator Jacket', 'Liquidator Pants',
+        "Pardot's Hood", 'Phantom Whisper Chestpiece', 'Phantom Whisper Helm',
+        'Pincushion Boots', 'Pincushion Chestpiece', 'Pincushion Gauntlets', 'Pincushion Helmet', 'Pincushion Pants',
+        'Power Harness', "Shaddam's Bladder", 'Tabr Softstep Boots', 'Tactical Radiation Suit',
+        'The Forge Boots', 'The Forge Chestpiece', 'The Forge Gloves', 'The Forge Helmet', 'The Forge Pants',
+        "Villari's Stillsuit Boots", "Villari's Stillsuit Garment", "Villari's Stillsuit Gloves", "Villari's Stillsuit Mask",
+        'Wayfinder Helm', "Yueh's Reaper Gloves"
+      ],
+      WEAPON: [
+        'A Dart for Every Man', 'Ambition', 'Avalanche', "Bashar's Command", "Bewt’s Retinue",
+        'Bjondax Hunter', 'Black Market K-28 Lasgun', 'Blind Fury', 'Borderspitter', 'Branding Blade',
+        'Breath of the Gloom', 'Broken Chain', 'Burning Blades', "Cairn's Due", 'Calibrant', 'Cauterizer',
+        'Clean Harvest', 'Consequence', 'Dunewatcher', "Eel’s Tooth", 'Experimental Lightning Gun',
+        "Feyd's Drinker", 'Firedamp', 'Glasser', "Halleck's Pick", "Hawat's Counter", 'Hell-Fury Pistol',
+        "Idaho's Lesson", "Indara's Lullaby", "Leech’s Maw", "Melena’s Chorus", 'Nunatak Doorwarden',
+        "Ordos's Auger", "Orlek’s Tab", 'Paid in Full', 'Penetrator', 'Perforator', 'Plasma Cannon',
+        'Plastanium Pyrocket', 'Prescient Edge', 'Quietus', 'Regis Burst Drillshot', 'Regis Disruptor Pistol',
+        'Regis Tripleshot Repeating Rifle', 'Replica Pulse-knife', 'Replica Pulse-sword', "Rondo’s Partner",
+        'Salusan Vengeance', 'Sardaukar Intimidator', 'Seethe', "Serpent’s Fang", 'Shellburster',
+        "Shishakli's Bite", 'Spike Hilt Sword', 'Spitting Cobra', 'Static Needle', 'The Ancient Way',
+        'The Angry Adder', "The Beast's Tithe", 'The Hateful Barker', "The Na-Baron's Choice",
+        'Vaporizer', 'Way of the Misr', 'Whiteout'
+      ],
+      VEHICLE: [
+        'Albatross Wing Module Mk6', 'Bigger Buggy Boot Mk6', 'Bluddshot Buggy Engine Mk6',
+        'Breakrunner Buggy Engine Mk6', 'Bulldog Sandcrawler Tread Mk6', 'Cargomaster Buggy Ice Cutteray Mk6',
+        'Carrier Ornithopter Water Container', 'Coldstart Assault Generator Mk6', 'Coldstart Buggy Generator Mk6',
+        'Coldstart Carrier Generator Mk6', 'Coldstart Sandbike Generator Mk6', 'Coldstart Scout Generator Mk6',
+        'Coldstart Treadwheel Generator Mk6', 'Condor Carrier Ornithopter Wing Mk6',
+        'Convoy Carrier Ornithopter Main Hull Mk6', 'Dampened Sandcrawler Treads',
+        'Deepwell Assault Ornithopter Water Storage', 'Deepwell Buggy Water Storage',
+        'Deepwell Scout Ornithopter Water Storage', 'Focused Buggy Cutteray Mk6',
+        'Gyrfalcon Assault Ornithopter Thruster Mk6', 'Hummingbird Wing Module Mk6',
+        'Ice-Bite Buggy Tread Mk6', 'Icespike Treadwheel Tread Mk6', 'Ironhide Sandcrawler Cabin Mk6',
+        'Kestrel Scout Ornithopter Wing Mk6', 'Longhaul Sandcrawler Generator Mk6',
+        'Mohandis Sandbike Engine Mk6', 'Night Rider Sandbike Boost Mk6', 'Rattler Boost Module Mk6',
+        'Roc Carrier Wing', 'Scrapwall Treadwheel Hull Mk6', 'Steady Assault Boost Module Mk6',
+        'Steady Carrier Boost Module Mk6', 'Steady Treadwheel Boost Module Mk6',
+        'Stormrider Boost Module Mk6', 'Swift Treadwheel Engine Mk6', 'Upgraded Regis Spice Container',
+        'Walker Sandcrawler Engine Mk6'
+      ],
+      UTILITY: [
+        'Accelerator Power Pack', 'Adaptive Holtzman Shield', 'Buoyant Reaper Mk6',
+        'Collapsible Dew Reaper Mk6', 'Compact Compactor Mk6', 'Elohim-Class Suspensor Belt',
+        'Experimental Toxin-Absorption Pills', 'Filter Extractor Mk6', 'Flickering Aegis',
+        'Hajra Literjon Mk6', 'Impure Extractor Mk6', "Kynes's Cutteray", 'Omni Focused Dew Scythe',
+        'Prospectors Power Pack', 'Sentinel Belt', "The Baron's Bloodbag", "The Emperor's Wings Mk6",
+        'The Last Joint', 'The Specialist', 'Thermal Stabilizer', 'Wormbait', 'Young Sparky Mk6'
+      ]
+    };
+
+    let catalogOptions = [];
+    let allPoints = [];
+    let selectedKey = '';
+    let selectedRange = '30D';
+    let chartMode = 'MEDIAN';
+    let chartInstance = null;
+
+    function getLocalFlags(storageKey) {
+      try {
+        return JSON.parse(localStorage.getItem(storageKey) || '[]');
+      } catch {
+        return [];
+      }
+    }
+
+    function isFlagged(row, storageKey) {
+      if (Number(row.flag_count || 0) >= FLAG_HIDE_THRESHOLD) return true;
+      return getLocalFlags(storageKey).includes(String(row.id));
+    }
+
+    function computeMedian(values) {
+      if (!values.length) return 0;
+      const sorted = [...values].sort((a, b) => a - b);
+      const mid = Math.floor(sorted.length / 2);
+      if (sorted.length % 2 !== 0) return Math.round(sorted[mid]);
+      return Math.round((sorted[mid - 1] + sorted[mid]) / 2);
+    }
+
+    function buildCatalog(bpRows) {
+      const list = [];
+
+      ITEMS.forEach(item => {
+        list.push({
+          key: `COMMODITY::${item.id}`,
+          type: 'COMMODITY',
+          label: `${item.name} (${item.ticker})`,
+          name: item.name,
+          searchText: `${item.name} ${item.ticker} ${item.id}`.toLowerCase()
+        });
+      });
+
+      const bpNamesByCat = new Map();
+      Object.entries(BLUEPRINT_CATALOG).forEach(([cat, names]) => {
+        bpNamesByCat.set(cat, new Set(names));
+      });
+      bpRows.forEach(row => {
+        const cat = row.category || 'WEAPON';
+        const cleanName = (row.blueprint_name || '').trim();
+        if (!cleanName) return;
+        if (!bpNamesByCat.has(cat)) bpNamesByCat.set(cat, new Set());
+        bpNamesByCat.get(cat).add(cleanName);
+      });
+
+      bpNamesByCat.forEach((namesSet, cat) => {
+        [...namesSet].sort((a, b) => a.localeCompare(b)).forEach(name => {
+          list.push({
+            key: `BLUEPRINT::${cat}::${name.toLowerCase()}`,
+            type: 'BLUEPRINT',
+            category: cat,
+            label: `[BP · ${cat}] ${name}`,
+            name,
+            searchText: `${name} ${cat} blueprint`.toLowerCase()
+          });
+        });
+      });
+
+      catalogOptions = list;
+    }
+
+    function populateSelect(filteredOptions) {
+      const select = document.getElementById('itemSelect');
+      const optionsToShow = filteredOptions.length ? filteredOptions : catalogOptions;
+
+      select.innerHTML = optionsToShow
+        .map(opt => `<option value="${opt.key.replace(/"/g, '&quot;')}">${opt.label}</option>`)
+        .join('');
+
+      if (!optionsToShow.some(o => o.key === selectedKey)) {
+        selectedKey = optionsToShow[0]?.key || '';
+      }
+      if (selectedKey) {
+        select.value = selectedKey;
+      }
+    }
+
+    function handleSearchChange() {
+      const q = document.getElementById('searchInput').value.trim().toLowerCase();
+      const matches = q
+        ? catalogOptions.filter(o => o.searchText.includes(q))
+        : catalogOptions;
+      populateSelect(matches);
+      renderHistory();
+    }
+
+    function handleItemSelectChange() {
+      selectedKey = document.getElementById('itemSelect').value;
+      renderHistory();
+    }
+
+    function setRange(range) {
+      selectedRange = range;
+      document.querySelectorAll('.range-btn').forEach(btn => {
+        btn.className = 'range-btn px-3 py-1 rounded font-semibold bg-stone-800 text-stone-300 hover:bg-stone-700';
+      });
+      const activeId = range === '7D' ? 'range7D' : range === 'ALL' ? 'rangeALL' : 'range30D';
+      document.getElementById(activeId).className = 'range-btn px-3 py-1 rounded font-semibold bg-amber-600 text-stone-950';
+      renderHistory();
+    }
+
+    function setChartMode(mode) {
+      chartMode = mode;
+      document.querySelectorAll('.mode-btn').forEach(btn => {
+        btn.className = 'mode-btn px-3 py-1 rounded font-semibold bg-stone-800 text-stone-300 hover:bg-stone-700';
+      });
+      const activeId = mode === 'POINTS' ? 'modePoints' : 'modeMedian';
+      document.getElementById(activeId).className = 'mode-btn px-3 py-1 rounded font-semibold bg-sky-500 text-stone-950';
+      renderHistory();
+    }
+
+    async function loadAllHistoryData() {
+      const [{ data: commData }, { data: bpData }] = await Promise.all([
+        sb.from('listings').select('*, profiles(region, world_name)').order('created_at', { ascending: true }),
+        sb.from('blueprints').select('*').order('created_at', { ascending: true })
+      ]);
+
+      const normalized = [];
+
+      (commData || []).forEach(row => {
+        if (isFlagged(row, LOCAL_COMMODITY_FLAGS_KEY)) return;
+        const price = Number(row.price_solari) || 0;
+        if (!price || !row.item_id) return;
+        const ms = row.created_at ? new Date(row.created_at).getTime() : Date.now();
+        const p = row.profiles || {};
+        normalized.push({
+          itemKey: `COMMODITY::${row.item_id}`,
+          price,
+          quantity: Number(row.quantity) || 1,
+          region: p.region || '?',
+          world: p.world_name || 'Unknown World',
+          detail: row.is_active === false ? 'Archived / Removed' : 'Active Listing',
+          ts: Number.isNaN(ms) ? Date.now() : ms
+        });
+      });
+
+      (bpData || []).forEach(row => {
+        if (isFlagged(row, LOCAL_BP_FLAGS_KEY)) return;
+        const price = Number(row.price_solari) || 0;
+        const cleanName = (row.blueprint_name || '').trim();
+        if (!price || !cleanName) return;
+        const cat = row.category || 'WEAPON';
+        const ms = row.created_at ? new Date(row.created_at).getTime() : Date.now();
+        normalized.push({
+          itemKey: `BLUEPRINT::${cat}::${cleanName.toLowerCase()}`,
+          price,
+          quantity: Number(row.quantity) || 1,
+          region: row.region || '?',
+          world: row.world_name || 'Unknown World',
+          detail: [row.tier, row.notes].filter(Boolean).join(' · ') || (row.is_active === false ? 'Archived' : 'Active BP'),
+          ts: Number.isNaN(ms) ? Date.now() : ms
+        });
+      });
+
+      normalized.sort((a, b) => a.ts - b.ts);
+      allPoints = normalized;
+      buildCatalog(bpData || []);
+      populateSelect(catalogOptions);
+      renderHistory();
+    }
+
+    function getCutoffMs() {
+      if (selectedRange === 'ALL') return 0;
+      const days = selectedRange === '7D' ? 7 : 30;
+      return Date.now() - days * 24 * 60 * 60 * 1000;
+    }
+
+    function formatShortDate(ts) {
+      return new Date(ts).toLocaleDateString(undefined, { month: 'short', day: 'numeric' });
+    }
+
+    function formatFullDate(ts) {
+      return new Date(ts).toLocaleString(undefined, {
+        month: 'short',
+        day: 'numeric',
+        hour: '2-digit',
+        minute: '2-digit'
+      });
+    }
+
+    function updateStats(points, option) {
+      const latestEl = document.getElementById('statLatest');
+      const latestMetaEl = document.getElementById('statLatestMeta');
+      const changeEl = document.getElementById('statChange');
+      const changePctEl = document.getElementById('statChangePct');
+      const lowEl = document.getElementById('statLow');
+      const lowMetaEl = document.getElementById('statLowMeta');
+      const highEl = document.getElementById('statHigh');
+      const highMetaEl = document.getElementById('statHighMeta');
+      const medianEl = document.getElementById('statMedian');
+      const samplesEl = document.getElementById('statSamples');
+
+      samplesEl.textContent = `${points.length} data point${points.length === 1 ? '' : 's'}`;
+
+      if (!points.length) {
+        latestEl.textContent = '—';
+        latestMetaEl.textContent = 'No data';
+        changeEl.textContent = '—';
+        changeEl.className = 'text-lg font-bold text-stone-300 mt-1';
+        changePctEl.textContent = 'No comparison';
+        lowEl.textContent = '—';
+        lowMetaEl.textContent = '—';
+        highEl.textContent = '—';
+        highMetaEl.textContent = '—';
+        medianEl.textContent = '—';
+        return;
+      }
+
+      const first = points[0];
+      const latest = points[points.length - 1];
+      const diff = latest.price - first.price;
+      const pct = first.price > 0 ? ((diff / first.price) * 100) : 0;
+
+      let lowPt = points[0];
+      let highPt = points[0];
+      points.forEach(pt => {
+        if (pt.price < lowPt.price) lowPt = pt;
+        if (pt.price > highPt.price) highPt = pt;
+      });
+
+      latestEl.textContent = `${latest.price.toLocaleString()} Solari`;
+      latestMetaEl.textContent = `${latest.region} · ${latest.world} (${formatShortDate(latest.ts)})`;
+
+      const sign = diff > 0 ? '+' : '';
+      changeEl.textContent = `${sign}${diff.toLocaleString()} Solari`;
+      changeEl.className = `text-lg font-bold mt-1 ${
+        diff > 0 ? 'text-emerald-400' : diff < 0 ? 'text-rose-400' : 'text-stone-200'
+      }`;
+      changePctEl.textContent = `${sign}${pct.toFixed(1)}% over ${selectedRange}`;
+
+      lowEl.textContent = `${lowPt.price.toLocaleString()} Solari`;
+      lowMetaEl.textContent = `${lowPt.region} · ${lowPt.world}`;
+
+      highEl.textContent = `${highPt.price.toLocaleString()} Solari`;
+      highMetaEl.textContent = `${highPt.region} · ${highPt.world}`;
+
+      const med = computeMedian(points.map(p => p.price));
+      medianEl.textContent = `${med.toLocaleString()} Solari`;
+    }
+
+    function renderChart(points, option) {
+      const canvas = document.getElementById('priceChart');
+      const emptyMsg = document.getElementById('emptyChartMsg');
+
+      if (!points.length) {
+        emptyMsg.classList.remove('hidden');
+        if (chartInstance) {
+          chartInstance.destroy();
+          chartInstance = null;
+        }
+        return;
+      }
+      emptyMsg.classList.add('hidden');
+
+      let labels = [];
+      let values = [];
+      let datasetLabel = option?.name || 'Price';
+
+      if (chartMode === 'MEDIAN') {
+        const byDay = new Map();
+        points.forEach(pt => {
+          const d = new Date(pt.ts);
+          const dayKey = `${d.getFullYear()}-${String(d.getMonth() + 1).padStart(2, '0')}-${String(d.getDate()).padStart(2, '0')}`;
+          if (!byDay.has(dayKey)) {
+            byDay.set(dayKey, { ts: pt.ts, prices: [] });
+          }
+          byDay.get(dayKey).prices.push(pt.price);
+        });
+        const dayEntries = [...byDay.values()].sort((a, b) => a.ts - b.ts);
+        labels = dayEntries.map(d => formatShortDate(d.ts));
+        values = dayEntries.map(d => computeMedian(d.prices));
+        datasetLabel = `${option?.name || 'Item'} — Daily Median (Solari)`;
+      } else {
+        labels = points.map(pt => formatFullDate(pt.ts));
+        values = points.map(pt => pt.price);
+        datasetLabel = `${option?.name || 'Item'} — Recorded Listings (Solari)`;
+      }
+
+      const isUp = values.length < 2 || values[values.length - 1] >= values[0];
+      const lineColor = isUp ? '#34d399' : '#fb7185';
+      const fillColor = isUp ? 'rgba(52, 211, 153, 0.12)' : 'rgba(251, 113, 133, 0.12)';
+
+      if (chartInstance) {
+        chartInstance.destroy();
+      }
+
+      chartInstance = new Chart(canvas.getContext('2d'), {
+        type: 'line',
+        data: {
+          labels,
+          datasets: [{
+            label: datasetLabel,
+            data: values,
+            borderColor: lineColor,
+            backgroundColor: fillColor,
+            borderWidth: 2.5,
+            pointRadius: values.length === 1 ? 5 : 3,
+            pointHoverRadius: 6,
+            fill: true,
+            tension: 0.25
+          }]
+        },
+        options: {
+          responsive: true,
+          maintainAspectRatio: false,
+          interaction: { mode: 'index', intersect: false },
+          plugins: {
+            legend: {
+              labels: { color: '#e7e5e4', font: { size: 12 } }
+            },
+            tooltip: {
+              backgroundColor: '#1c1917',
+              borderColor: '#44403c',
+              borderWidth: 1,
+              titleColor: '#fbbf24',
+              bodyColor: '#f5f5f4',
+              callbacks: {
+                label: ctx => `${Number(ctx.parsed.y).toLocaleString()} Solari`
+              }
+            }
+          },
+          scales: {
+            x: {
+              ticks: { color: '#a8a29e', maxTicksLimit: 10 },
+              grid: { color: 'rgba(68, 64, 60, 0.35)' }
+            },
+            y: {
+              ticks: {
+                color: '#a8a29e',
+                callback: val => Number(val).toLocaleString()
+              },
+              grid: { color: 'rgba(68, 64, 60, 0.35)' }
+            }
+          }
+        }
+      });
+    }
+
+    function renderLogTable(points) {
+      const tbody = document.getElementById('historyLogBody');
+      const countLabel = document.getElementById('logCountLabel');
+      const newestFirst = [...points].reverse();
+
+      countLabel.textContent = `${newestFirst.length} entr${newestFirst.length === 1 ? 'y' : 'ies'}`;
+
+      if (!newestFirst.length) {
+        tbody.innerHTML = `<tr><td colspan="5" class="px-4 py-8 text-center text-stone-500">No recorded price entries match this filter.</td></tr>`;
+        return;
+      }
+
+      tbody.innerHTML = newestFirst.slice(0, 100).map(pt => `
+        <tr class="hover:bg-stone-800/40">
+          <td class="px-4 py-3 text-xs text-stone-300 whitespace-nowrap">${formatFullDate(pt.ts)}</td>
+          <td class="px-4 py-3 font-bold text-amber-400 whitespace-nowrap">${pt.price.toLocaleString()} Solari</td>
+          <td class="px-4 py-3 text-stone-300">${pt.quantity.toLocaleString()}</td>
+          <td class="px-4 py-3 text-xs whitespace-nowrap">
+            <span class="bg-stone-800 px-1.5 py-0.5 rounded font-semibold">${pt.region}</span>
+            <span class="text-stone-200 ml-1">${pt.world}</span>
+          </td>
+          <td class="px-4 py-3 text-xs text-stone-400">${pt.detail}</td>
+        </tr>
+      `).join('');
+    }
+
+    function renderHistory() {
+      const region = document.getElementById('regionFilter').value;
+      const cutoff = getCutoffMs();
+      const option = catalogOptions.find(o => o.key === selectedKey) || catalogOptions[0];
+
+      document.getElementById('chartTitle').textContent = option ? option.name : 'Price History';
+      document.getElementById('chartBadge').textContent = option?.type === 'BLUEPRINT' ? `BP · ${option.category}` : 'COMMODITY';
+      document.getElementById('chartBadge').className = option?.type === 'BLUEPRINT'
+        ? 'text-[11px] font-bold uppercase px-2 py-0.5 rounded bg-sky-950 text-sky-300 border border-sky-700/60'
+        : 'text-[11px] font-bold uppercase px-2 py-0.5 rounded bg-amber-950 text-amber-400 border border-amber-700/60';
+
+      const filtered = allPoints.filter(pt => {
+        if (option && pt.itemKey !== option.key) return false;
+        if (cutoff > 0 && pt.ts < cutoff) return false;
+        if (region !== 'ALL' && pt.region !== region) return false;
+        return true;
+      });
+
+      updateStats(filtered, option);
+      renderChart(filtered, option);
+      renderLogTable(filtered);
+    }
+
+    loadAllHistoryData();
+  </script>
+</body>
+</html>
