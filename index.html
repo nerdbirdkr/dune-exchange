@@ -104,6 +104,34 @@
         </table>
       </div>
     </section>
+
+    <!-- How It Works Guide at Bottom of Page -->
+    <section class="bg-stone-900 border border-stone-800 rounded-lg p-5 space-y-3">
+      <h2 class="text-sm font-bold uppercase tracking-wider text-amber-400">How Cross-Server Trades Work</h2>
+      <p class="text-xs text-stone-400">
+        Since in-game whispers don't reach across separate worlds or regions, use the board buttons to track your handoff and wipe completed trades off the board:
+      </p>
+      <div class="grid grid-cols-1 md:grid-cols-3 gap-3 text-xs">
+        <div class="bg-stone-950 border border-stone-800 rounded p-3 space-y-1">
+          <div class="font-bold text-amber-400">1. Buyer Starts the Trade</div>
+          <p class="text-stone-300">
+            Sign in, copy the whisper, head to the trader's server/region to message them, and click <span class="font-semibold text-white">Request Trade</span> so others see it's pending.
+          </p>
+        </div>
+        <div class="bg-stone-950 border border-stone-800 rounded p-3 space-y-1">
+          <div class="font-bold text-emerald-400">2. Seller Confirms</div>
+          <p class="text-stone-300">
+            The listing owner clicks <span class="font-semibold text-white">Accept Contact</span> to confirm the handoff—or <span class="font-semibold text-white">Reset</span> to reopen the listing if the buyer never shows.
+          </p>
+        </div>
+        <div class="bg-stone-950 border border-stone-800 rounded p-3 space-y-1">
+          <div class="font-bold text-sky-400">3. Wipe It Off the Board</div>
+          <p class="text-stone-300">
+            Once the trade is done in-game, either the buyer clicks <span class="font-semibold text-white">Received &amp; Close</span> or the seller clicks <span class="font-semibold text-white">Sold &amp; Close</span> to remove the listing from the board.
+          </p>
+        </div>
+      </div>
+    </section>
   </main>
 
   <!-- Auth & Profile Modal -->
@@ -270,6 +298,14 @@
         `;
       }
 
+      if (isOwner && (status === 'contacted' || status === 'accepted')) {
+        buttons += `
+          <button type="button" onclick="sellerCloseTrade('${row.id}')" class="bg-sky-600 hover:bg-sky-500 text-stone-950 font-semibold text-xs px-2.5 py-1.5 rounded transition">
+            Sold & Close
+          </button>
+        `;
+      }
+
       if (isOwner && status !== 'open') {
         buttons += `
           <button type="button" onclick="resetTrade('${row.id}')" class="bg-stone-800 hover:bg-stone-700 text-stone-300 text-xs px-2.5 py-1.5 rounded transition">
@@ -306,6 +342,16 @@
         .update({ is_active: false })
         .eq('id', listingId)
         .eq('buyer_id', currentUser.id);
+      if (error) return alert(error.message);
+      loadListings();
+    }
+
+    async function sellerCloseTrade(listingId) {
+      const { error } = await sb
+        .from('listings')
+        .update({ is_active: false })
+        .eq('id', listingId)
+        .eq('user_id', currentUser.id);
       if (error) return alert(error.message);
       loadListings();
     }
