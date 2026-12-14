@@ -14,7 +14,7 @@
     <div class="max-w-6xl mx-auto px-4 py-4 flex flex-wrap items-center justify-between gap-4">
       <div>
         <h1 class="text-2xl font-bold tracking-wider text-sky-400 uppercase">Arrakis Blueprints</h1>
-        <p class="text-xs text-stone-400">Dune: Awakening Augments, Armor &amp; Weapon Schematics by World</p>
+        <p class="text-xs text-stone-400">Dune: Awakening Augments, Armor, Weapons, Vehicles &amp; Utility Schematics by World</p>
       </div>
       <div id="authSection" class="flex flex-wrap items-center gap-3">
         <a href="index.html" class="bg-stone-800 hover:bg-stone-700 border border-amber-700/50 text-amber-400 font-semibold px-3 py-2 rounded text-xs transition">
@@ -43,6 +43,8 @@
             <option value="AUGMENT">Augments</option>
             <option value="ARMOR">Armor</option>
             <option value="WEAPON">Weapons</option>
+            <option value="VEHICLE">Vehicles</option>
+            <option value="UTILITY">Utility</option>
           </select>
         </div>
 
@@ -58,7 +60,7 @@
 
         <div>
           <label class="block text-xs text-stone-400 mb-1">Search Blueprint, Tier, or World</label>
-          <input id="filterSearch" oninput="renderBlueprints()" type="text" placeholder="e.g. Rifle, Stillsuit, Mk5, Arrakis..." class="w-full bg-stone-950 border border-stone-700 rounded px-3 py-2 text-sm" />
+          <input id="filterSearch" oninput="renderBlueprints()" type="text" placeholder="e.g. Lasgun, Mk6, Stillsuit, Arrakis..." class="w-full bg-stone-950 border border-stone-700 rounded px-3 py-2 text-sm" />
         </div>
       </div>
 
@@ -85,10 +87,12 @@
       </div>
 
       <form onsubmit="createBlueprint(event)" class="grid grid-cols-1 md:grid-cols-6 gap-3">
-        <select id="postCategory" required class="bg-stone-950 border border-stone-700 rounded px-3 py-2 text-sm">
+        <select id="postCategory" onchange="refreshAutocomplete()" required class="bg-stone-950 border border-stone-700 rounded px-3 py-2 text-sm">
           <option value="AUGMENT">Augment</option>
           <option value="ARMOR">Armor</option>
           <option value="WEAPON">Weapon</option>
+          <option value="VEHICLE">Vehicle</option>
+          <option value="UTILITY">Utility</option>
         </select>
 
         <input id="postName" list="blueprintSuggestions" type="text" required placeholder="Blueprint Name (type or pick)" class="md:col-span-2 bg-stone-950 border border-stone-700 rounded px-3 py-2 text-sm" />
@@ -173,35 +177,300 @@
     const FLAG_HIDE_THRESHOLD = 3;
     const LOCAL_BP_FLAGS_KEY = 'arrakis_exchange_flagged_bp_ids_v1';
 
-    // Starter autocomplete suggestions (players can also type any custom blueprint name)
-    const STARTER_SUGGESTIONS = [
-      'Sandcrawler Engine Augment',
-      'Ornithopter Thruster Augment',
-      'Holtzman Shield Augment',
-      'Cutteray Yield Augment',
-      'Compactor Efficiency Augment',
-      'Fremen Stillsuit Schematic',
-      'Heavy Sardaukar Armor Schematic',
-      'Light Scout Armor Schematic',
-      'Radiation Suit Schematic',
-      'Maula Pistol Schematic',
-      'Karpov Rifle Schematic',
-      'Disruptor Rifle Schematic',
-      'Crysknife / Kindjal Schematic',
-      'Lasgun Schematic'
-    ];
+    const BLUEPRINT_CATALOG = {
+      AUGMENT: [
+        'Karpov 38 Sniper Barrel',
+        'Lasgun Amplifier',
+        'Lasgun Concentrator',
+        'Lasgun Extender',
+        'Lasgun Focuser',
+        'Lasgun Harmonizer',
+        'Lasgun Low-Draw Emitter',
+        'Lightweight Adjuster',
+        'Longhaul Cargo Expansion',
+        'Longsight Scanner Array',
+        'Maula Pistol Antipersonnel Rounds',
+        'Maula Pistol Barrel Extender',
+        'Maula Pistol Close-Quarters Spring',
+        'Maula Pistol Disruptive Coating',
+        'Maula Pistol Expander',
+        'Maula Pistol Sprayer',
+        'Maula Pistol Tactical Enhancer',
+        'Maula Pistol Weighted Spring Housing',
+        'Missile Launcher Disruptive Coating',
+        'Missile Launcher Fragmenter',
+        'Missile Launcher Heavy Payload',
+        'Missile Launcher Obliterator',
+        'Missile Launcher Quickloader',
+        'Open-Weave Joints',
+        'Overcut Harvester',
+        'Overlong Edge',
+        'Penetrative Reinforcement',
+        'Precision Barrel Adjuster',
+        'Protective Coating',
+        'Pyrocket Decimator',
+        'Pyrocket Quickloader',
+        'Pyrocket Supercharger',
+        'Quick-release Trigger',
+        'Quickcool System',
+        'Quickloader',
+        'Quilted Lining',
+        'Radiation Absorbing Fabrics',
+        'Radiation Shielded Latticing',
+        'Rafiq Snubnose Disruptive Coating',
+        'Rafiq Snubnose Expander',
+        'Rafiq Snubnose Extended Magazine',
+        'Rafiq Snubnose Heavy Kit',
+        'Rafiq Snubnose Marksman',
+        'Rafiq Snubnose Quickdraw Assembly',
+        'Rafiq Snubnose Sprayer',
+        'Rapid-Cycle Regulator',
+        'Rapid-Recovery Field Module',
+        'Recoil Adjuster',
+        'Rhythm Breaker System',
+        'Rockhound Mining Package',
+        'Scattergun Rampage-Enhancement',
+        'Silent Harvest Package',
+        'Skeletonized Hilt',
+        'Slipstream Handling Kit',
+        'Slitted Fabrics',
+        'Steadfast Field Regulator',
+        'Tactical Enhancer',
+        'Tanker Module',
+        'Terrainmaster Handling Kit',
+        'Thermal Layer',
+        'Velox Lift Package',
+        'Vulcan GAU-92 Accelerator',
+        'Vulcan GAU-92 Disruptive Coating',
+        'Vulcan GAU-92 Expander',
+        'Vulcan GAU-92 Focuser',
+        'Vulcan GAU-92 Overclocked Feed',
+        'Vulcan GAU-92 Sprayer',
+        'Weighted Core',
+        'Wintercoat Plating',
+        'Woven Reinforcement'
+      ],
+      ARMOR: [
+        'Auditor Boots',
+        'Auditor Chestplate',
+        'Auditor Gauntlets',
+        'Auditor Helmet',
+        'Auditor Pants',
+        "Bracer’s Boots",
+        "Bracer’s Gloves",
+        "Bracer’s Helmet",
+        "Bracer’s Jacket",
+        "Bracer’s Pants",
+        'Bulwark Boots',
+        'Bulwark Chest',
+        'Bulwark Gloves',
+        'Bulwark Helmet',
+        'Bulwark Leggings',
+        'Circuit Gauntlets',
+        "Clairby’s Insulated Stillsuit Boots",
+        "Clairby’s Insulated Stillsuit Garment",
+        "Clairby’s Insulated Stillsuit Gloves",
+        "Clairby’s Insulated Stillsuit Mask",
+        'Combat Exoskeleton Chestpiece',
+        "Crew Chief’s Stillsuit Garment",
+        'Desert Garb',
+        "Executor's Boots",
+        "Executor's Chestpiece",
+        "Executor's Gauntlets",
+        "Executor's Helmet",
+        "Executor's Pants",
+        "Hannivar’s Insulated Stillsuit Boots",
+        "Hannivar’s Insulated Stillsuit Garment",
+        "Hannivar’s Insulated Stillsuit Gloves",
+        "Hannivar’s Insulated Stillsuit Mask",
+        'Hook-claw Gloves',
+        "Idaho's Charge",
+        'Imperial Stillsuit Boots',
+        'Imperial Stillsuit Garment',
+        'Imperial Stillsuit Gloves',
+        'Imperial Stillsuit Mask',
+        'Ix-core Leggings',
+        "Larik’s Boots",
+        "Larik’s Chestplate",
+        "Larik’s Gauntlets",
+        "Larik’s Helmet",
+        "Larik’s Pants",
+        'Liquidator Boots',
+        'Liquidator Gloves',
+        'Liquidator Helmet',
+        'Liquidator Jacket',
+        'Liquidator Pants',
+        "Pardot's Hood",
+        'Phantom Whisper Chestpiece',
+        'Phantom Whisper Helm',
+        'Pincushion Boots',
+        'Pincushion Chestpiece',
+        'Pincushion Gauntlets',
+        'Pincushion Helmet',
+        'Pincushion Pants',
+        'Power Harness',
+        "Shaddam's Bladder",
+        'Tabr Softstep Boots',
+        'Tactical Radiation Suit',
+        'The Forge Boots',
+        'The Forge Chestpiece',
+        'The Forge Gloves',
+        'The Forge Helmet',
+        'The Forge Pants',
+        "Villari's Stillsuit Boots",
+        "Villari's Stillsuit Garment",
+        "Villari's Stillsuit Gloves",
+        "Villari's Stillsuit Mask",
+        'Wayfinder Helm',
+        "Yueh's Reaper Gloves"
+      ],
+      WEAPON: [
+        'A Dart for Every Man',
+        'Ambition',
+        'Avalanche',
+        "Bashar's Command",
+        "Bewt’s Retinue",
+        'Bjondax Hunter',
+        'Black Market K-28 Lasgun',
+        'Blind Fury',
+        'Borderspitter',
+        'Branding Blade',
+        'Breath of the Gloom',
+        'Broken Chain',
+        'Burning Blades',
+        "Cairn's Due",
+        'Calibrant',
+        'Cauterizer',
+        'Clean Harvest',
+        'Consequence',
+        'Dunewatcher',
+        "Eel’s Tooth",
+        'Experimental Lightning Gun',
+        "Feyd's Drinker",
+        'Firedamp',
+        'Glasser',
+        "Halleck's Pick",
+        "Hawat's Counter",
+        'Hell-Fury Pistol',
+        "Idaho's Lesson",
+        "Indara's Lullaby",
+        "Leech’s Maw",
+        "Melena’s Chorus",
+        'Nunatak Doorwarden',
+        "Ordos's Auger",
+        "Orlek’s Tab",
+        'Paid in Full',
+        'Penetrator',
+        'Perforator',
+        'Plasma Cannon',
+        'Plastanium Pyrocket',
+        'Prescient Edge',
+        'Quietus',
+        'Regis Burst Drillshot',
+        'Regis Disruptor Pistol',
+        'Regis Tripleshot Repeating Rifle',
+        'Replica Pulse-knife',
+        'Replica Pulse-sword',
+        "Rondo’s Partner",
+        'Salusan Vengeance',
+        'Sardaukar Intimidator',
+        'Seethe',
+        "Serpent’s Fang",
+        'Shellburster',
+        "Shishakli's Bite",
+        'Spike Hilt Sword',
+        'Spitting Cobra',
+        'Static Needle',
+        'The Ancient Way',
+        'The Angry Adder',
+        "The Beast's Tithe",
+        'The Hateful Barker',
+        "The Na-Baron's Choice",
+        'Vaporizer',
+        'Way of the Misr',
+        'Whiteout'
+      ],
+      VEHICLE: [
+        'Albatross Wing Module Mk6',
+        'Bigger Buggy Boot Mk6',
+        'Bluddshot Buggy Engine Mk6',
+        'Breakrunner Buggy Engine Mk6',
+        'Bulldog Sandcrawler Tread Mk6',
+        'Cargomaster Buggy Ice Cutteray Mk6',
+        'Carrier Ornithopter Water Container',
+        'Coldstart Assault Generator Mk6',
+        'Coldstart Buggy Generator Mk6',
+        'Coldstart Carrier Generator Mk6',
+        'Coldstart Sandbike Generator Mk6',
+        'Coldstart Scout Generator Mk6',
+        'Coldstart Treadwheel Generator Mk6',
+        'Condor Carrier Ornithopter Wing Mk6',
+        'Convoy Carrier Ornithopter Main Hull Mk6',
+        'Dampened Sandcrawler Treads',
+        'Deepwell Assault Ornithopter Water Storage',
+        'Deepwell Buggy Water Storage',
+        'Deepwell Scout Ornithopter Water Storage',
+        'Focused Buggy Cutteray Mk6',
+        'Gyrfalcon Assault Ornithopter Thruster Mk6',
+        'Hummingbird Wing Module Mk6',
+        'Ice-Bite Buggy Tread Mk6',
+        'Icespike Treadwheel Tread Mk6',
+        'Ironhide Sandcrawler Cabin Mk6',
+        'Kestrel Scout Ornithopter Wing Mk6',
+        'Longhaul Sandcrawler Generator Mk6',
+        'Mohandis Sandbike Engine Mk6',
+        'Night Rider Sandbike Boost Mk6',
+        'Rattler Boost Module Mk6',
+        'Roc Carrier Wing',
+        'Scrapwall Treadwheel Hull Mk6',
+        'Steady Assault Boost Module Mk6',
+        'Steady Carrier Boost Module Mk6',
+        'Steady Treadwheel Boost Module Mk6',
+        'Stormrider Boost Module Mk6',
+        'Swift Treadwheel Engine Mk6',
+        'Upgraded Regis Spice Container',
+        'Walker Sandcrawler Engine Mk6'
+      ],
+      UTILITY: [
+        'Accelerator Power Pack',
+        'Adaptive Holtzman Shield',
+        'Buoyant Reaper Mk6',
+        'Collapsible Dew Reaper Mk6',
+        'Compact Compactor Mk6',
+        'Elohim-Class Suspensor Belt',
+        'Experimental Toxin-Absorption Pills',
+        'Filter Extractor Mk6',
+        'Flickering Aegis',
+        'Hajra Literjon Mk6',
+        'Impure Extractor Mk6',
+        "Kynes's Cutteray",
+        'Omni Focused Dew Scythe',
+        'Prospectors Power Pack',
+        'Sentinel Belt',
+        "The Baron's Bloodbag",
+        "The Emperor's Wings Mk6",
+        'The Last Joint',
+        'The Specialist',
+        'Thermal Stabilizer',
+        'Wormbait',
+        'Young Sparky Mk6'
+      ]
+    };
 
     let allBlueprints = [];
     let currentUser = null;
     let userProfile = null;
 
     function refreshAutocomplete() {
-      const names = new Set(STARTER_SUGGESTIONS);
+      const selectedCat = document.getElementById('postCategory').value;
+      const names = new Set(BLUEPRINT_CATALOG[selectedCat] || []);
       allBlueprints.forEach(b => {
-        if (b.blueprint_name) names.add(b.blueprint_name.trim());
+        if (b.category === selectedCat && b.blueprint_name) {
+          names.add(b.blueprint_name.trim());
+        }
       });
       document.getElementById('blueprintSuggestions').innerHTML = [...names]
-        .sort()
+        .sort((a, b) => a.localeCompare(b))
         .map(n => `<option value="${n.replace(/"/g, '&quot;')}"></option>`)
         .join('');
     }
@@ -241,6 +510,7 @@
     window.openWorldModal = openWorldModal;
     window.closeWorldModal = closeWorldModal;
     window.resetFilters = resetFilters;
+    window.refreshAutocomplete = refreshAutocomplete;
 
     async function signInWithDiscord() {
       const { error } = await sb.auth.signInWithOAuth({
@@ -290,6 +560,12 @@
       }
       if (cat === 'ARMOR') {
         return `<span class="px-2 py-0.5 text-[11px] font-bold uppercase rounded bg-emerald-950 text-emerald-300 border border-emerald-700/60">Armor</span>`;
+      }
+      if (cat === 'VEHICLE') {
+        return `<span class="px-2 py-0.5 text-[11px] font-bold uppercase rounded bg-amber-950 text-amber-300 border border-amber-700/60">Vehicle</span>`;
+      }
+      if (cat === 'UTILITY') {
+        return `<span class="px-2 py-0.5 text-[11px] font-bold uppercase rounded bg-cyan-950 text-cyan-300 border border-cyan-700/60">Utility</span>`;
       }
       return `<span class="px-2 py-0.5 text-[11px] font-bold uppercase rounded bg-rose-950 text-rose-300 border border-rose-700/60">Weapon</span>`;
     }
