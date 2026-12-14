@@ -3,7 +3,7 @@
 <head>
   <meta charset="UTF-8" />
   <meta name="viewport" content="width=device-width, initial-scale=1.0" />
-  <title>CHOAM Market Averages — Arrakis Exchange</title>
+  <title>CHOAM Market Averages (30-Day) — Arrakis Exchange</title>
   <script src="https://cdn.tailwindcss.com"></script>
   <script src="https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2"></script>
 </head>
@@ -13,8 +13,8 @@
   <header class="border-b border-amber-900/40 bg-stone-900/80 sticky top-0 z-10 backdrop-blur">
     <div class="max-w-6xl mx-auto px-4 py-4 flex flex-wrap items-center justify-between gap-4">
       <div>
-        <h1 class="text-2xl font-bold tracking-wider text-amber-500 uppercase">CHOAM Index &amp; Median Prices</h1>
-        <p class="text-xs text-stone-400">Median Solari Prices by Commodity Ticker Across Active Worlds</p>
+        <h1 class="text-2xl font-bold tracking-wider text-amber-500 uppercase">CHOAM Index &amp; 30-Day Median Prices</h1>
+        <p class="text-xs text-stone-400">30-Day Rolling Solari Medians by Commodity Ticker Across Worlds</p>
       </div>
       <div class="flex items-center gap-3">
         <a href="blueprints.html" class="bg-stone-800 hover:bg-stone-700 border border-sky-700/50 text-sky-400 font-semibold px-4 py-2 rounded text-sm transition">
@@ -58,14 +58,14 @@
             <tr>
               <th class="px-4 py-3">Ticker</th>
               <th class="px-4 py-3">Commodity</th>
-              <th class="px-4 py-3">Median Price</th>
-              <th class="px-4 py-3">Low / High</th>
-              <th class="px-4 py-3">Cheapest World</th>
-              <th class="px-4 py-3 text-right">Active Orders</th>
+              <th class="px-4 py-3">30d Median</th>
+              <th class="px-4 py-3">30d Low / High</th>
+              <th class="px-4 py-3">Lowest World</th>
+              <th class="px-4 py-3 text-right">30d Samples</th>
             </tr>
           </thead>
           <tbody id="averagesBody" class="divide-y divide-stone-800">
-            <tr><td colspan="6" class="px-4 py-8 text-center text-stone-500">Calculating commodity prices...</td></tr>
+            <tr><td colspan="6" class="px-4 py-8 text-center text-stone-500">Calculating 30-day commodity prices...</td></tr>
           </tbody>
         </table>
       </div>
@@ -78,6 +78,8 @@
     const SUPABASE_ANON_KEY = 'sb_publishable_Vg7DY4FlzWeia9T5brINaA_5XHRLtJG';
     const sb = window.supabase.createClient(SUPABASE_URL, SUPABASE_ANON_KEY);
 
+    const AVERAGE_WINDOW_DAYS = 30;
+    const AVERAGE_WINDOW_MS = AVERAGE_WINDOW_DAYS * 24 * 60 * 60 * 1000;
     const FLAG_HIDE_THRESHOLD = 3;
     const LOCAL_FLAGS_KEY = 'arrakis_exchange_flagged_ids_v1';
 
@@ -180,14 +182,12 @@
       }
     }
 
-    function getExpiresAtMs(row) {
-      if (row.expires_at) {
-        const exp = new Date(row.expires_at).getTime();
-        if (!Number.isNaN(exp)) return exp;
+    function getCreatedAtMs(row) {
+      if (row.created_at) {
+        const created = new Date(row.created_at).getTime();
+        if (!Number.isNaN(created)) return created;
       }
-      const days = Number(row.duration_days) > 0 ? Number(row.duration_days) : 3;
-      const baseMs = row.created_at ? new Date(row.created_at).getTime() : Date.now();
-      return (Number.isNaN(baseMs) ? Date.now() : baseMs) + days * 24 * 60 * 60 * 1000;
+      return Date.now();
     }
 
     function isFlaggedOut(row) {
@@ -195,8 +195,11 @@
       return getLocalFlaggedIds().includes(String(row.id));
     }
 
-    function isStillActive(row) {
-      return row.is_active !== false && getExpiresAtMs(row) > Date.now() && !isFlaggedOut(row);
+    // Keep prices in the 30-day average window even after their 1-14 day listing timer expires
+    function isWithin30DayWindow(row) {
+      if (isFlaggedOut(row)) return false;
+      const cutoffMs = Date.now() - AVERAGE_WINDOW_MS;
+      return getCreatedAtMs(row) >= cutoffMs;
     }
 
     function computeMedian(values) {
@@ -208,10 +211,19 @@
     }
 
     async function loadListings() {
-      const { data, error } = await sb
+      const cutoffIso = new Date(Date.now() - AVERAGE_WINDOW_MS).toISOString();
+      let { data, error } = await sb
         .from('listings')
         .select('*, profiles(region, world_name)')
-        .eq('is_active', true);
+        .eq('is_active', true)
+        .gte('created_at', cutoffIso);
+
+      if (error) {
+        ({ data, error } = await sb
+          .from('listings')
+          .select('*, profiles(region, world_name)')
+          .eq('is_active', true));
+      }
 
       if (!error && data) {
         allListings = data;
@@ -224,8 +236,8 @@
       const searchQuery = document.getElementById('filterSearch').value.trim().toLowerCase();
       const tbody = document.getElementById('averagesBody');
 
-      const activeRows = allListings
-        .filter(isStillActive)
+      const windowRows = allListings
+        .filter(isWithin30DayWindow)
         .filter(row => {
           if (regionFilter !== 'ALL' && row.profiles?.region !== regionFilter) return false;
           return true;
@@ -242,7 +254,7 @@
       }
 
       tbody.innerHTML = visibleItems.map(item => {
-        const rows = activeRows
+        const rows = windowRows
           .filter(r => r.item_id === item.id)
           .sort((a, b) => Number(a.price_solari) - Number(b.price_solari));
 
