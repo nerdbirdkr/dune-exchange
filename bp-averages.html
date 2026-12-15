@@ -249,6 +249,7 @@
       WEAPON: [
         'A Dart for Every Man',
         'Ambition',
+        'Artisan Disruptor Pistol',
         'Avalanche',
         "Bashar's Command",
         "Bewt’s Retinue",
@@ -276,16 +277,19 @@
         'Hell-Fury Pistol',
         "Idaho's Lesson",
         "Indara's Lullaby",
+        'Jolt-knife',
         "Leech’s Maw",
         "Melena’s Chorus",
         'Nunatak Doorwarden',
         "Ordos's Auger",
         "Orlek’s Tab",
         'Paid in Full',
+        "Pardot's Drinker",
         'Penetrator',
         'Perforator',
         'Plasma Cannon',
         'Plastanium Pyrocket',
+        'Poison Mist',
         'Prescient Edge',
         'Quietus',
         'Regis Burst Drillshot',
@@ -298,10 +302,12 @@
         'Sardaukar Intimidator',
         'Seethe',
         "Serpent’s Fang",
+        "Shaitan's Tongue",
         'Shellburster',
         "Shishakli's Bite",
         'Spike Hilt Sword',
         'Spitting Cobra',
+        'Starburst',
         'Static Needle',
         'The Ancient Way',
         'The Angry Adder',
@@ -310,6 +316,7 @@
         "The Na-Baron's Choice",
         'Vaporizer',
         'Way of the Misr',
+        'Way of the Lost',
         'Whiteout'
       ],
       VEHICLE: [
@@ -380,6 +387,10 @@
     };
 
     let allBlueprints = [];
+
+    function normalizeNameKey(name) {
+      return (name || '').trim().toLowerCase().replace(/[’']/g, "'");
+    }
 
     function getLocalFlaggedIds() {
       try {
@@ -457,7 +468,7 @@
     function renderBpAverages() {
       const catFilter = document.getElementById('filterCategory').value;
       const regionFilter = document.getElementById('filterRegion').value;
-      const searchQuery = document.getElementById('filterSearch').value.trim().toLowerCase();
+      const searchQuery = normalizeNameKey(document.getElementById('filterSearch').value);
       const tbody = document.getElementById('bpAveragesBody');
 
       const windowRows = allBlueprints
@@ -472,7 +483,7 @@
       Object.entries(BLUEPRINT_CATALOG).forEach(([cat, names]) => {
         if (catFilter !== 'ALL' && cat !== catFilter) return;
         names.forEach(name => {
-          const key = `${cat}::${name.toLowerCase()}`;
+          const key = `${cat}::${normalizeNameKey(name)}`;
           itemsMap.set(key, { category: cat, name, rows: [] });
         });
       });
@@ -481,7 +492,7 @@
         const cleanName = (row.blueprint_name || '').trim();
         if (!cleanName) return;
         const cat = row.category || 'WEAPON';
-        const key = `${cat}::${cleanName.toLowerCase()}`;
+        const key = `${cat}::${normalizeNameKey(cleanName)}`;
         if (!itemsMap.has(key)) {
           itemsMap.set(key, { category: cat, name: cleanName, rows: [] });
         }
@@ -489,7 +500,7 @@
       });
 
       const visibleEntries = [...itemsMap.values()]
-        .filter(entry => !searchQuery || entry.name.toLowerCase().includes(searchQuery))
+        .filter(entry => !searchQuery || normalizeNameKey(entry.name).includes(searchQuery))
         .sort((a, b) => a.category.localeCompare(b.category) || a.name.localeCompare(b.name));
 
       if (!visibleEntries.length) {
