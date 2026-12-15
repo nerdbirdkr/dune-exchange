@@ -14,7 +14,7 @@
     <div class="max-w-6xl mx-auto px-4 py-4 flex flex-wrap items-center justify-between gap-4">
       <div>
         <h1 class="text-2xl font-bold tracking-wider text-amber-500 uppercase">Arrakis Exchange — Blueprints</h1>
-        <p class="text-xs text-stone-400">Dune: Awakening Blueprint &amp; Schematic Price Board by World</p>
+        <p class="text-xs text-stone-400">Dune: Awakening Blueprint, Augment &amp; Schematic Price Board by World</p>
       </div>
       <div id="authSection" class="flex flex-wrap items-center gap-3">
         <a href="index.html" class="bg-stone-800 hover:bg-stone-700 border border-amber-700/50 text-amber-400 font-semibold px-4 py-2 rounded text-sm transition">
@@ -46,6 +46,7 @@
           <label class="block text-xs text-stone-400 mb-1">Category</label>
           <select id="filterCategory" onchange="renderBlueprints()" class="w-full bg-stone-950 border border-stone-700 rounded px-3 py-2 text-sm">
             <option value="ALL">All Categories</option>
+            <option value="AUGMENT">Augment</option>
             <option value="ARMOR">Armor</option>
             <option value="WEAPON">Weapon</option>
             <option value="VEHICLE">Vehicle</option>
@@ -81,7 +82,7 @@
 
         <div>
           <label class="block text-xs text-stone-400 mb-1">Search Blueprint or World</label>
-          <input id="filterSearch" oninput="renderBlueprints()" type="text" placeholder="e.g. Bulwark or Arrakis..." class="w-full bg-stone-950 border border-stone-700 rounded px-3 py-2 text-sm" />
+          <input id="filterSearch" oninput="renderBlueprints()" type="text" placeholder="e.g. Quickloader or Cetus..." class="w-full bg-stone-950 border border-stone-700 rounded px-3 py-2 text-sm" />
         </div>
       </div>
 
@@ -90,9 +91,14 @@
           <input id="hideOwnBlueprints" type="checkbox" onchange="renderBlueprints()" class="rounded border-stone-700 bg-stone-950 text-amber-500 focus:ring-0" />
           <span>Hide my own blueprint listings</span>
         </label>
-        <button type="button" onclick="resetFilters()" class="text-amber-400 hover:text-amber-300 underline">
-          Reset Filters
-        </button>
+        <div class="flex items-center gap-4">
+          <button type="button" onclick="loadBlueprints()" class="text-sky-400 hover:text-sky-300 underline">
+            Refresh Now
+          </button>
+          <button type="button" onclick="resetFilters()" class="text-amber-400 hover:text-amber-300 underline">
+            Reset Filters
+          </button>
+        </div>
       </div>
     </section>
 
@@ -102,7 +108,7 @@
         <h2 class="text-xs font-bold uppercase tracking-wider text-sky-400">
           Blueprint Price Range — <span id="bpRangeLabel" class="text-stone-200">All Blueprints</span>
         </h2>
-        <span class="text-[11px] text-stone-400">Sorted cheapest to most expensive · Flagged &amp; expired auto-hide</span>
+        <span class="text-[11px] text-stone-400">Auto-syncs every 10s · Sorted cheapest to most expensive · Flagged &amp; expired auto-hide</span>
       </div>
       <div class="grid grid-cols-1 sm:grid-cols-3 gap-3 text-xs">
         <div class="bg-stone-950 border border-emerald-900/50 rounded p-3">
@@ -135,8 +141,9 @@
       </div>
 
       <form onsubmit="createBlueprint(event)" class="grid grid-cols-1 md:grid-cols-6 gap-3">
-        <input id="bpName" type="text" required placeholder="Blueprint Name (e.g. Bulwark Helmet)" class="md:col-span-2 bg-stone-950 border border-stone-700 rounded px-3 py-2 text-sm" />
+        <input id="bpName" type="text" required placeholder="Blueprint / Augment Name (e.g. Quickloader)" class="md:col-span-2 bg-stone-950 border border-stone-700 rounded px-3 py-2 text-sm" />
         <select id="bpCategory" required class="bg-stone-950 border border-stone-700 rounded px-3 py-2 text-sm">
+          <option value="AUGMENT">AUGMENT</option>
           <option value="ARMOR" selected>ARMOR</option>
           <option value="WEAPON">WEAPON</option>
           <option value="VEHICLE">VEHICLE</option>
@@ -168,7 +175,7 @@
         <table class="w-full text-left text-sm">
           <thead class="bg-stone-950 text-stone-400 uppercase text-xs border-b border-stone-800">
             <tr>
-              <th class="px-4 py-3">Blueprint</th>
+              <th class="px-4 py-3">Blueprint / Augment</th>
               <th class="px-4 py-3">Category / Tier</th>
               <th class="px-4 py-3">Price</th>
               <th class="px-4 py-3">Qty</th>
@@ -200,7 +207,7 @@
             <option value="EU">EU</option>
             <option value="ASIA">ASIA</option>
           </select>
-          <input id="profileWorld" type="text" required placeholder="World (e.g. Arrakis)" class="bg-stone-950 border border-stone-700 rounded px-2 py-2 text-sm" />
+          <input id="profileWorld" type="text" required placeholder="World (e.g. Cetus)" class="bg-stone-950 border border-stone-700 rounded px-2 py-2 text-sm" />
         </div>
         <button type="submit" class="w-full bg-amber-600 hover:bg-amber-500 text-stone-950 font-bold py-2 rounded text-sm">
           Save World
@@ -218,9 +225,90 @@
     const FLAG_HIDE_THRESHOLD = 3;
     const LOCAL_FLAGS_KEY = 'arrakis_exchange_flagged_bp_ids_v1';
 
+    const AUGMENT_NAMES = new Set([
+      "aggressive grip adjuster", "auxiliary power bank", "barrel extender",
+      "blade blood grooves", "blade flexi-coating", "blade grip adjuster",
+      "blade optimizer", "blade sharpener", "blade-warding weave",
+      "capacity expander", "compression weave", "concussive dampening",
+      "concussive redirection", "conductive thermal plates", "curative-infused padding",
+      "dart-proof latticing", "deep-reserve capacitor", "deepcool system",
+      "deepheat system", "defensive grip adjuster", "desert-tested weave",
+      "detoxifying fabrics", "disruptive coating", "disruptor m11 amplifier",
+      "disruptor m11 dense-tip magazine", "disruptor m11 heavy kit",
+      "disruptor m11 personnel-buster", "disruptor m11 precision tuning",
+      "disruptor m11 quickloader", "disruptor m11 shield breaker",
+      "disruptor m11 sprayer", "dreadnaught reinforcement",
+      "drillshot fk7 amplifier", "drillshot fk7 optimizer",
+      "drillshot fk7 quickloader", "drillshot fk7 rapid auger feed",
+      "drillshot fk7 spray-and-pray", "drillshot fk7 sprayer",
+      "drillshot fk7 tactical adjuster", "edge optimizer",
+      "energy dispersing padding", "energy resistant weave",
+      "field recovery regulator", "field reinforcement module",
+      "fieldmaster overhaul", "flame-resistant fabrics",
+      "flamethrower amplifier", "flamethrower decimator",
+      "flamethrower nozzle extension", "flamethrower quickloader",
+      "flamethrower superheater", "flammable thermal plates",
+      "forward-weighted balance", "freightmaster cargo rack",
+      "fullbore mining package", "fur-filled layer",
+      "garment reinforcement", "grda 44 amplifier", "grda 44 expander",
+      "grda 44 heavy pellet load", "grda 44 micro-rigidity coating",
+      "grda 44 optimizer", "grda 44 sprayer", "grda 44 tactical amplifier",
+      "hardcase plating", "heat exchange system", "heatbank system",
+      "heavy blade adjuster", "heavy caliber upgrade", "heavy crossguard",
+      "heavy metal blade coating", "heavycut harvester",
+      "high-capacity regulator", "hilt-weighted balance",
+      "house heavy caliber upgrade", "icehound mining package",
+      "ironclad overhaul", "jabal spitdart amplifier",
+      "jabal spitdart disruptive coating", "jabal spitdart expander",
+      "jabal spitdart focuser", "jabal spitdart gravity-fed breech",
+      "jabal spitdart range adjuster", "jabal spitdart tactical enhancer",
+      "jabal spitdart toxicity amplifier", "karpov 38 dart sprayer",
+      "karpov 38 focuser", "karpov 38 fragmenting darts",
+      "karpov 38 heavy kit", "karpov 38 precision kit",
+      "karpov 38 pressurizer", "karpov 38 sniper barrel",
+      "lasgun amplifier", "lasgun concentrator", "lasgun extender",
+      "lasgun focuser", "lasgun harmonizer", "lasgun low-draw emitter",
+      "lightweight adjuster", "longhaul cargo expansion",
+      "longsight scanner array", "maula pistol antipersonnel rounds",
+      "maula pistol barrel extender", "maula pistol close-quarters spring",
+      "maula pistol disruptive coating", "maula pistol expander",
+      "maula pistol sprayer", "maula pistol tactical enhancer",
+      "maula pistol weighted spring housing",
+      "missile launcher disruptive coating", "missile launcher fragmenter",
+      "missile launcher heavy payload", "missile launcher obliterator",
+      "missile launcher quickloader", "open-weave joints",
+      "overcut harvester", "overlong edge", "penetrative reinforcement",
+      "precision barrel adjuster", "protective coating",
+      "pyrocket decimator", "pyrocket quickloader", "pyrocket supercharger",
+      "quick-release trigger", "quickcool system", "quickloader",
+      "quilted lining", "radiation absorbing fabrics",
+      "radiation shielded latticing", "rafiq snubnose disruptive coating",
+      "rafiq snubnose expander", "rafiq snubnose extended magazine",
+      "rafiq snubnose heavy kit", "rafiq snubnose marksman",
+      "rafiq snubnose quickdraw assembly", "rafiq snubnose sprayer",
+      "rapid-cycle regulator", "rapid-recovery field module",
+      "recoil adjuster", "rhythm breaker system", "rockhound mining package",
+      "scattergun rampage-enhancement", "silent harvest package",
+      "skeletonized hilt", "slipstream handling kit", "slitted fabrics",
+      "steadfast field regulator", "tactical enhancer", "tanker module",
+      "terrainmaster handling kit", "thermal layer", "velox lift package",
+      "vulcan gau-92 accelerator", "vulcan gau-92 disruptive coating",
+      "vulcan gau-92 expander", "vulcan gau-92 focuser",
+      "vulcan gau-92 overclocked feed", "vulcan gau-92 sprayer",
+      "weighted core", "wintercoat plating", "woven reinforcement"
+    ]);
+
     let allBlueprints = [];
     let currentUser = null;
     let userProfile = null;
+
+    function getEffectiveCategory(row) {
+      const rawCat = (row.category || '').toUpperCase();
+      if (rawCat === 'AUGMENT') return 'AUGMENT';
+      const bpName = (row.blueprint_name || '').trim().toLowerCase();
+      if (AUGMENT_NAMES.has(bpName)) return 'AUGMENT';
+      return rawCat || 'OTHER';
+    }
 
     function getLocalFlaggedIds() {
       try {
@@ -393,7 +481,9 @@
       }
     }
 
-    function updateBpSummary(sortedRows, searchQuery) {
+    window.loadBlueprints = loadBlueprints;
+
+    function updateBpSummary(sortedRows, searchQuery, catFilter) {
       const labelEl = document.getElementById('bpRangeLabel');
       const lowPriceEl = document.getElementById('lowestBpPriceText');
       const lowMetaEl = document.getElementById('lowestBpMetaText');
@@ -402,8 +492,9 @@
       const medPriceEl = document.getElementById('medianBpPriceText');
       const countEl = document.getElementById('bpCountText');
 
-      labelEl.textContent = searchQuery ? `"${searchQuery}"` : 'All Blueprints';
-      countEl.textContent = `${sortedRows.length} active blueprint${sortedRows.length === 1 ? '' : 's'}`;
+      const baseLabel = catFilter === 'AUGMENT' ? 'Augments' : (catFilter !== 'ALL' ? catFilter : 'All Blueprints');
+      labelEl.textContent = searchQuery ? `${baseLabel} · "${searchQuery}"` : baseLabel;
+      countEl.textContent = `${sortedRows.length} active listing${sortedRows.length === 1 ? '' : 's'}`;
 
       if (!sortedRows.length) {
         lowPriceEl.textContent = '—';
@@ -468,7 +559,8 @@
       const filtered = allBlueprints
         .filter(isStillActive)
         .filter(row => {
-          if (catFilter !== 'ALL' && (row.category || '').toUpperCase() !== catFilter) return false;
+          const effCat = getEffectiveCategory(row);
+          if (catFilter !== 'ALL' && effCat !== catFilter) return false;
           if (regionFilter !== 'ALL' && getRowRegion(row) !== regionFilter) return false;
           if (tierFilter !== 'ALL' && (row.tier || '').toUpperCase() !== tierFilter) return false;
           if (hideOwn && currentUser && row.user_id === currentUser.id) return false;
@@ -485,7 +577,7 @@
         })
         .sort((a, b) => Number(a.price_solari) - Number(b.price_solari));
 
-      updateBpSummary(filtered, searchQuery);
+      updateBpSummary(filtered, searchQuery, catFilter);
 
       if (!filtered.length) {
         tbody.innerHTML = `<tr><td colspan="7" class="px-4 py-8 text-center text-stone-500">No active blueprint listings match your filter.</td></tr>`;
@@ -496,10 +588,14 @@
       const hasMultiple = filtered.length >= 2;
 
       tbody.innerHTML = filtered.map(row => {
+        const effCat = getEffectiveCategory(row);
         const isCheapest = hasMultiple && Number(row.price_solari) === minPrice;
         const isOwner = currentUser && currentUser.id === row.user_id;
         const dbFlags = Number(row.flag_count || 0);
         const tierBadge = row.tier ? `<span class="ml-1.5 px-1.5 py-0.5 text-[11px] rounded bg-stone-800 text-sky-300">${row.tier}</span>` : '';
+        const catBadgeClass = effCat === 'AUGMENT'
+          ? 'bg-cyan-950 text-cyan-300 border border-cyan-700/50'
+          : 'bg-stone-800 text-amber-400';
 
         return `
           <tr class="hover:bg-stone-800/50 ${isCheapest ? 'bg-emerald-950/15' : ''}">
@@ -511,7 +607,7 @@
               ${row.notes ? `<div class="text-xs text-stone-400 mt-0.5">${row.notes}</div>` : ''}
             </td>
             <td class="px-4 py-3 text-xs">
-              <span class="px-1.5 py-0.5 rounded font-semibold bg-stone-800 text-amber-400">${row.category || 'OTHER'}</span>
+              <span class="px-1.5 py-0.5 rounded font-semibold ${catBadgeClass}">${effCat}</span>
               ${tierBadge}
             </td>
             <td class="px-4 py-3 font-bold text-amber-400">${Number(row.price_solari).toLocaleString()} Solari</td>
@@ -614,12 +710,16 @@
       renderBlueprints();
     });
 
+    document.addEventListener('visibilitychange', () => {
+      if (!document.hidden) loadBlueprints();
+    });
+
     (async function init() {
       const { data: { session } } = await sb.auth.getSession();
       currentUser = session?.user || null;
       await loadUserProfile();
       await loadBlueprints();
-      setInterval(renderBlueprints, 30000);
+      setInterval(loadBlueprints, 10000);
     })();
   </script>
 </body>
