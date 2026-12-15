@@ -89,7 +89,7 @@
 
         <div>
           <label class="block text-xs text-stone-400 mb-1">Search Commodity or World</label>
-          <input id="filterServer" oninput="renderListings()" type="text" placeholder="e.g. Duraluminum or Arrakis..." class="w-full bg-stone-950 border border-stone-700 rounded px-3 py-2 text-sm" />
+          <input id="filterServer" oninput="renderListings()" type="text" placeholder="e.g. Duraluminum or Ceti..." class="w-full bg-stone-950 border border-stone-700 rounded px-3 py-2 text-sm" />
         </div>
       </div>
 
@@ -223,7 +223,7 @@
             <option value="EU">EU</option>
             <option value="ASIA">ASIA</option>
           </select>
-          <input id="profileWorld" type="text" required placeholder="World (e.g. Arrakis)" class="bg-stone-950 border border-stone-700 rounded px-2 py-2 text-sm" />
+          <input id="profileWorld" type="text" required placeholder="World (e.g. Ceti)" class="bg-stone-950 border border-stone-700 rounded px-2 py-2 text-sm" />
         </div>
         <button type="submit" class="w-full bg-amber-600 hover:bg-amber-500 text-stone-950 font-bold py-2 rounded text-sm">
           Save World
@@ -450,9 +450,16 @@
       return `${mins}m left`;
     }
 
+    function getRowRegion(row) {
+      return row.region || row.profiles?.region || 'NA';
+    }
+
+    function getRowWorld(row) {
+      return row.world_name || row.profiles?.world_name || 'Unknown World';
+    }
+
     function formatWorldLabel(row) {
-      const p = row.profiles || {};
-      return `${p.region || '?'} · ${p.world_name || 'Unknown World'}`;
+      return `${getRowRegion(row)} · ${getRowWorld(row)}`;
     }
 
     function renderTicker() {
@@ -616,10 +623,10 @@
         .filter(isStillActive)
         .filter(row => {
           if (itemFilter !== 'ALL' && row.item_id !== itemFilter) return false;
-          if (regionFilter !== 'ALL' && row.profiles?.region !== regionFilter) return false;
+          if (regionFilter !== 'ALL' && getRowRegion(row) !== regionFilter) return false;
           if (hideOwn && currentUser && row.user_id === currentUser.id) return false;
           if (searchQuery) {
-            const worldName = (row.profiles?.world_name || '').toLowerCase();
+            const worldName = getRowWorld(row).toLowerCase();
             const itemName = (itemMap[row.item_id] || row.item_id || '').toLowerCase();
             const ticker = (tickerMap[row.item_id] || '').toLowerCase();
             if (!worldName.includes(searchQuery) && !itemName.includes(searchQuery) && !ticker.includes(searchQuery)) {
@@ -719,6 +726,8 @@
           user_id: currentUser.id,
           item_id: itemId,
           order_type: 'sell',
+          region: userProfile.region,
+          world_name: userProfile.world_name,
           price_solari: priceSolari,
           quantity,
           duration_days: durationDays,
