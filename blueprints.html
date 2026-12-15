@@ -62,7 +62,9 @@
             <option value="ALL">All Regions</option>
             <option value="NA">North America</option>
             <option value="EU">Europe</option>
-            <option value="ASIA">Asia-Pacific</option>
+            <option value="ASIA">Asia</option>
+            <option value="OCEANIA">Oceania</option>
+            <option value="SA">South America</option>
           </select>
         </div>
 
@@ -199,16 +201,19 @@
         <h3 class="text-lg font-bold text-amber-500">Set Your Dune: Awakening World</h3>
         <button type="button" onclick="closeWorldModal()" class="text-stone-400 hover:text-white">&times;</button>
       </div>
-      <p class="text-xs text-stone-400">Choose your Region and World so your blueprint listings show under the right server.</p>
+      <p class="text-xs text-stone-400">Choose your Region and official World so your blueprint listings show under the right server.</p>
       <form onsubmit="saveWorldProfile(event)" class="space-y-3">
-        <div class="grid grid-cols-2 gap-2">
-          <select id="profileRegion" class="bg-stone-950 border border-stone-700 rounded px-2 py-2 text-sm">
-            <option value="NA">NA</option>
-            <option value="EU">EU</option>
-            <option value="ASIA">ASIA</option>
+        <div class="grid grid-cols-1 sm:grid-cols-2 gap-2">
+          <select id="profileRegion" onchange="populateWorldOptions()" class="bg-stone-950 border border-stone-700 rounded px-2 py-2 text-sm">
+            <option value="NA">NA (North America)</option>
+            <option value="EU">EU (Europe)</option>
+            <option value="ASIA">ASIA (Asia)</option>
+            <option value="OCEANIA">OCEANIA (Oceania)</option>
+            <option value="SA">SA (South America)</option>
           </select>
-          <input id="profileWorld" type="text" required placeholder="World (e.g. Cetus)" class="bg-stone-950 border border-stone-700 rounded px-2 py-2 text-sm" />
+          <select id="profileWorldSelect" onchange="handleWorldSelectChange()" required class="bg-stone-950 border border-stone-700 rounded px-2 py-2 text-sm"></select>
         </div>
+        <input id="profileWorldCustom" type="text" placeholder="Enter custom / unlisted World name..." class="hidden w-full bg-stone-950 border border-stone-700 rounded px-3 py-2 text-sm" />
         <button type="submit" class="w-full bg-amber-600 hover:bg-amber-500 text-stone-950 font-bold py-2 rounded text-sm">
           Save World
         </button>
@@ -224,6 +229,86 @@
     const MAX_ACTIVE_BLUEPRINTS_PER_USER = 50;
     const FLAG_HIDE_THRESHOLD = 3;
     const LOCAL_FLAGS_KEY = 'arrakis_exchange_flagged_bp_ids_v1';
+
+    const WORLDS_BY_REGION = {
+      ASIA: [
+        'Corrin',
+        'Nyx',
+        'Sparta'
+      ],
+      EU: [
+        'Alpha Corvus',
+        'Andromeda',
+        'Aquarius',
+        'Canopus',
+        'Cassiopeia',
+        'Corona Borealis',
+        'Daxos',
+        'Eluzai',
+        'Epsilon Eridani',
+        'Fides',
+        'Galacia',
+        'Hagal',
+        'Icarus',
+        'Jongleur',
+        'Khala',
+        'Korona',
+        'Limos',
+        'Mycenae',
+        'Oxylon',
+        'Pax',
+        'Puppis',
+        'Quirinus',
+        'Rhea',
+        'Selene',
+        'Solaria',
+        'Terminus',
+        'Tucana',
+        'Xenophon'
+      ],
+      NA: [
+        'Acheron',
+        'Arrakis',
+        'Canis Major',
+        'Cetus',
+        'Flatrock',
+        'Frostholm',
+        'Garrick',
+        "Griffin's Reach",
+        'Harmony',
+        'Helius Gate',
+        'Indara',
+        'Ishtar',
+        'Kirana III',
+        'Lernaeus',
+        'Lorentz',
+        'Mask Prime',
+        'Narbog',
+        'Nova',
+        'Odin',
+        'Pallas',
+        'Phobos',
+        'Pyxis',
+        'Scorpius',
+        'Solitary',
+        'Splinter',
+        'Stoneheart',
+        'The Anvil',
+        'The Salusan Bull',
+        'The Spiral',
+        'Watchway',
+        'Wrath'
+      ],
+      OCEANIA: [
+        'Canes Venatici',
+        'Hyperion',
+        'Palma'
+      ],
+      SA: [
+        'Balut',
+        'Sharrukin'
+      ]
+    };
 
     const AUGMENT_NAMES = new Set([
       "aggressive grip adjuster", "auxiliary power bank", "barrel extender",
@@ -324,9 +409,56 @@
       localStorage.setItem(LOCAL_FLAGS_KEY, JSON.stringify([...ids]));
     }
 
+    function handleWorldSelectChange() {
+      const sel = document.getElementById('profileWorldSelect');
+      const customInput = document.getElementById('profileWorldCustom');
+      if (sel.value === '__CUSTOM__') {
+        customInput.classList.remove('hidden');
+        customInput.required = true;
+      } else {
+        customInput.classList.add('hidden');
+        customInput.required = false;
+        customInput.value = '';
+      }
+    }
+
+    function populateWorldOptions(preferredWorld = '') {
+      const region = document.getElementById('profileRegion').value;
+      const sel = document.getElementById('profileWorldSelect');
+      const customInput = document.getElementById('profileWorldCustom');
+      const worlds = WORLDS_BY_REGION[region] || [];
+
+      const optionsHtml = worlds
+        .map(w => `<option value="${w.replace(/"/g, '&quot;')}">${w}</option>`)
+        .concat(`<option value="__CUSTOM__">Other / Custom World...</option>`)
+        .join('');
+
+      sel.innerHTML = optionsHtml;
+
+      if (preferredWorld && worlds.includes(preferredWorld)) {
+        sel.value = preferredWorld;
+        customInput.classList.add('hidden');
+        customInput.required = false;
+        customInput.value = '';
+      } else if (preferredWorld) {
+        sel.value = '__CUSTOM__';
+        customInput.classList.remove('hidden');
+        customInput.required = true;
+        customInput.value = preferredWorld;
+      } else {
+        sel.selectedIndex = 0;
+        customInput.classList.add('hidden');
+        customInput.required = false;
+        customInput.value = '';
+      }
+    }
+
     function openWorldModal() {
-      if (userProfile?.region) document.getElementById('profileRegion').value = userProfile.region;
-      if (userProfile?.world_name) document.getElementById('profileWorld').value = userProfile.world_name;
+      const targetRegion = userProfile?.region && WORLDS_BY_REGION[userProfile.region]
+        ? userProfile.region
+        : 'NA';
+      document.getElementById('profileRegion').value = targetRegion;
+      populateWorldOptions(userProfile?.world_name || '');
       document.getElementById('worldModal').classList.remove('hidden');
     }
 
@@ -346,6 +478,8 @@
     window.openWorldModal = openWorldModal;
     window.closeWorldModal = closeWorldModal;
     window.resetFilters = resetFilters;
+    window.populateWorldOptions = populateWorldOptions;
+    window.handleWorldSelectChange = handleWorldSelectChange;
 
     async function signInWithDiscord() {
       const { error } = await sb.auth.signInWithOAuth({
@@ -633,8 +767,12 @@
       if (!currentUser) return signInWithDiscord();
 
       const region = document.getElementById('profileRegion').value;
-      const worldName = document.getElementById('profileWorld').value.trim();
-      if (!worldName) return;
+      const selectedWorld = document.getElementById('profileWorldSelect').value;
+      const worldName = selectedWorld === '__CUSTOM__'
+        ? document.getElementById('profileWorldCustom').value.trim()
+        : selectedWorld.trim();
+
+      if (!worldName) return alert('Please select or enter a World name.');
 
       const { error } = await sb
         .from('profiles')
@@ -664,63 +802,43 @@
       const blueprintName = document.getElementById('bpName').value.trim();
       const category = document.getElementById('bpCategory').value;
       const tier = document.getElementById('bpTier').value.trim();
+      const priceSolari = parseInt(document.getElementById('bpPrice').value, 10);
+      const quantity = parseInt(document.getElementById('bpQty').value, 10) || 1;
       const notes = document.getElementById('bpNotes').value.trim();
-      const priceSolari = Number(document.getElementById('bpPrice').value);
-      const quantity = Number(document.getElementById('bpQty').value) || 1;
-      const durationDays = Number(document.getElementById('bpDays').value) || 3;
+      const days = parseInt(document.getElementById('bpDays').value, 10) || 3;
+      const expiresAt = new Date(Date.now() + days * 24 * 60 * 60 * 1000).toISOString();
 
-      if (!blueprintName || !category || !priceSolari || priceSolari < 1 || quantity < 1) return;
-
-      const expiresAt = new Date(Date.now() + durationDays * 24 * 60 * 60 * 1000).toISOString();
-
-      const { error } = await sb
-        .from('blueprints')
-        .insert({
-          user_id: currentUser.id,
-          category,
-          blueprint_name: blueprintName,
-          tier,
-          notes,
-          region: userProfile.region,
-          world_name: userProfile.world_name,
-          price_solari: priceSolari,
-          quantity,
-          duration_days: durationDays,
-          expires_at: expiresAt,
-          flag_count: 0,
-          is_active: true
-        });
+      const { error } = await sb.from('blueprints').insert({
+        user_id: currentUser.id,
+        blueprint_name: blueprintName,
+        category,
+        tier: tier || null,
+        price_solari: priceSolari,
+        quantity,
+        notes: notes || null,
+        duration_days: days,
+        expires_at: expiresAt,
+        is_active: true
+      });
 
       if (error) return alert(error.message);
-
       document.getElementById('bpName').value = '';
       document.getElementById('bpTier').value = '';
-      document.getElementById('bpNotes').value = '';
       document.getElementById('bpPrice').value = '';
       document.getElementById('bpQty').value = '1';
-      await loadBlueprints();
+      document.getElementById('bpNotes').value = '';
+      loadBlueprints();
     }
 
-    window.saveWorldProfile = saveWorldProfile;
-    window.createBlueprint = createBlueprint;
-
-    sb.auth.onAuthStateChange(async (_event, session) => {
-      currentUser = session?.user || null;
-      await loadUserProfile();
-      renderBlueprints();
-    });
-
-    document.addEventListener('visibilitychange', () => {
-      if (!document.hidden) loadBlueprints();
-    });
-
-    (async function init() {
-      const { data: { session } } = await sb.auth.getSession();
-      currentUser = session?.user || null;
+    async function init() {
+      const { data: { user } } = await sb.auth.getUser();
+      currentUser = user;
       await loadUserProfile();
       await loadBlueprints();
       setInterval(loadBlueprints, 10000);
-    })();
+    }
+
+    init();
   </script>
 </body>
 </html>
