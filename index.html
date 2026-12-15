@@ -642,24 +642,22 @@
 
       tbody.innerHTML = filtered.map(row => {
         const isCheapest = hasMultiple && Number(row.price_solari) === minPrice;
-        const itemName = itemMap[row.item_id] || row.item_id;
-        const ticker = tickerMap[row.item_id] || '';
-        const p = row.profiles || {};
         const isOwner = currentUser && currentUser.id === row.user_id;
         const dbFlags = Number(row.flag_count || 0);
+        const displayName = itemMap[row.item_id] || row.item_id;
+        const displayTicker = tickerMap[row.item_id] || '';
 
         return `
           <tr class="hover:bg-stone-800/50 ${isCheapest ? 'bg-emerald-950/15' : ''}">
             <td class="px-4 py-3 font-medium text-stone-100">
-              <span class="mr-1.5 px-1.5 py-0.5 text-[11px] font-bold rounded bg-stone-800 text-amber-400">${ticker}</span>
-              ${itemName}
+              ${displayName}
+              ${displayTicker ? `<span class="ml-1.5 text-xs font-mono text-amber-400">${displayTicker}</span>` : ''}
               ${isCheapest ? `<span class="ml-2 px-1.5 py-0.5 text-[10px] font-bold uppercase rounded bg-emerald-900/70 text-emerald-300 border border-emerald-700/60">Cheapest</span>` : ''}
             </td>
             <td class="px-4 py-3 font-bold text-amber-400">${Number(row.price_solari).toLocaleString()} Solari</td>
-            <td class="px-4 py-3 text-stone-300">${Number(row.quantity).toLocaleString()}</td>
+            <td class="px-4 py-3 text-stone-300">${Number(row.quantity || 1).toLocaleString()}</td>
             <td class="px-4 py-3 text-xs">
-              <span class="bg-stone-800 px-1.5 py-0.5 rounded font-semibold">${p.region || '?'}</span>
-              <span class="text-stone-200 ml-1">${p.world_name || 'Unknown World'}</span>
+              <span class="bg-stone-800 px-1.5 py-0.5 rounded font-semibold">${formatWorldLabel(row)}</span>
             </td>
             <td class="px-4 py-3 text-xs font-medium text-stone-300">${formatRemainingTime(row)}</td>
             <td class="px-4 py-3 text-right space-x-2 whitespace-nowrap">
@@ -708,10 +706,10 @@
 
       const itemId = document.getElementById('postItem').value;
       const priceSolari = Number(document.getElementById('postPrice').value);
-      const quantity = Number(document.getElementById('postQty').value);
+      const quantity = Number(document.getElementById('postQty').value) || 1;
       const durationDays = Number(document.getElementById('postDays').value) || 3;
 
-      if (!itemId || !priceSolari || priceSolari < 1 || !quantity || quantity < 1) return;
+      if (!itemId || !priceSolari || priceSolari < 1 || quantity < 1) return;
 
       const expiresAt = new Date(Date.now() + durationDays * 24 * 60 * 60 * 1000).toISOString();
 
@@ -720,11 +718,12 @@
         .insert({
           user_id: currentUser.id,
           item_id: itemId,
-          order_type: 'WTS',
+          order_type: 'sell',
           price_solari: priceSolari,
           quantity,
           duration_days: durationDays,
           expires_at: expiresAt,
+          flag_count: 0,
           is_active: true
         });
 
@@ -749,10 +748,7 @@
       currentUser = session?.user || null;
       await loadUserProfile();
       await loadListings();
-      setInterval(() => {
-        renderTicker();
-        renderListings();
-      }, 30000);
+      setInterval(renderListings, 30000);
     })();
   </script>
 </body>
