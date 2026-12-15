@@ -3,33 +3,33 @@
 <head>
   <meta charset="UTF-8" />
   <meta name="viewport" content="width=device-width, initial-scale=1.0" />
-  <title>Blueprints &amp; Schematics — Arrakis Exchange</title>
+  <title>Arrakis Exchange — Dune: Awakening Blueprints &amp; Schematics</title>
   <script src="https://cdn.tailwindcss.com"></script>
   <script src="https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2"></script>
 </head>
 <body class="bg-stone-950 text-stone-100 min-h-screen font-sans">
 
   <!-- Header -->
-  <header class="border-b border-sky-900/40 bg-stone-900/80 sticky top-0 z-10 backdrop-blur">
+  <header class="border-b border-amber-900/40 bg-stone-900/80 sticky top-0 z-10 backdrop-blur">
     <div class="max-w-6xl mx-auto px-4 py-4 flex flex-wrap items-center justify-between gap-4">
       <div>
-        <h1 class="text-2xl font-bold tracking-wider text-sky-400 uppercase">Arrakis Blueprints</h1>
-        <p class="text-xs text-stone-400">Dune: Awakening Augments, Armor, Weapons, Vehicles &amp; Utility Schematics by World</p>
+        <h1 class="text-2xl font-bold tracking-wider text-amber-500 uppercase">Arrakis Exchange — Blueprints</h1>
+        <p class="text-xs text-stone-400">Dune: Awakening Blueprint &amp; Schematic Price Board by World</p>
       </div>
       <div id="authSection" class="flex flex-wrap items-center gap-3">
-        <a href="index.html" class="bg-stone-800 hover:bg-stone-700 border border-amber-700/50 text-amber-400 font-semibold px-3 py-2 rounded text-xs transition">
+        <a href="index.html" class="bg-stone-800 hover:bg-stone-700 border border-amber-700/50 text-amber-400 font-semibold px-4 py-2 rounded text-sm transition">
           Commodities
         </a>
-        <a href="averages.html" class="bg-stone-800 hover:bg-stone-700 border border-amber-700/50 text-amber-400 font-semibold px-3 py-2 rounded text-xs transition">
-          Market Averages
-        </a>
-        <a href="bp-averages.html" class="bg-stone-800 hover:bg-stone-700 border border-sky-700/50 text-sky-300 font-semibold px-3 py-2 rounded text-xs transition">
+        <a href="bp-averages.html" class="bg-stone-800 hover:bg-stone-700 border border-sky-700/50 text-sky-300 font-semibold px-4 py-2 rounded text-sm transition">
           BP Averages
         </a>
-        <a href="history.html" class="bg-stone-800 hover:bg-stone-700 border border-emerald-700/50 text-emerald-400 font-semibold px-3 py-2 rounded text-xs transition">
+        <a href="averages.html" class="bg-stone-800 hover:bg-stone-700 border border-amber-700/50 text-amber-300 font-semibold px-4 py-2 rounded text-sm transition">
+          Market Averages
+        </a>
+        <a href="history.html" class="bg-stone-800 hover:bg-stone-700 border border-emerald-700/50 text-emerald-400 font-semibold px-4 py-2 rounded text-sm transition">
           Price History
         </a>
-        <button type="button" onclick="signInWithDiscord()" class="bg-indigo-600 hover:bg-indigo-500 text-white font-semibold px-4 py-2 rounded text-xs transition">
+        <button id="authActionBtn" type="button" onclick="signInWithDiscord()" class="bg-indigo-600 hover:bg-indigo-500 text-white font-semibold px-4 py-2 rounded text-sm transition">
           Sign In with Discord
         </button>
       </div>
@@ -41,16 +41,17 @@
 
     <!-- Filters Bar -->
     <section class="bg-stone-900 border border-stone-800 rounded-lg p-4 space-y-3">
-      <div class="grid grid-cols-1 md:grid-cols-3 gap-3">
+      <div class="grid grid-cols-1 md:grid-cols-4 gap-3">
         <div>
           <label class="block text-xs text-stone-400 mb-1">Category</label>
           <select id="filterCategory" onchange="renderBlueprints()" class="w-full bg-stone-950 border border-stone-700 rounded px-3 py-2 text-sm">
-            <option value="ALL">All Blueprints</option>
-            <option value="AUGMENT">Augments</option>
+            <option value="ALL">All Categories</option>
             <option value="ARMOR">Armor</option>
-            <option value="WEAPON">Weapons</option>
-            <option value="VEHICLE">Vehicles</option>
-            <option value="UTILITY">Utility</option>
+            <option value="WEAPON">Weapon</option>
+            <option value="VEHICLE">Vehicle</option>
+            <option value="BASE">Base / Crafting</option>
+            <option value="SCHEMATIC">Schematic</option>
+            <option value="OTHER">Other</option>
           </select>
         </div>
 
@@ -65,52 +66,90 @@
         </div>
 
         <div>
-          <label class="block text-xs text-stone-400 mb-1">Search Blueprint, Tier, or World</label>
-          <input id="filterSearch" oninput="renderBlueprints()" type="text" placeholder="e.g. Lasgun, Mk6, Stillsuit, Arrakis..." class="w-full bg-stone-950 border border-stone-700 rounded px-3 py-2 text-sm" />
+          <label class="block text-xs text-stone-400 mb-1">Tier</label>
+          <select id="filterTier" onchange="renderBlueprints()" class="w-full bg-stone-950 border border-stone-700 rounded px-3 py-2 text-sm">
+            <option value="ALL">All Tiers</option>
+            <option value="T1">T1</option>
+            <option value="T2">T2</option>
+            <option value="T3">T3</option>
+            <option value="T4">T4</option>
+            <option value="T5">T5</option>
+            <option value="T6">T6</option>
+            <option value="UNIQUE">Unique</option>
+          </select>
+        </div>
+
+        <div>
+          <label class="block text-xs text-stone-400 mb-1">Search Blueprint or World</label>
+          <input id="filterSearch" oninput="renderBlueprints()" type="text" placeholder="e.g. Bulwark or Arrakis..." class="w-full bg-stone-950 border border-stone-700 rounded px-3 py-2 text-sm" />
         </div>
       </div>
 
       <div class="flex flex-wrap items-center justify-between gap-3 pt-1 text-xs">
         <label class="inline-flex items-center gap-2 text-stone-300 cursor-pointer select-none">
-          <input id="hideOwnListings" type="checkbox" onchange="renderBlueprints()" class="rounded border-stone-700 bg-stone-950 text-sky-500 focus:ring-0" />
+          <input id="hideOwnBlueprints" type="checkbox" onchange="renderBlueprints()" class="rounded border-stone-700 bg-stone-950 text-amber-500 focus:ring-0" />
           <span>Hide my own blueprint listings</span>
         </label>
-        <button type="button" onclick="resetFilters()" class="text-sky-400 hover:text-sky-300 underline">
+        <button type="button" onclick="resetFilters()" class="text-amber-400 hover:text-amber-300 underline">
           Reset Filters
         </button>
+      </div>
+    </section>
+
+    <!-- Blueprint Price Summary -->
+    <section class="bg-stone-900 border border-stone-800 rounded-lg p-4">
+      <div class="flex flex-wrap items-center justify-between gap-2 mb-3">
+        <h2 class="text-xs font-bold uppercase tracking-wider text-sky-400">
+          Blueprint Price Range — <span id="bpRangeLabel" class="text-stone-200">All Blueprints</span>
+        </h2>
+        <span class="text-[11px] text-stone-400">Sorted cheapest to most expensive · Flagged &amp; expired auto-hide</span>
+      </div>
+      <div class="grid grid-cols-1 sm:grid-cols-3 gap-3 text-xs">
+        <div class="bg-stone-950 border border-emerald-900/50 rounded p-3">
+          <div class="text-emerald-400 font-semibold uppercase text-[11px]">Cheapest Listing</div>
+          <div id="lowestBpPriceText" class="text-base font-bold text-stone-100 mt-1">—</div>
+          <div id="lowestBpMetaText" class="text-stone-400 mt-0.5 truncate">—</div>
+        </div>
+        <div class="bg-stone-950 border border-rose-900/50 rounded p-3">
+          <div class="text-rose-400 font-semibold uppercase text-[11px]">Most Expensive Listing</div>
+          <div id="highestBpPriceText" class="text-base font-bold text-stone-100 mt-1">—</div>
+          <div id="highestBpMetaText" class="text-stone-400 mt-0.5 truncate">—</div>
+        </div>
+        <div class="bg-stone-950 border border-stone-800 rounded p-3">
+          <div class="text-amber-400 font-semibold uppercase text-[11px]">Median / Count</div>
+          <div id="medianBpPriceText" class="text-base font-bold text-stone-100 mt-1">—</div>
+          <div id="bpCountText" class="text-stone-400 mt-0.5">0 active blueprints</div>
+        </div>
       </div>
     </section>
 
     <!-- Post Blueprint Form (Shown when logged in) -->
     <section id="postBlueprintBox" class="hidden bg-stone-900 border border-sky-700/50 rounded-lg p-4 space-y-4">
       <div class="flex flex-wrap items-center justify-between gap-2">
-        <h2 class="text-sm font-bold uppercase tracking-wider text-sky-400">Post In-Game Blueprint / Schematic</h2>
+        <h2 class="text-sm font-bold uppercase tracking-wider text-sky-400">Post In-Game Blueprint</h2>
         <div class="flex flex-wrap items-center gap-2 text-xs">
           <span id="traderWorldBadge" class="text-stone-300 bg-stone-950 border border-stone-800 px-2.5 py-1 rounded">World not set</span>
-          <button type="button" onclick="openWorldModal()" class="text-sky-400 hover:text-sky-300 underline">Change World</button>
+          <button type="button" onclick="openWorldModal()" class="text-amber-400 hover:text-amber-300 underline">Change World</button>
           <span id="activeCapBadge" class="text-stone-400">0 / 50 active</span>
         </div>
       </div>
 
       <form onsubmit="createBlueprint(event)" class="grid grid-cols-1 md:grid-cols-6 gap-3">
-        <select id="postCategory" onchange="refreshAutocomplete()" required class="bg-stone-950 border border-stone-700 rounded px-3 py-2 text-sm">
-          <option value="AUGMENT">Augment</option>
-          <option value="ARMOR">Armor</option>
-          <option value="WEAPON">Weapon</option>
-          <option value="VEHICLE">Vehicle</option>
-          <option value="UTILITY">Utility</option>
+        <input id="bpName" type="text" required placeholder="Blueprint Name (e.g. Bulwark Helmet)" class="md:col-span-2 bg-stone-950 border border-stone-700 rounded px-3 py-2 text-sm" />
+        <select id="bpCategory" required class="bg-stone-950 border border-stone-700 rounded px-3 py-2 text-sm">
+          <option value="ARMOR" selected>ARMOR</option>
+          <option value="WEAPON">WEAPON</option>
+          <option value="VEHICLE">VEHICLE</option>
+          <option value="BASE">BASE</option>
+          <option value="SCHEMATIC">SCHEMATIC</option>
+          <option value="OTHER">OTHER</option>
         </select>
+        <input id="bpTier" type="text" placeholder="Tier (e.g. T5, Unique)" class="bg-stone-950 border border-stone-700 rounded px-3 py-2 text-sm" />
+        <input id="bpPrice" type="number" min="1" required placeholder="Solari price" class="bg-stone-950 border border-stone-700 rounded px-3 py-2 text-sm" />
+        <input id="bpQty" type="number" min="1" value="1" required placeholder="Qty" class="bg-stone-950 border border-stone-700 rounded px-3 py-2 text-sm" />
 
-        <input id="postName" list="blueprintSuggestions" type="text" required placeholder="Blueprint Name (type or pick)" class="md:col-span-2 bg-stone-950 border border-stone-700 rounded px-3 py-2 text-sm" />
-        <datalist id="blueprintSuggestions"></datalist>
-
-        <input id="postTier" type="text" placeholder="Tier / Mk (optional, e.g. Mk6)" class="bg-stone-950 border border-stone-700 rounded px-3 py-2 text-sm" />
-        <input id="postPrice" type="number" min="1" required placeholder="Solari / each" class="bg-stone-950 border border-stone-700 rounded px-3 py-2 text-sm" />
-        <input id="postQty" type="number" min="1" value="1" required placeholder="Qty" class="bg-stone-950 border border-stone-700 rounded px-3 py-2 text-sm" />
-
-        <input id="postNotes" type="text" placeholder="Optional stat/variant note" class="md:col-span-3 bg-stone-950 border border-stone-700 rounded px-3 py-2 text-sm" />
-
-        <select id="postDays" class="md:col-span-2 bg-stone-950 border border-stone-700 rounded px-3 py-2 text-sm">
+        <input id="bpNotes" type="text" placeholder="Notes (optional, e.g. roll stats)" class="md:col-span-4 bg-stone-950 border border-stone-700 rounded px-3 py-2 text-sm" />
+        <select id="bpDays" class="bg-stone-950 border border-stone-700 rounded px-3 py-2 text-sm">
           <option value="1">1 Day Left</option>
           <option value="2">2 Days Left</option>
           <option value="3" selected>3 Days Left</option>
@@ -119,21 +158,18 @@
           <option value="10">10 Days Left</option>
           <option value="14">14 Days Left</option>
         </select>
-
-        <button type="submit" class="bg-sky-500 hover:bg-sky-400 text-stone-950 font-bold rounded px-4 py-2 text-sm">
-          Post Blueprint
-        </button>
+        <button type="submit" class="bg-sky-500 hover:bg-sky-400 text-stone-950 font-bold rounded px-4 py-2 text-sm">Post Blueprint</button>
       </form>
     </section>
 
-    <!-- Live Blueprints Table -->
+    <!-- Blueprints Table -->
     <section class="bg-stone-900 border border-stone-800 rounded-lg overflow-hidden">
       <div class="overflow-x-auto">
         <table class="w-full text-left text-sm">
           <thead class="bg-stone-950 text-stone-400 uppercase text-xs border-b border-stone-800">
             <tr>
-              <th class="px-4 py-3">Category</th>
-              <th class="px-4 py-3">Blueprint / Schematic</th>
+              <th class="px-4 py-3">Blueprint</th>
+              <th class="px-4 py-3">Category / Tier</th>
               <th class="px-4 py-3">Price</th>
               <th class="px-4 py-3">Qty</th>
               <th class="px-4 py-3">Region / World</th>
@@ -147,14 +183,13 @@
         </table>
       </div>
     </section>
-
   </main>
 
   <!-- World Setup Modal -->
   <div id="worldModal" class="hidden fixed inset-0 bg-black/80 flex items-center justify-center p-4 z-50">
     <div class="bg-stone-900 border border-stone-700 rounded-lg max-w-md w-full p-6 space-y-4">
       <div class="flex justify-between items-center">
-        <h3 class="text-lg font-bold text-sky-400">Set Your Dune: Awakening World</h3>
+        <h3 class="text-lg font-bold text-amber-500">Set Your Dune: Awakening World</h3>
         <button type="button" onclick="closeWorldModal()" class="text-stone-400 hover:text-white">&times;</button>
       </div>
       <p class="text-xs text-stone-400">Choose your Region and World so your blueprint listings show under the right server.</p>
@@ -167,7 +202,7 @@
           </select>
           <input id="profileWorld" type="text" required placeholder="World (e.g. Arrakis)" class="bg-stone-950 border border-stone-700 rounded px-2 py-2 text-sm" />
         </div>
-        <button type="submit" class="w-full bg-sky-500 hover:bg-sky-400 text-stone-950 font-bold py-2 rounded text-sm">
+        <button type="submit" class="w-full bg-amber-600 hover:bg-amber-500 text-stone-950 font-bold py-2 rounded text-sm">
           Save World
         </button>
       </form>
@@ -181,318 +216,24 @@
 
     const MAX_ACTIVE_BLUEPRINTS_PER_USER = 50;
     const FLAG_HIDE_THRESHOLD = 3;
-    const LOCAL_BP_FLAGS_KEY = 'arrakis_exchange_flagged_bp_ids_v1';
-
-    const BLUEPRINT_CATALOG = {
-      AUGMENT: [
-        'Karpov 38 Sniper Barrel',
-        'Lasgun Amplifier',
-        'Lasgun Concentrator',
-        'Lasgun Extender',
-        'Lasgun Focuser',
-        'Lasgun Harmonizer',
-        'Lasgun Low-Draw Emitter',
-        'Lightweight Adjuster',
-        'Longhaul Cargo Expansion',
-        'Longsight Scanner Array',
-        'Maula Pistol Antipersonnel Rounds',
-        'Maula Pistol Barrel Extender',
-        'Maula Pistol Close-Quarters Spring',
-        'Maula Pistol Disruptive Coating',
-        'Maula Pistol Expander',
-        'Maula Pistol Sprayer',
-        'Maula Pistol Tactical Enhancer',
-        'Maula Pistol Weighted Spring Housing',
-        'Missile Launcher Disruptive Coating',
-        'Missile Launcher Fragmenter',
-        'Missile Launcher Heavy Payload',
-        'Missile Launcher Obliterator',
-        'Missile Launcher Quickloader',
-        'Open-Weave Joints',
-        'Overcut Harvester',
-        'Overlong Edge',
-        'Penetrative Reinforcement',
-        'Precision Barrel Adjuster',
-        'Protective Coating',
-        'Pyrocket Decimator',
-        'Pyrocket Quickloader',
-        'Pyrocket Supercharger',
-        'Quick-release Trigger',
-        'Quickcool System',
-        'Quickloader',
-        'Quilted Lining',
-        'Radiation Absorbing Fabrics',
-        'Radiation Shielded Latticing',
-        'Rafiq Snubnose Disruptive Coating',
-        'Rafiq Snubnose Expander',
-        'Rafiq Snubnose Extended Magazine',
-        'Rafiq Snubnose Heavy Kit',
-        'Rafiq Snubnose Marksman',
-        'Rafiq Snubnose Quickdraw Assembly',
-        'Rafiq Snubnose Sprayer',
-        'Rapid-Cycle Regulator',
-        'Rapid-Recovery Field Module',
-        'Recoil Adjuster',
-        'Rhythm Breaker System',
-        'Rockhound Mining Package',
-        'Scattergun Rampage-Enhancement',
-        'Silent Harvest Package',
-        'Skeletonized Hilt',
-        'Slipstream Handling Kit',
-        'Slitted Fabrics',
-        'Steadfast Field Regulator',
-        'Tactical Enhancer',
-        'Tanker Module',
-        'Terrainmaster Handling Kit',
-        'Thermal Layer',
-        'Velox Lift Package',
-        'Vulcan GAU-92 Accelerator',
-        'Vulcan GAU-92 Disruptive Coating',
-        'Vulcan GAU-92 Expander',
-        'Vulcan GAU-92 Focuser',
-        'Vulcan GAU-92 Overclocked Feed',
-        'Vulcan GAU-92 Sprayer',
-        'Weighted Core',
-        'Wintercoat Plating',
-        'Woven Reinforcement'
-      ],
-      ARMOR: [
-        'Auditor Boots',
-        'Auditor Chestplate',
-        'Auditor Gauntlets',
-        'Auditor Helmet',
-        'Auditor Pants',
-        "Bracer’s Boots",
-        "Bracer’s Gloves",
-        "Bracer’s Helmet",
-        "Bracer’s Jacket",
-        "Bracer’s Pants",
-        'Bulwark Boots',
-        'Bulwark Chest',
-        'Bulwark Gloves',
-        'Bulwark Helmet',
-        'Bulwark Leggings',
-        'Circuit Gauntlets',
-        "Clairby’s Insulated Stillsuit Boots",
-        "Clairby’s Insulated Stillsuit Garment",
-        "Clairby’s Insulated Stillsuit Gloves",
-        "Clairby’s Insulated Stillsuit Mask",
-        'Combat Exoskeleton Chestpiece',
-        "Crew Chief’s Stillsuit Garment",
-        'Desert Garb',
-        "Executor's Boots",
-        "Executor's Chestpiece",
-        "Executor's Gauntlets",
-        "Executor's Helmet",
-        "Executor's Pants",
-        "Hannivar’s Insulated Stillsuit Boots",
-        "Hannivar’s Insulated Stillsuit Garment",
-        "Hannivar’s Insulated Stillsuit Gloves",
-        "Hannivar’s Insulated Stillsuit Mask",
-        'Hook-claw Gloves',
-        "Idaho's Charge",
-        'Imperial Stillsuit Boots',
-        'Imperial Stillsuit Garment',
-        'Imperial Stillsuit Gloves',
-        'Imperial Stillsuit Mask',
-        'Ix-core Leggings',
-        "Larik’s Boots",
-        "Larik’s Chestplate",
-        "Larik’s Gauntlets",
-        "Larik’s Helmet",
-        "Larik’s Pants",
-        'Liquidator Boots',
-        'Liquidator Gloves',
-        'Liquidator Helmet',
-        'Liquidator Jacket',
-        'Liquidator Pants',
-        "Pardot's Hood",
-        'Phantom Whisper Chestpiece',
-        'Phantom Whisper Helm',
-        'Pincushion Boots',
-        'Pincushion Chestpiece',
-        'Pincushion Gauntlets',
-        'Pincushion Helmet',
-        'Pincushion Pants',
-        'Power Harness',
-        "Shaddam's Bladder",
-        'Tabr Softstep Boots',
-        'Tactical Radiation Suit',
-        'The Forge Boots',
-        'The Forge Chestpiece',
-        'The Forge Gloves',
-        'The Forge Helmet',
-        'The Forge Pants',
-        "Villari's Stillsuit Boots",
-        "Villari's Stillsuit Garment",
-        "Villari's Stillsuit Gloves",
-        "Villari's Stillsuit Mask",
-        'Wayfinder Helm',
-        "Yueh's Reaper Gloves"
-      ],
-      WEAPON: [
-        'A Dart for Every Man',
-        'Ambition',
-        'Avalanche',
-        "Bashar's Command",
-        "Bewt’s Retinue",
-        'Bjondax Hunter',
-        'Black Market K-28 Lasgun',
-        'Blind Fury',
-        'Borderspitter',
-        'Branding Blade',
-        'Breath of the Gloom',
-        'Broken Chain',
-        'Burning Blades',
-        "Cairn's Due",
-        'Calibrant',
-        'Cauterizer',
-        'Clean Harvest',
-        'Consequence',
-        'Dunewatcher',
-        "Eel’s Tooth",
-        'Experimental Lightning Gun',
-        "Feyd's Drinker",
-        'Firedamp',
-        'Glasser',
-        "Halleck's Pick",
-        "Hawat's Counter",
-        'Hell-Fury Pistol',
-        "Idaho's Lesson",
-        "Indara's Lullaby",
-        "Leech’s Maw",
-        "Melena’s Chorus",
-        'Nunatak Doorwarden',
-        "Ordos's Auger",
-        "Orlek’s Tab",
-        'Paid in Full',
-        'Penetrator',
-        'Perforator',
-        'Plasma Cannon',
-        'Plastanium Pyrocket',
-        'Prescient Edge',
-        'Quietus',
-        'Regis Burst Drillshot',
-        'Regis Disruptor Pistol',
-        'Regis Tripleshot Repeating Rifle',
-        'Replica Pulse-knife',
-        'Replica Pulse-sword',
-        "Rondo’s Partner",
-        'Salusan Vengeance',
-        'Sardaukar Intimidator',
-        'Seethe',
-        "Serpent’s Fang",
-        'Shellburster',
-        "Shishakli's Bite",
-        'Spike Hilt Sword',
-        'Spitting Cobra',
-        'Static Needle',
-        'The Ancient Way',
-        'The Angry Adder',
-        "The Beast's Tithe",
-        'The Hateful Barker',
-        "The Na-Baron's Choice",
-        'Vaporizer',
-        'Way of the Misr',
-        'Whiteout'
-      ],
-      VEHICLE: [
-        'Albatross Wing Module Mk6',
-        'Bigger Buggy Boot Mk6',
-        'Bluddshot Buggy Engine Mk6',
-        'Breakrunner Buggy Engine Mk6',
-        'Bulldog Sandcrawler Tread Mk6',
-        'Cargomaster Buggy Ice Cutteray Mk6',
-        'Carrier Ornithopter Water Container',
-        'Coldstart Assault Generator Mk6',
-        'Coldstart Buggy Generator Mk6',
-        'Coldstart Carrier Generator Mk6',
-        'Coldstart Sandbike Generator Mk6',
-        'Coldstart Scout Generator Mk6',
-        'Coldstart Treadwheel Generator Mk6',
-        'Condor Carrier Ornithopter Wing Mk6',
-        'Convoy Carrier Ornithopter Main Hull Mk6',
-        'Dampened Sandcrawler Treads',
-        'Deepwell Assault Ornithopter Water Storage',
-        'Deepwell Buggy Water Storage',
-        'Deepwell Scout Ornithopter Water Storage',
-        'Focused Buggy Cutteray Mk6',
-        'Gyrfalcon Assault Ornithopter Thruster Mk6',
-        'Hummingbird Wing Module Mk6',
-        'Ice-Bite Buggy Tread Mk6',
-        'Icespike Treadwheel Tread Mk6',
-        'Ironhide Sandcrawler Cabin Mk6',
-        'Kestrel Scout Ornithopter Wing Mk6',
-        'Longhaul Sandcrawler Generator Mk6',
-        'Mohandis Sandbike Engine Mk6',
-        'Night Rider Sandbike Boost Mk6',
-        'Rattler Boost Module Mk6',
-        'Roc Carrier Wing',
-        'Scrapwall Treadwheel Hull Mk6',
-        'Steady Assault Boost Module Mk6',
-        'Steady Carrier Boost Module Mk6',
-        'Steady Treadwheel Boost Module Mk6',
-        'Stormrider Boost Module Mk6',
-        'Swift Treadwheel Engine Mk6',
-        'Upgraded Regis Spice Container',
-        'Walker Sandcrawler Engine Mk6'
-      ],
-      UTILITY: [
-        'Accelerator Power Pack',
-        'Adaptive Holtzman Shield',
-        'Buoyant Reaper Mk6',
-        'Collapsible Dew Reaper Mk6',
-        'Compact Compactor Mk6',
-        'Elohim-Class Suspensor Belt',
-        'Experimental Toxin-Absorption Pills',
-        'Filter Extractor Mk6',
-        'Flickering Aegis',
-        'Hajra Literjon Mk6',
-        'Impure Extractor Mk6',
-        "Kynes's Cutteray",
-        'Omni Focused Dew Scythe',
-        'Prospectors Power Pack',
-        'Sentinel Belt',
-        "The Baron's Bloodbag",
-        "The Emperor's Wings Mk6",
-        'The Last Joint',
-        'The Specialist',
-        'Thermal Stabilizer',
-        'Wormbait',
-        'Young Sparky Mk6'
-      ]
-    };
+    const LOCAL_FLAGS_KEY = 'arrakis_exchange_flagged_bp_ids_v1';
 
     let allBlueprints = [];
     let currentUser = null;
     let userProfile = null;
 
-    function refreshAutocomplete() {
-      const selectedCat = document.getElementById('postCategory').value;
-      const names = new Set(BLUEPRINT_CATALOG[selectedCat] || []);
-      allBlueprints.forEach(b => {
-        if (b.category === selectedCat && b.blueprint_name) {
-          names.add(b.blueprint_name.trim());
-        }
-      });
-      document.getElementById('blueprintSuggestions').innerHTML = [...names]
-        .sort((a, b) => a.localeCompare(b))
-        .map(n => `<option value="${n.replace(/"/g, '&quot;')}"></option>`)
-        .join('');
-    }
-
     function getLocalFlaggedIds() {
       try {
-        return JSON.parse(localStorage.getItem(LOCAL_BP_FLAGS_KEY) || '[]');
+        return JSON.parse(localStorage.getItem(LOCAL_FLAGS_KEY) || '[]');
       } catch {
         return [];
       }
     }
 
-    function addLocalFlag(id) {
+    function addLocalFlag(bpId) {
       const ids = new Set(getLocalFlaggedIds());
-      ids.add(String(id));
-      localStorage.setItem(LOCAL_BP_FLAGS_KEY, JSON.stringify([...ids]));
+      ids.add(String(bpId));
+      localStorage.setItem(LOCAL_FLAGS_KEY, JSON.stringify([...ids]));
     }
 
     function openWorldModal() {
@@ -508,15 +249,15 @@
     function resetFilters() {
       document.getElementById('filterCategory').value = 'ALL';
       document.getElementById('filterRegion').value = 'ALL';
+      document.getElementById('filterTier').value = 'ALL';
       document.getElementById('filterSearch').value = '';
-      document.getElementById('hideOwnListings').checked = false;
+      document.getElementById('hideOwnBlueprints').checked = false;
       renderBlueprints();
     }
 
     window.openWorldModal = openWorldModal;
     window.closeWorldModal = closeWorldModal;
     window.resetFilters = resetFilters;
-    window.refreshAutocomplete = refreshAutocomplete;
 
     async function signInWithDiscord() {
       const { error } = await sb.auth.signInWithOAuth({
@@ -528,7 +269,16 @@
       if (error) alert(error.message);
     }
 
+    async function signOut() {
+      await sb.auth.signOut();
+      currentUser = null;
+      userProfile = null;
+      renderAuthUI();
+      renderBlueprints();
+    }
+
     window.signInWithDiscord = signInWithDiscord;
+    window.signOut = signOut;
 
     function getExpiresAtMs(row) {
       if (row.expires_at) {
@@ -541,12 +291,21 @@
     }
 
     function isFlaggedOut(row) {
-      if (Number(row.flag_count || 0) >= FLAG_HIDE_THRESHOLD) return true;
+      const dbFlags = Number(row.flag_count || 0);
+      if (dbFlags >= FLAG_HIDE_THRESHOLD) return true;
       return getLocalFlaggedIds().includes(String(row.id));
     }
 
     function isStillActive(row) {
       return row.is_active !== false && getExpiresAtMs(row) > Date.now() && !isFlaggedOut(row);
+    }
+
+    function computeMedian(values) {
+      if (!values.length) return 0;
+      const sorted = [...values].sort((a, b) => a - b);
+      const mid = Math.floor(sorted.length / 2);
+      if (sorted.length % 2 !== 0) return Math.round(sorted[mid]);
+      return Math.round((sorted[mid - 1] + sorted[mid]) / 2);
     }
 
     function formatRemainingTime(row) {
@@ -560,20 +319,12 @@
       return `${mins}m left`;
     }
 
-    function categoryBadge(cat) {
-      if (cat === 'AUGMENT') {
-        return `<span class="px-2 py-0.5 text-[11px] font-bold uppercase rounded bg-purple-950 text-purple-300 border border-purple-700/60">Augment</span>`;
-      }
-      if (cat === 'ARMOR') {
-        return `<span class="px-2 py-0.5 text-[11px] font-bold uppercase rounded bg-emerald-950 text-emerald-300 border border-emerald-700/60">Armor</span>`;
-      }
-      if (cat === 'VEHICLE') {
-        return `<span class="px-2 py-0.5 text-[11px] font-bold uppercase rounded bg-amber-950 text-amber-300 border border-amber-700/60">Vehicle</span>`;
-      }
-      if (cat === 'UTILITY') {
-        return `<span class="px-2 py-0.5 text-[11px] font-bold uppercase rounded bg-cyan-950 text-cyan-300 border border-cyan-700/60">Utility</span>`;
-      }
-      return `<span class="px-2 py-0.5 text-[11px] font-bold uppercase rounded bg-rose-950 text-rose-300 border border-rose-700/60">Weapon</span>`;
+    function getRowRegion(row) {
+      return row.region || row.profiles?.region || 'NA';
+    }
+
+    function getRowWorld(row) {
+      return row.world_name || row.profiles?.world_name || 'Unknown World';
     }
 
     function updateUserCapBadge() {
@@ -582,98 +333,198 @@
       document.getElementById('activeCapBadge').textContent = `${myActive} / ${MAX_ACTIVE_BLUEPRINTS_PER_USER} active`;
     }
 
+    function renderAuthUI() {
+      const postBox = document.getElementById('postBlueprintBox');
+      const authBtn = document.getElementById('authActionBtn');
+      const worldBadge = document.getElementById('traderWorldBadge');
+
+      if (!currentUser) {
+        postBox.classList.add('hidden');
+        authBtn.textContent = 'Sign In with Discord';
+        authBtn.onclick = signInWithDiscord;
+        return;
+      }
+
+      postBox.classList.remove('hidden');
+      authBtn.textContent = 'Sign Out';
+      authBtn.onclick = signOut;
+
+      if (userProfile?.region && userProfile?.world_name) {
+        worldBadge.textContent = `${userProfile.region} · ${userProfile.world_name}`;
+      } else {
+        worldBadge.textContent = 'World not set';
+      }
+      updateUserCapBadge();
+    }
+
+    async function loadUserProfile() {
+      if (!currentUser) {
+        userProfile = null;
+        renderAuthUI();
+        return;
+      }
+      const { data } = await sb
+        .from('profiles')
+        .select('region, world_name')
+        .eq('id', currentUser.id)
+        .maybeSingle();
+
+      userProfile = data || null;
+      renderAuthUI();
+      if (!userProfile?.world_name) {
+        openWorldModal();
+      }
+    }
+
     async function loadBlueprints() {
       const { data, error } = await sb
         .from('blueprints')
-        .select('*')
+        .select('*, profiles(region, world_name)')
         .eq('is_active', true)
         .order('price_solari', { ascending: true });
 
       if (!error && data) {
         allBlueprints = data;
-        refreshAutocomplete();
         updateUserCapBadge();
         renderBlueprints();
+      } else if (error) {
+        document.getElementById('blueprintsBody').innerHTML =
+          `<tr><td colspan="7" class="px-4 py-8 text-center text-rose-400">Could not load blueprints: ${error.message}</td></tr>`;
       }
     }
 
-    async function removeBlueprint(id) {
+    function updateBpSummary(sortedRows, searchQuery) {
+      const labelEl = document.getElementById('bpRangeLabel');
+      const lowPriceEl = document.getElementById('lowestBpPriceText');
+      const lowMetaEl = document.getElementById('lowestBpMetaText');
+      const highPriceEl = document.getElementById('highestBpPriceText');
+      const highMetaEl = document.getElementById('highestBpMetaText');
+      const medPriceEl = document.getElementById('medianBpPriceText');
+      const countEl = document.getElementById('bpCountText');
+
+      labelEl.textContent = searchQuery ? `"${searchQuery}"` : 'All Blueprints';
+      countEl.textContent = `${sortedRows.length} active blueprint${sortedRows.length === 1 ? '' : 's'}`;
+
+      if (!sortedRows.length) {
+        lowPriceEl.textContent = '—';
+        lowMetaEl.textContent = 'No active listings';
+        highPriceEl.textContent = '—';
+        highMetaEl.textContent = 'No active listings';
+        medPriceEl.textContent = '—';
+        return;
+      }
+
+      const cheapest = sortedRows[0];
+      const priciest = sortedRows[sortedRows.length - 1];
+      const minVal = Number(cheapest.price_solari) || 0;
+      const maxVal = Number(priciest.price_solari) || 0;
+      const medVal = computeMedian(sortedRows.map(r => Number(r.price_solari) || 0));
+
+      lowPriceEl.textContent = `${minVal.toLocaleString()} Solari`;
+      lowMetaEl.textContent = `${cheapest.blueprint_name} · ${getRowRegion(cheapest)} · ${getRowWorld(cheapest)}`;
+
+      highPriceEl.textContent = `${maxVal.toLocaleString()} Solari`;
+      highMetaEl.textContent = `${priciest.blueprint_name} · ${getRowRegion(priciest)} · ${getRowWorld(priciest)}`;
+
+      medPriceEl.textContent = `${medVal.toLocaleString()} Solari`;
+    }
+
+    async function removeBlueprint(bpId) {
       if (!currentUser) return;
       const { error } = await sb
         .from('blueprints')
         .update({ is_active: false })
-        .eq('id', id)
+        .eq('id', bpId)
         .eq('user_id', currentUser.id);
       if (error) return alert(error.message);
       loadBlueprints();
     }
 
-    async function flagBlueprint(id, currentDbFlags) {
+    async function flagBlueprint(bpId, currentDbFlags) {
       if (!currentUser) {
         alert('Sign in with Discord first to flag suspected fake prices.');
         return signInWithDiscord();
       }
-      addLocalFlag(id);
+      addLocalFlag(bpId);
       const nextCount = (Number(currentDbFlags) || 0) + 1;
       await sb
         .from('blueprints')
         .update({ flag_count: nextCount })
-        .eq('id', id);
-
+        .eq('id', bpId);
       renderBlueprints();
     }
+
+    window.removeBlueprint = removeBlueprint;
+    window.flagBlueprint = flagBlueprint;
 
     function renderBlueprints() {
       const catFilter = document.getElementById('filterCategory').value;
       const regionFilter = document.getElementById('filterRegion').value;
+      const tierFilter = document.getElementById('filterTier').value;
       const searchQuery = document.getElementById('filterSearch').value.trim().toLowerCase();
-      const hideOwn = document.getElementById('hideOwnListings').checked;
+      const hideOwn = document.getElementById('hideOwnBlueprints').checked;
       const tbody = document.getElementById('blueprintsBody');
 
       const filtered = allBlueprints
         .filter(isStillActive)
         .filter(row => {
-          if (catFilter !== 'ALL' && row.category !== catFilter) return false;
-          if (regionFilter !== 'ALL' && row.region !== regionFilter) return false;
+          if (catFilter !== 'ALL' && (row.category || '').toUpperCase() !== catFilter) return false;
+          if (regionFilter !== 'ALL' && getRowRegion(row) !== regionFilter) return false;
+          if (tierFilter !== 'ALL' && (row.tier || '').toUpperCase() !== tierFilter) return false;
           if (hideOwn && currentUser && row.user_id === currentUser.id) return false;
           if (searchQuery) {
-            const hay = `${row.blueprint_name || ''} ${row.tier || ''} ${row.notes || ''} ${row.world_name || ''}`.toLowerCase();
-            if (!hay.includes(searchQuery)) return false;
+            const name = (row.blueprint_name || '').toLowerCase();
+            const notes = (row.notes || '').toLowerCase();
+            const tier = (row.tier || '').toLowerCase();
+            const world = getRowWorld(row).toLowerCase();
+            if (!name.includes(searchQuery) && !notes.includes(searchQuery) && !tier.includes(searchQuery) && !world.includes(searchQuery)) {
+              return false;
+            }
           }
           return true;
         })
         .sort((a, b) => Number(a.price_solari) - Number(b.price_solari));
+
+      updateBpSummary(filtered, searchQuery);
 
       if (!filtered.length) {
         tbody.innerHTML = `<tr><td colspan="7" class="px-4 py-8 text-center text-stone-500">No active blueprint listings match your filter.</td></tr>`;
         return;
       }
 
+      const minPrice = Number(filtered[0].price_solari) || 0;
+      const hasMultiple = filtered.length >= 2;
+
       tbody.innerHTML = filtered.map(row => {
+        const isCheapest = hasMultiple && Number(row.price_solari) === minPrice;
         const isOwner = currentUser && currentUser.id === row.user_id;
         const dbFlags = Number(row.flag_count || 0);
+        const tierBadge = row.tier ? `<span class="ml-1.5 px-1.5 py-0.5 text-[11px] rounded bg-stone-800 text-sky-300">${row.tier}</span>` : '';
 
         return `
-          <tr class="hover:bg-stone-800/50">
-            <td class="px-4 py-3 whitespace-nowrap">${categoryBadge(row.category)}</td>
-            <td class="px-4 py-3">
-              <div class="font-medium text-stone-100">
+          <tr class="hover:bg-stone-800/50 ${isCheapest ? 'bg-emerald-950/15' : ''}">
+            <td class="px-4 py-3 font-medium text-stone-100">
+              <div>
                 ${row.blueprint_name}
-                ${row.tier ? `<span class="ml-1.5 px-1.5 py-0.5 text-[11px] font-semibold rounded bg-stone-800 text-sky-300">${row.tier}</span>` : ''}
+                ${isCheapest ? `<span class="ml-2 px-1.5 py-0.5 text-[10px] font-bold uppercase rounded bg-emerald-900/70 text-emerald-300 border border-emerald-700/60">Cheapest</span>` : ''}
               </div>
               ${row.notes ? `<div class="text-xs text-stone-400 mt-0.5">${row.notes}</div>` : ''}
             </td>
-            <td class="px-4 py-3 font-bold text-amber-400 whitespace-nowrap">${Number(row.price_solari).toLocaleString()} Solari</td>
-            <td class="px-4 py-3 text-stone-300">${Number(row.quantity).toLocaleString()}</td>
-            <td class="px-4 py-3 text-xs whitespace-nowrap">
-              <span class="bg-stone-800 px-1.5 py-0.5 rounded font-semibold">${row.region || '?'}</span>
-              <span class="text-stone-200 ml-1">${row.world_name || 'Unknown World'}</span>
+            <td class="px-4 py-3 text-xs">
+              <span class="px-1.5 py-0.5 rounded font-semibold bg-stone-800 text-amber-400">${row.category || 'OTHER'}</span>
+              ${tierBadge}
             </td>
-            <td class="px-4 py-3 text-xs font-medium text-stone-300 whitespace-nowrap">${formatRemainingTime(row)}</td>
+            <td class="px-4 py-3 font-bold text-amber-400">${Number(row.price_solari).toLocaleString()} Solari</td>
+            <td class="px-4 py-3 text-stone-300">${Number(row.quantity || 1).toLocaleString()}</td>
+            <td class="px-4 py-3 text-xs">
+              <span class="bg-stone-800 px-1.5 py-0.5 rounded font-semibold">${getRowRegion(row)}</span>
+              <span class="text-stone-200 ml-1">${getRowWorld(row)}</span>
+            </td>
+            <td class="px-4 py-3 text-xs font-medium text-stone-300">${formatRemainingTime(row)}</td>
             <td class="px-4 py-3 text-right space-x-2 whitespace-nowrap">
               ${isOwner
                 ? `<button type="button" onclick="removeBlueprint('${row.id}')" class="bg-stone-800 hover:bg-rose-900/60 text-stone-300 hover:text-rose-200 text-xs px-2.5 py-1.5 rounded transition">Remove</button>`
-                : `<button type="button" onclick="flagBlueprint('${row.id}', ${dbFlags})" class="bg-stone-800 hover:bg-amber-950 text-stone-400 hover:text-amber-300 border border-stone-700/70 text-xs px-2 py-1 rounded transition" title="Flag suspected fake price">Flag${dbFlags > 0 ? ` (${dbFlags})` : ''}</button>`
+                : `<button type="button" onclick="flagBlueprint('${row.id}', ${dbFlags})" class="bg-stone-800 hover:bg-amber-950 text-stone-400 hover:text-amber-300 border border-stone-700/70 text-xs px-2 py-1 rounded transition" title="Flag suspected fake/troll price">Flag${dbFlags > 0 ? ` (${dbFlags})` : ''}</button>`
               }
             </td>
           </tr>
@@ -686,132 +537,90 @@
       if (!currentUser) return signInWithDiscord();
 
       const region = document.getElementById('profileRegion').value;
-      const world_name = document.getElementById('profileWorld').value.trim();
-      const discordHandle = currentUser.user_metadata?.full_name || currentUser.user_metadata?.name || 'Discord Trader';
+      const worldName = document.getElementById('profileWorld').value.trim();
+      if (!worldName) return;
 
-      const { error } = await sb.from('profiles').upsert({
-        id: currentUser.id,
-        in_game_name: discordHandle,
-        region,
-        world_name,
-        is_online: true
-      });
+      const { error } = await sb
+        .from('profiles')
+        .upsert({ id: currentUser.id, region, world_name: worldName }, { onConflict: 'id' });
 
       if (error) return alert(error.message);
-      userProfile = { ...(userProfile || {}), region, world_name };
-      document.getElementById('traderWorldBadge').textContent = `${region} · ${world_name}`;
+      userProfile = { region, world_name: worldName };
       closeWorldModal();
+      renderAuthUI();
+      loadBlueprints();
     }
 
     async function createBlueprint(e) {
       e.preventDefault();
       if (!currentUser) return signInWithDiscord();
 
-      if (!userProfile?.world_name) {
+      if (!userProfile?.region || !userProfile?.world_name) {
         alert('Please set your Region and World first.');
         return openWorldModal();
       }
 
       const myActiveCount = allBlueprints.filter(r => isStillActive(r) && r.user_id === currentUser.id).length;
       if (myActiveCount >= MAX_ACTIVE_BLUEPRINTS_PER_USER) {
-        return alert(`You already have ${MAX_ACTIVE_BLUEPRINTS_PER_USER} active blueprint listings. Remove one or wait for a timer to expire first.`);
+        return alert(`You already have ${MAX_ACTIVE_BLUEPRINTS_PER_USER} active blueprint listings.`);
       }
 
-      const days = parseInt(document.getElementById('postDays').value, 10) || 3;
-      const expiresAt = new Date(Date.now() + days * 24 * 60 * 60 * 1000).toISOString();
+      const blueprintName = document.getElementById('bpName').value.trim();
+      const category = document.getElementById('bpCategory').value;
+      const tier = document.getElementById('bpTier').value.trim();
+      const notes = document.getElementById('bpNotes').value.trim();
+      const priceSolari = Number(document.getElementById('bpPrice').value);
+      const quantity = Number(document.getElementById('bpQty').value) || 1;
+      const durationDays = Number(document.getElementById('bpDays').value) || 3;
 
-      const { error } = await sb.from('blueprints').insert({
-        user_id: currentUser.id,
-        category: document.getElementById('postCategory').value,
-        blueprint_name: document.getElementById('postName').value.trim(),
-        tier: document.getElementById('postTier').value.trim(),
-        notes: document.getElementById('postNotes').value.trim(),
-        region: userProfile.region || 'NA',
-        world_name: userProfile.world_name,
-        price_solari: parseInt(document.getElementById('postPrice').value, 10),
-        quantity: parseInt(document.getElementById('postQty').value, 10) || 1,
-        duration_days: days,
-        expires_at: expiresAt,
-        is_active: true
-      });
+      if (!blueprintName || !category || !priceSolari || priceSolari < 1 || quantity < 1) return;
+
+      const expiresAt = new Date(Date.now() + durationDays * 24 * 60 * 60 * 1000).toISOString();
+
+      const { error } = await sb
+        .from('blueprints')
+        .insert({
+          user_id: currentUser.id,
+          category,
+          blueprint_name: blueprintName,
+          tier,
+          notes,
+          region: userProfile.region,
+          world_name: userProfile.world_name,
+          price_solari: priceSolari,
+          quantity,
+          duration_days: durationDays,
+          expires_at: expiresAt,
+          flag_count: 0,
+          is_active: true
+        });
 
       if (error) return alert(error.message);
-      document.getElementById('postName').value = '';
-      document.getElementById('postTier').value = '';
-      document.getElementById('postNotes').value = '';
-      document.getElementById('postPrice').value = '';
-      document.getElementById('postQty').value = '1';
-      loadBlueprints();
-    }
 
-    async function checkUser() {
-      const { data: { user } } = await sb.auth.getUser();
-      currentUser = user;
-      if (!user) return;
-
-      document.getElementById('postBlueprintBox').classList.remove('hidden');
-      const displayName = user.user_metadata?.global_name || user.user_metadata?.full_name || user.email || 'Discord User';
-
-      document.getElementById('authSection').innerHTML = `
-        <a href="index.html" class="bg-stone-800 hover:bg-stone-700 border border-amber-700/50 text-amber-400 font-semibold px-3 py-2 rounded text-xs transition">
-          Commodities
-        </a>
-        <a href="averages.html" class="bg-stone-800 hover:bg-stone-700 border border-amber-700/50 text-amber-400 font-semibold px-3 py-2 rounded text-xs transition">
-          Market Averages
-        </a>
-        <a href="bp-averages.html" class="bg-stone-800 hover:bg-stone-700 border border-sky-700/50 text-sky-300 font-semibold px-3 py-2 rounded text-xs transition">
-          BP Averages
-        </a>
-        <a href="history.html" class="bg-stone-800 hover:bg-stone-700 border border-emerald-700/50 text-emerald-400 font-semibold px-3 py-2 rounded text-xs transition">
-          Price History
-        </a>
-        <span class="text-xs text-stone-300 font-medium">${displayName}</span>
-        <button type="button" onclick="sb.auth.signOut().then(() => location.reload())" class="bg-stone-800 hover:bg-stone-700 text-xs px-3 py-2 rounded">Sign Out</button>
-      `;
-
-      const { data: prof } = await sb.from('profiles').select('region, world_name').eq('id', user.id).maybeSingle();
-      userProfile = prof || null;
-
-      if (userProfile?.world_name) {
-        document.getElementById('traderWorldBadge').textContent = `${userProfile.region || '?'} · ${userProfile.world_name}`;
-      } else {
-        openWorldModal();
-      }
-      updateUserCapBadge();
-    }
-
-    (async () => {
-      refreshAutocomplete();
-      await checkUser();
+      document.getElementById('bpName').value = '';
+      document.getElementById('bpTier').value = '';
+      document.getElementById('bpNotes').value = '';
+      document.getElementById('bpPrice').value = '';
+      document.getElementById('bpQty').value = '1';
       await loadBlueprints();
-      setInterval(renderBlueprints, 60000);
+    }
+
+    window.saveWorldProfile = saveWorldProfile;
+    window.createBlueprint = createBlueprint;
+
+    sb.auth.onAuthStateChange(async (_event, session) => {
+      currentUser = session?.user || null;
+      await loadUserProfile();
+      renderBlueprints();
+    });
+
+    (async function init() {
+      const { data: { session } } = await sb.auth.getSession();
+      currentUser = session?.user || null;
+      await loadUserProfile();
+      await loadBlueprints();
+      setInterval(renderBlueprints, 30000);
     })();
-  </script>
-
-  <!-- PayPal Tip / Support Section -->
-  <section class="max-w-6xl mx-auto px-4 pb-8">
-    <div class="bg-stone-900 border border-stone-800 rounded-lg p-4 flex flex-col sm:flex-row sm:items-center sm:justify-between gap-4">
-      <div class="space-y-0.5">
-        <div class="text-xs font-bold uppercase tracking-wider text-emerald-400">Support Arrakis Exchange</div>
-        <p class="text-xs text-stone-400">Optional tip to help cover hosting and server upkeep.</p>
-      </div>
-      <div class="w-full sm:w-72 shrink-0 overflow-x-auto">
-        <!-- Part 2 Container -->
-        <div id="paypal-container-KS3DSUZE4T3NE" class="w-full"></div>
-      </div>
-    </div>
-  </section>
-
-  <!-- Part 1: PayPal SDK -->
-  <script
-    src="https://www.paypal.com/sdk/js?client-id=BAAc4ciHYD4EkD_kPZ5akqDSzxnnrBIrrNh_pQTHADfoQZqbL6Cqlcbz9iXevjJUw6lpkzYpuPvyop5Ivw&components=hosted-buttons&disable-funding=venmo&currency=USD">
-  </script>
-
-  <!-- Part 2: Render Hosted Button -->
-  <script>
-    paypal.HostedButtons({
-      hostedButtonId: "KS3DSUZE4T3NE",
-    }).render("#paypal-container-KS3DSUZE4T3NE");
   </script>
 </body>
 </html>
