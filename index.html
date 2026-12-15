@@ -139,24 +139,43 @@
         <h2 class="text-sm font-bold uppercase tracking-wider text-amber-400">Post In-Game Market Commodity</h2>
         <div class="flex flex-wrap items-center gap-2 text-xs">
           <span id="traderWorldBadge" class="text-stone-300 bg-stone-950 border border-stone-800 px-2.5 py-1 rounded">World not set</span>
-          <button type="button" onclick="openWorldModal()" class="text-amber-400 hover:text-amber-300 underline">Change World</button>
+          <button type="button" onclick="openWorldModal()" class="text-amber-400 hover:text-amber-300 underline">Change Default World</button>
           <span id="activeCapBadge" class="text-stone-400">0 / 50 active</span>
         </div>
       </div>
-      <form onsubmit="createListing(event)" class="grid grid-cols-1 md:grid-cols-6 gap-3">
-        <select id="postItem" required class="md:col-span-2 bg-stone-950 border border-stone-700 rounded px-3 py-2 text-sm"></select>
-        <input id="postPrice" type="number" min="1" required placeholder="Solari / unit" class="bg-stone-950 border border-stone-700 rounded px-3 py-2 text-sm" />
-        <input id="postQty" type="number" min="1" required placeholder="Quantity" class="bg-stone-950 border border-stone-700 rounded px-3 py-2 text-sm" />
-        <select id="postDays" class="bg-stone-950 border border-stone-700 rounded px-3 py-2 text-sm">
-          <option value="1">1 Day Left</option>
-          <option value="2">2 Days Left</option>
-          <option value="3" selected>3 Days Left</option>
-          <option value="5">5 Days Left</option>
-          <option value="7">7 Days Left</option>
-          <option value="10">10 Days Left</option>
-          <option value="14">14 Days Left</option>
-        </select>
-        <button type="submit" class="bg-amber-600 hover:bg-amber-500 text-stone-950 font-bold rounded px-4 py-2 text-sm">Post Listing</button>
+      <form onsubmit="createListing(event)" class="space-y-3">
+        <div class="grid grid-cols-1 md:grid-cols-6 gap-3">
+          <select id="postItem" required class="md:col-span-2 bg-stone-950 border border-stone-700 rounded px-3 py-2 text-sm"></select>
+          <input id="postPrice" type="number" min="1" required placeholder="Solari / unit" class="bg-stone-950 border border-stone-700 rounded px-3 py-2 text-sm" />
+          <input id="postQty" type="number" min="1" required placeholder="Quantity" class="bg-stone-950 border border-stone-700 rounded px-3 py-2 text-sm" />
+          <select id="postDays" class="bg-stone-950 border border-stone-700 rounded px-3 py-2 text-sm">
+            <option value="1">1 Day Left</option>
+            <option value="2">2 Days Left</option>
+            <option value="3" selected>3 Days Left</option>
+            <option value="5">5 Days Left</option>
+            <option value="7">7 Days Left</option>
+            <option value="10">10 Days Left</option>
+            <option value="14">14 Days Left</option>
+          </select>
+          <button type="submit" class="bg-amber-600 hover:bg-amber-500 text-stone-950 font-bold rounded px-4 py-2 text-sm">Post Listing</button>
+        </div>
+
+        <div class="flex flex-wrap items-center gap-2 pt-1 text-xs">
+          <span class="text-stone-400 font-medium">Posting Server:</span>
+          <select id="postRegion" onchange="populatePostWorldOptions()" class="bg-stone-950 border border-stone-700 rounded px-2.5 py-1.5 text-xs">
+            <option value="NA">NA (North America)</option>
+            <option value="EU">EU (Europe)</option>
+            <option value="ASIA">ASIA (Asia)</option>
+            <option value="OCEANIA">OCEANIA (Oceania)</option>
+            <option value="SA">SA (South America)</option>
+          </select>
+          <select id="postWorldSelect" onchange="handlePostWorldSelectChange()" required class="bg-stone-950 border border-stone-700 rounded px-2.5 py-1.5 text-xs"></select>
+          <input id="postWorldCustom" type="text" placeholder="Custom World name..." class="hidden bg-stone-950 border border-stone-700 rounded px-2.5 py-1.5 text-xs" />
+          <label class="inline-flex items-center gap-1.5 text-stone-300 cursor-pointer select-none ml-auto">
+            <input id="savePostWorldToProfile" type="checkbox" class="rounded border-stone-700 bg-stone-950 text-amber-500 focus:ring-0" />
+            <span>Also update my default profile world</span>
+          </label>
+        </div>
       </form>
     </section>
 
@@ -453,6 +472,32 @@
       localStorage.setItem(LOCAL_FLAGS_KEY, JSON.stringify([...ids]));
     }
 
+    function syncWorldSelectWithValue(selectEl, customInputEl, worlds, preferredWorld) {
+      const optionsHtml = worlds
+        .map(w => `<option value="${w.replace(/"/g, '&quot;')}">${w}</option>`)
+        .concat(`<option value="__CUSTOM__">Other / Custom World...</option>`)
+        .join('');
+
+      selectEl.innerHTML = optionsHtml;
+
+      if (preferredWorld && worlds.includes(preferredWorld)) {
+        selectEl.value = preferredWorld;
+        customInputEl.classList.add('hidden');
+        customInputEl.required = false;
+        customInputEl.value = '';
+      } else if (preferredWorld) {
+        selectEl.value = '__CUSTOM__';
+        customInputEl.classList.remove('hidden');
+        customInputEl.required = true;
+        customInputEl.value = preferredWorld;
+      } else {
+        selectEl.selectedIndex = 0;
+        customInputEl.classList.add('hidden');
+        customInputEl.required = false;
+        customInputEl.value = '';
+      }
+    }
+
     function handleWorldSelectChange() {
       const sel = document.getElementById('profileWorldSelect');
       const customInput = document.getElementById('profileWorldCustom');
@@ -470,31 +515,36 @@
       const region = document.getElementById('profileRegion').value;
       const sel = document.getElementById('profileWorldSelect');
       const customInput = document.getElementById('profileWorldCustom');
-      const worlds = WORLDS_BY_REGION[region] || [];
+      syncWorldSelectWithValue(sel, customInput, WORLDS_BY_REGION[region] || [], preferredWorld);
+    }
 
-      const optionsHtml = worlds
-        .map(w => `<option value="${w.replace(/"/g, '&quot;')}">${w}</option>`)
-        .concat(`<option value="__CUSTOM__">Other / Custom World...</option>`)
-        .join('');
-
-      sel.innerHTML = optionsHtml;
-
-      if (preferredWorld && worlds.includes(preferredWorld)) {
-        sel.value = preferredWorld;
-        customInput.classList.add('hidden');
-        customInput.required = false;
-        customInput.value = '';
-      } else if (preferredWorld) {
-        sel.value = '__CUSTOM__';
+    function handlePostWorldSelectChange() {
+      const sel = document.getElementById('postWorldSelect');
+      const customInput = document.getElementById('postWorldCustom');
+      if (sel.value === '__CUSTOM__') {
         customInput.classList.remove('hidden');
         customInput.required = true;
-        customInput.value = preferredWorld;
       } else {
-        sel.selectedIndex = 0;
         customInput.classList.add('hidden');
         customInput.required = false;
         customInput.value = '';
       }
+    }
+
+    function populatePostWorldOptions(preferredWorld = '') {
+      const region = document.getElementById('postRegion').value;
+      const sel = document.getElementById('postWorldSelect');
+      const customInput = document.getElementById('postWorldCustom');
+      syncWorldSelectWithValue(sel, customInput, WORLDS_BY_REGION[region] || [], preferredWorld);
+    }
+
+    function syncPostFormServerFromProfile() {
+      const targetRegion = userProfile?.region && WORLDS_BY_REGION[userProfile.region]
+        ? userProfile.region
+        : 'NA';
+      const targetWorld = userProfile?.world_name || (targetRegion === 'NA' ? 'Cetus' : '');
+      document.getElementById('postRegion').value = targetRegion;
+      populatePostWorldOptions(targetWorld);
     }
 
     function openWorldModal() {
@@ -523,6 +573,8 @@
     window.resetFilters = resetFilters;
     window.populateWorldOptions = populateWorldOptions;
     window.handleWorldSelectChange = handleWorldSelectChange;
+    window.populatePostWorldOptions = populatePostWorldOptions;
+    window.handlePostWorldSelectChange = handlePostWorldSelectChange;
 
     async function signInWithDiscord() {
       const { error } = await sb.auth.signInWithOAuth({
@@ -639,10 +691,11 @@
       authBtn.onclick = signOut;
 
       if (userProfile?.region && userProfile?.world_name) {
-        worldBadge.textContent = `${userProfile.region} · ${userProfile.world_name}`;
+        worldBadge.textContent = `Default: ${userProfile.region} · ${userProfile.world_name}`;
       } else {
-        worldBadge.textContent = 'World not set';
+        worldBadge.textContent = 'Default world not set';
       }
+      syncPostFormServerFromProfile();
       updateUserCapBadge();
     }
 
@@ -841,9 +894,15 @@
       e.preventDefault();
       if (!currentUser) return signInWithDiscord();
 
-      if (!userProfile?.world_name) {
-        alert('Please set your Region and World first.');
-        return openWorldModal();
+      const postRegion = document.getElementById('postRegion').value;
+      const selectedPostWorld = document.getElementById('postWorldSelect').value;
+      const postWorldName = selectedPostWorld === '__CUSTOM__'
+        ? document.getElementById('postWorldCustom').value.trim()
+        : selectedPostWorld.trim();
+
+      if (!postRegion || !postWorldName) {
+        alert('Please select or enter the Region and World you are posting on.');
+        return;
       }
 
       const myActiveCount = allListings.filter(r => isStillActive(r) && r.user_id === currentUser.id).length;
@@ -859,18 +918,37 @@
         item_id: document.getElementById('postItem').value,
         price_solari: parseInt(document.getElementById('postPrice').value, 10),
         quantity: parseInt(document.getElementById('postQty').value, 10),
+        region: postRegion,
+        world_name: postWorldName,
         duration_days: days,
         expires_at: expiresAt,
         is_active: true
       });
 
       if (error) return alert(error.message);
+
+      if (document.getElementById('savePostWorldToProfile').checked) {
+        const discordHandle = currentUser.user_metadata?.full_name || currentUser.user_metadata?.name || 'Discord Trader';
+        const { error: profErr } = await sb.from('profiles').upsert({
+          id: currentUser.id,
+          in_game_name: discordHandle,
+          region: postRegion,
+          world_name: postWorldName,
+          is_online: true
+        });
+        if (!profErr) {
+          userProfile = { ...(userProfile || {}), region: postRegion, world_name: postWorldName };
+          renderAuthUI();
+        }
+      }
+
       document.getElementById('postPrice').value = '';
       document.getElementById('postQty').value = '';
       loadListings();
     }
 
     async function init() {
+      populatePostWorldOptions('Cetus');
       const { data: { user } } = await sb.auth.getUser();
       currentUser = user;
       await loadUserProfile();
