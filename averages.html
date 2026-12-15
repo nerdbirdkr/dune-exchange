@@ -44,7 +44,9 @@
           <option value="ALL">All Regions</option>
           <option value="NA">North America</option>
           <option value="EU">Europe</option>
-          <option value="ASIA">Asia-Pacific</option>
+          <option value="ASIA">Asia</option>
+          <option value="OCEANIA">Oceania</option>
+          <option value="SA">South America</option>
         </select>
       </div>
       <div>
@@ -242,7 +244,8 @@
       const windowRows = allListings
         .filter(isWithin30DayWindow)
         .filter(row => {
-          if (regionFilter !== 'ALL' && row.profiles?.region !== regionFilter) return false;
+          const rowRegion = row.region || row.profiles?.region || 'NA';
+          if (regionFilter !== 'ALL' && rowRegion !== regionFilter) return false;
           return true;
         });
 
@@ -280,6 +283,8 @@
         const high = prices[prices.length - 1];
         const cheapestRow = rows[0];
         const p = cheapestRow.profiles || {};
+        const cheapestRegion = cheapestRow.region || p.region || '?';
+        const cheapestWorld = cheapestRow.world_name || p.world_name || 'Unknown World';
 
         return `
           <tr class="hover:bg-stone-800/40">
@@ -287,7 +292,7 @@
             <td class="px-4 py-3 font-medium text-stone-100">${item.name}</td>
             <td class="px-4 py-3 font-bold text-emerald-400">${median.toLocaleString()} Solari</td>
             <td class="px-4 py-3 text-xs text-stone-300">${low.toLocaleString()} / ${high.toLocaleString()}</td>
-            <td class="px-4 py-3 text-xs text-stone-200">${p.region || '?'} · ${p.world_name || 'Unknown World'}</td>
+            <td class="px-4 py-3 text-xs text-stone-200">${cheapestRegion} · ${cheapestWorld}</td>
             <td class="px-4 py-3 text-right font-semibold text-stone-300">${rows.length}</td>
           </tr>
         `;
