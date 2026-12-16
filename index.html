@@ -31,9 +31,6 @@
         <p class="text-xs text-stone-400">Dune: Awakening Trade Centre · Commodities &amp; Blueprints by World</p>
       </div>
       <div id="authSection" class="flex flex-wrap items-center gap-3">
-        <a href="blueprints.html" class="bg-stone-800 hover:bg-stone-700 border border-sky-700/50 text-sky-400 font-semibold px-4 py-2 rounded text-sm transition">
-          Blueprints
-        </a>
         <a href="bp-averages.html" class="bg-stone-800 hover:bg-stone-700 border border-sky-700/50 text-sky-300 font-semibold px-4 py-2 rounded text-sm transition">
           BP Averages
         </a>
@@ -72,15 +69,22 @@
       <div class="grid grid-cols-1 md:grid-cols-4 gap-3">
         <div class="md:col-span-2">
           <label class="block text-xs text-stone-400 mb-1">Search Commodities &amp; Blueprints</label>
-          <input id="filterSearch" oninput="renderDirectory()" type="text" placeholder="Search name, ticker, or World (e.g. Melange, Cetus)..." class="w-full bg-stone-950 border border-stone-700 rounded px-3 py-2 text-sm" />
+          <input id="filterSearch" oninput="renderDirectory()" type="text" placeholder="Search name, tier, ticker, or World (e.g. Quickloader, Cetus)..." class="w-full bg-stone-950 border border-stone-700 rounded px-3 py-2 text-sm" />
         </div>
 
         <div>
           <label class="block text-xs text-stone-400 mb-1">Category</label>
           <select id="filterCategory" onchange="renderDirectory()" class="w-full bg-stone-950 border border-stone-700 rounded px-3 py-2 text-sm">
             <option value="ALL">All Entries</option>
-            <option value="Commodities">Commodities</option>
-            <option value="Blueprints">Blueprints</option>
+            <option value="COMMODITY">Commodities</option>
+            <option value="BLUEPRINTS_ALL">All Blueprints &amp; Augments</option>
+            <option value="AUGMENT">Augments</option>
+            <option value="WEAPON">Weapons</option>
+            <option value="ARMOR">Armor</option>
+            <option value="VEHICLE">Vehicles</option>
+            <option value="SCHEMATIC">Schematics</option>
+            <option value="BASE">Base / Crafting</option>
+            <option value="OTHER">Other Blueprints</option>
           </select>
         </div>
 
@@ -114,17 +118,26 @@
       </div>
     </section>
 
-    <!-- Post Commodity Form (Shown when logged in) -->
+    <!-- Unified Post Listing Box (Shown when logged in) -->
     <section id="postOrderBox" class="hidden bg-stone-900 border border-amber-700/50 rounded-lg p-4 space-y-4">
-      <div class="flex flex-wrap items-center justify-between gap-2">
-        <h2 class="text-sm font-bold uppercase tracking-wider text-amber-400">Post In-Game Market Commodity</h2>
+      <div class="flex flex-wrap items-center justify-between gap-3">
+        <div class="flex items-center gap-2">
+          <button id="tabPostCommodity" type="button" onclick="switchPostTab('commodity')" class="px-3 py-1.5 rounded text-xs font-bold uppercase tracking-wider bg-amber-600 text-stone-950 transition">
+            Post Commodity
+          </button>
+          <button id="tabPostBlueprint" type="button" onclick="switchPostTab('blueprint')" class="px-3 py-1.5 rounded text-xs font-bold uppercase tracking-wider bg-stone-800 text-sky-300 hover:bg-stone-700 transition">
+            Post Blueprint / Augment
+          </button>
+        </div>
         <div class="flex flex-wrap items-center gap-2 text-xs">
           <span id="traderWorldBadge" class="text-stone-300 bg-stone-950 border border-stone-800 px-2.5 py-1 rounded">World not set</span>
           <button type="button" onclick="openWorldModal()" class="text-amber-400 hover:text-amber-300 underline">Change Default World</button>
           <span id="activeCapBadge" class="text-stone-400">0 / 50 active</span>
         </div>
       </div>
-      <form onsubmit="createListing(event)" class="space-y-3">
+
+      <!-- Commodity Form -->
+      <form id="commodityPostForm" onsubmit="createListing(event)" class="space-y-3">
         <div class="grid grid-cols-1 md:grid-cols-6 gap-3">
           <select id="postItem" required class="md:col-span-2 bg-stone-950 border border-stone-700 rounded px-3 py-2 text-sm"></select>
           <input id="postPrice" type="number" min="1" required placeholder="Solari / unit" class="bg-stone-950 border border-stone-700 rounded px-3 py-2 text-sm" />
@@ -138,7 +151,7 @@
             <option value="10">10 Days Left</option>
             <option value="14">14 Days Left</option>
           </select>
-          <button type="submit" class="bg-amber-600 hover:bg-amber-500 text-stone-950 font-bold rounded px-4 py-2 text-sm">Post Listing</button>
+          <button type="submit" class="bg-amber-600 hover:bg-amber-500 text-stone-950 font-bold rounded px-4 py-2 text-sm">Post Commodity</button>
         </div>
 
         <div class="flex flex-wrap items-center gap-2 pt-1 text-xs">
@@ -154,6 +167,54 @@
           <input id="postWorldCustom" type="text" placeholder="Custom World name..." class="hidden bg-stone-950 border border-stone-700 rounded px-2.5 py-1.5 text-xs" />
           <label class="inline-flex items-center gap-1.5 text-stone-300 cursor-pointer select-none ml-auto">
             <input id="savePostWorldToProfile" type="checkbox" class="rounded border-stone-700 bg-stone-950 text-amber-500 focus:ring-0" />
+            <span>Also update my default profile world</span>
+          </label>
+        </div>
+      </form>
+
+      <!-- Blueprint Form -->
+      <form id="blueprintPostForm" onsubmit="createBlueprint(event)" class="hidden space-y-3">
+        <div class="grid grid-cols-1 md:grid-cols-6 gap-3">
+          <input id="bpName" type="text" required placeholder="Blueprint / Augment Name (e.g. Quickloader)" class="md:col-span-2 bg-stone-950 border border-stone-700 rounded px-3 py-2 text-sm" />
+          <select id="bpCategory" required class="bg-stone-950 border border-stone-700 rounded px-3 py-2 text-sm">
+            <option value="AUGMENT">AUGMENT</option>
+            <option value="ARMOR" selected>ARMOR</option>
+            <option value="WEAPON">WEAPON</option>
+            <option value="VEHICLE">VEHICLE</option>
+            <option value="BASE">BASE</option>
+            <option value="SCHEMATIC">SCHEMATIC</option>
+            <option value="OTHER">OTHER</option>
+          </select>
+          <input id="bpTier" type="text" placeholder="Tier (e.g. T5, Unique)" class="bg-stone-950 border border-stone-700 rounded px-3 py-2 text-sm" />
+          <input id="bpPrice" type="number" min="1" required placeholder="Solari price" class="bg-stone-950 border border-stone-700 rounded px-3 py-2 text-sm" />
+          <input id="bpQty" type="number" min="1" value="1" required placeholder="Qty" class="bg-stone-950 border border-stone-700 rounded px-3 py-2 text-sm" />
+
+          <input id="bpNotes" type="text" placeholder="Notes (optional, e.g. roll stats)" class="md:col-span-4 bg-stone-950 border border-stone-700 rounded px-3 py-2 text-sm" />
+          <select id="bpDays" class="bg-stone-950 border border-stone-700 rounded px-3 py-2 text-sm">
+            <option value="1">1 Day Left</option>
+            <option value="2">2 Days Left</option>
+            <option value="3" selected>3 Days Left</option>
+            <option value="5">5 Days Left</option>
+            <option value="7">7 Days Left</option>
+            <option value="10">10 Days Left</option>
+            <option value="14">14 Days Left</option>
+          </select>
+          <button type="submit" class="bg-sky-500 hover:bg-sky-400 text-stone-950 font-bold rounded px-4 py-2 text-sm">Post Blueprint</button>
+        </div>
+
+        <div class="flex flex-wrap items-center gap-2 pt-1 text-xs">
+          <span class="text-stone-400 font-medium">Posting Server:</span>
+          <select id="bpPostRegion" onchange="populateBpPostWorldOptions()" class="bg-stone-950 border border-stone-700 rounded px-2.5 py-1.5 text-xs">
+            <option value="NA">NA (North America)</option>
+            <option value="EU">EU (Europe)</option>
+            <option value="ASIA">ASIA (Asia)</option>
+            <option value="OCEANIA">OCEANIA (Oceania)</option>
+            <option value="SA">SA (South America)</option>
+          </select>
+          <select id="bpPostWorldSelect" onchange="handleBpPostWorldSelectChange()" required class="bg-stone-950 border border-stone-700 rounded px-2.5 py-1.5 text-xs"></select>
+          <input id="bpPostWorldCustom" type="text" placeholder="Custom World name..." class="hidden bg-stone-950 border border-stone-700 rounded px-2.5 py-1.5 text-xs" />
+          <label class="inline-flex items-center gap-1.5 text-stone-300 cursor-pointer select-none ml-auto">
+            <input id="saveBpPostWorldToProfile" type="checkbox" class="rounded border-stone-700 bg-stone-950 text-sky-500 focus:ring-0" />
             <span>Also update my default profile world</span>
           </label>
         </div>
@@ -180,7 +241,7 @@
     <section class="bg-stone-900 border border-stone-800 rounded-lg p-5 space-y-3">
       <h2 class="text-sm font-bold uppercase tracking-wider text-amber-400">How Arrakis Exchange Works</h2>
       <p class="text-xs text-stone-400">
-        All actual buying and selling happens safely through the in-game CHOAM Exchange for Solari. Click any item card to open its full listings breakdown sorted from lowest to highest price, or check <a href="averages.html" class="text-amber-400 underline">Market Averages</a>, <a href="bp-averages.html" class="text-sky-300 underline">BP Averages</a>, <a href="history.html" class="text-emerald-400 underline">Price History</a>, and <a href="blueprints.html" class="text-sky-400 underline">Blueprints</a>.
+        All actual buying and selling happens safely through the in-game CHOAM Exchange for Solari. Click any item or blueprint card to open its full listings breakdown sorted from lowest to highest price, or check <a href="averages.html" class="text-amber-400 underline">Market Averages</a>, <a href="bp-averages.html" class="text-sky-300 underline">BP Averages</a>, and <a href="history.html" class="text-emerald-400 underline">Price History</a>.
       </p>
       <div class="grid grid-cols-1 md:grid-cols-3 gap-3 text-xs">
         <div class="bg-stone-950 border border-stone-800 rounded p-3 space-y-1">
@@ -192,7 +253,7 @@
         <div class="bg-stone-950 border border-stone-800 rounded p-3 space-y-1">
           <div class="font-bold text-emerald-400">2. Discord Sign-In &amp; Post</div>
           <p class="text-stone-300">
-            Sign in with Discord, pick your Region and World, and post in-game CHOAM Exchange prices, quantities, and 1–14 day timers (up to 50 active).
+            Sign in with Discord, pick your Region and World, and post in-game CHOAM Exchange commodities or blueprints with 1–14 day timers (up to 50 active each).
           </p>
         </div>
         <div class="bg-stone-950 border border-stone-800 rounded p-3 space-y-1">
@@ -212,7 +273,7 @@
         <h3 class="text-lg font-bold text-amber-500">Set Your Dune: Awakening World</h3>
         <button type="button" onclick="closeWorldModal()" class="text-stone-400 hover:text-white">&times;</button>
       </div>
-      <p class="text-xs text-stone-400">Choose your Region and official World so your commodity listings show under the right server.</p>
+      <p class="text-xs text-stone-400">Choose your Region and official World so your listings show under the right server.</p>
       <form onsubmit="saveWorldProfile(event)" class="space-y-3">
         <div class="grid grid-cols-1 sm:grid-cols-2 gap-2">
           <select id="profileRegion" onchange="populateWorldOptions()" class="bg-stone-950 border border-stone-700 rounded px-2 py-2 text-sm">
@@ -240,6 +301,9 @@
     const MAX_ACTIVE_LISTINGS_PER_USER = 50;
     const FLAG_HIDE_THRESHOLD = 3;
     const LOCAL_FLAGS_KEY = 'arrakis_exchange_flagged_ids_v1';
+    const LOCAL_BP_FLAGS_KEY = 'arrakis_exchange_flagged_bp_ids_v1';
+
+    let activePostTab = 'commodity';
 
     const INLINE_SVG_FALLBACK =
       'data:image/svg+xml;utf8,' +
@@ -261,14 +325,10 @@
         .replace(/^-+|-+$/g, '');
     }
 
-    function renderItemIcon(itemId, itemName, category = 'Commodities') {
+    function renderItemIcon(itemId, itemName, isBlueprint = false) {
       const slug = toIconSlug(itemId);
-      const firstSrc = category === 'Blueprints'
-        ? `icons/${slug}.png`
-        : `icons/commodities/${slug}.png`;
-      const secondSrc = category === 'Blueprints'
-        ? `icons/commodities/${slug}.png`
-        : `icons/${slug}.png`;
+      const firstSrc = isBlueprint ? `icons/${slug}.png` : `icons/commodities/${slug}.png`;
+      const secondSrc = isBlueprint ? `icons/commodities/${slug}.png` : `icons/${slug}.png`;
       const safeAlt = String(itemName || itemId || 'Item').replace(/"/g, '&quot;');
 
       return `<img src="${firstSrc}" alt="${safeAlt}" loading="lazy" data-step="0" onerror="if(this.dataset.step==='0'){this.dataset.step='1';this.src='${secondSrc}';}else if(this.dataset.step==='1'){this.dataset.step='2';this.src='icons/fallback.png';}else if(this.dataset.step!=='done'){this.dataset.step='done';this.src='${INLINE_SVG_FALLBACK}';}" class="w-12 h-12 rounded object-cover shrink-0 bg-stone-950" />`;
@@ -295,102 +355,176 @@
       SA: ['Balut', 'Sharrukin']
     };
 
+    const AUGMENT_NAMES = new Set([
+      "aggressive grip adjuster", "auxiliary power bank", "barrel extender",
+      "blade blood grooves", "blade flexi-coating", "blade grip adjuster",
+      "blade optimizer", "blade sharpener", "blade-warding weave",
+      "capacity expander", "compression weave", "concussive dampening",
+      "concussive redirection", "conductive thermal plates", "curative-infused padding",
+      "dart-proof latticing", "deep-reserve capacitor", "deepcool system",
+      "deepheat system", "defensive grip adjuster", "desert-tested weave",
+      "detoxifying fabrics", "disruptive coating", "disruptor m11 amplifier",
+      "disruptor m11 dense-tip magazine", "disruptor m11 heavy kit",
+      "disruptor m11 personnel-buster", "disruptor m11 precision tuning",
+      "disruptor m11 quickloader", "disruptor m11 shield breaker",
+      "disruptor m11 sprayer", "dreadnaught reinforcement",
+      "drillshot fk7 amplifier", "drillshot fk7 optimizer",
+      "drillshot fk7 quickloader", "drillshot fk7 rapid auger feed",
+      "drillshot fk7 spray-and-pray", "drillshot fk7 sprayer",
+      "drillshot fk7 tactical adjuster", "edge optimizer",
+      "energy dispersing padding", "energy resistant weave",
+      "field recovery regulator", "field reinforcement module",
+      "fieldmaster overhaul", "flame-resistant fabrics",
+      "flamethrower amplifier", "flamethrower decimator",
+      "flamethrower nozzle extension", "flamethrower quickloader",
+      "flamethrower superheater", "flammable thermal plates",
+      "forward-weighted balance", "freightmaster cargo rack",
+      "fullbore mining package", "fur-filled layer",
+      "garment reinforcement", "grda 44 amplifier", "grda 44 expander",
+      "grda 44 heavy pellet load", "grda 44 micro-rigidity coating",
+      "grda 44 optimizer", "grda 44 sprayer", "grda 44 tactical amplifier",
+      "hardcase plating", "heat exchange system", "heatbank system",
+      "heavy blade adjuster", "heavy caliber upgrade", "heavy crossguard",
+      "heavy metal blade coating", "heavycut harvester",
+      "high-capacity regulator", "hilt-weighted balance",
+      "house heavy caliber upgrade", "icehound mining package",
+      "ironclad overhaul", "jabal spitdart amplifier",
+      "jabal spitdart disruptive coating", "jabal spitdart expander",
+      "jabal spitdart focuser", "jabal spitdart gravity-fed breech",
+      "jabal spitdart range adjuster", "jabal spitdart tactical enhancer",
+      "jabal spitdart toxicity amplifier", "karpov 38 dart sprayer",
+      "karpov 38 focuser", "karpov 38 fragmenting darts",
+      "karpov 38 heavy kit", "karpov 38 precision kit",
+      "karpov 38 pressurizer", "karpov 38 sniper barrel",
+      "lasgun amplifier", "lasgun concentrator", "lasgun extender",
+      "lasgun focuser", "lasgun harmonizer", "lasgun low-draw emitter",
+      "lightweight adjuster", "longhaul cargo expansion",
+      "longsight scanner array", "maula pistol antipersonnel rounds",
+      "maula pistol barrel extender", "maula pistol close-quarters spring",
+      "maula pistol disruptive coating", "maula pistol expander",
+      "maula pistol sprayer", "maula pistol tactical enhancer",
+      "maula pistol weighted spring housing",
+      "missile launcher disruptive coating", "missile launcher fragmenter",
+      "missile launcher heavy payload", "missile launcher obliterator",
+      "missile launcher quickloader", "open-weave joints",
+      "overcut harvester", "overlong edge", "penetrative reinforcement",
+      "precision barrel adjuster", "protective coating",
+      "pyrocket decimator", "pyrocket quickloader", "pyrocket supercharger",
+      "quick-release trigger", "quickcool system", "quickloader",
+      "quilted lining", "radiation absorbing fabrics",
+      "radiation shielded latticing", "rafiq snubnose disruptive coating",
+      "rafiq snubnose expander", "rafiq snubnose extended magazine",
+      "rafiq snubnose heavy kit", "rafiq snubnose marksman",
+      "rafiq snubnose quickdraw assembly", "rafiq snubnose sprayer",
+      "rapid-cycle regulator", "rapid-recovery field module",
+      "recoil adjuster", "rhythm breaker system", "rockhound mining package",
+      "scattergun rampage-enhancement", "silent harvest package",
+      "skeletonized hilt", "slipstream handling kit", "slitted fabrics",
+      "steadfast field regulator", "tactical enhancer", "tanker module",
+      "terrainmaster handling kit", "thermal layer", "velox lift package",
+      "vulcan gau-92 accelerator", "vulcan gau-92 disruptive coating",
+      "vulcan gau-92 expander", "vulcan gau-92 focuser",
+      "vulcan gau-92 overclocked feed", "vulcan gau-92 sprayer",
+      "weighted core", "wintercoat plating", "woven reinforcement"
+    ]);
+
     const ITEMS = [
-      { id: 'agave-seeds', name: 'Agave Seeds', ticker: 'AGAV', category: 'Commodities' },
-      { id: 'aluminum_ore', name: 'Aluminum Ore', ticker: 'ALO', category: 'Commodities' },
-      { id: 'basalt-stone', name: 'Basalt Stone', ticker: 'BSLT', category: 'Commodities' },
-      { id: 'carbon_ore', name: 'Carbon Ore', ticker: 'CBO', category: 'Commodities' },
-      { id: 'chromium-mass', name: 'Chromium Mass', ticker: 'CHRM', category: 'Commodities' },
-      { id: 'copper_ore', name: 'Copper Ore', ticker: 'CPO', category: 'Commodities' },
-      { id: 'erythrite-crystal', name: 'Erythrite Crystal', ticker: 'ERYT', category: 'Commodities' },
-      { id: 'flour-sand', name: 'Flour Sand', ticker: 'FLRS', category: 'Commodities' },
-      { id: 'glacial-ice', name: 'Glacial Ice', ticker: 'GLIC', category: 'Commodities' },
-      { id: 'granite', name: 'Granite', ticker: 'GRNT', category: 'Commodities' },
-      { id: 'iron_ore', name: 'Iron Ore', ticker: 'IRO', category: 'Commodities' },
-      { id: 'jasmium_crystal', name: 'Jasmium Crystal', ticker: 'JSM', category: 'Commodities' },
-      { id: 'plant_fiber', name: 'Plant Fiber', ticker: 'FBR', category: 'Commodities' },
-      { id: 'salvaged-metal', name: 'Salvaged Metal', ticker: 'SLVG', category: 'Commodities' },
-      { id: 'spice_sand', name: 'Spice Sand', ticker: 'SND', category: 'Commodities' },
-      { id: 'stravidium_mass', name: 'Stravidium Mass', ticker: 'STR', category: 'Commodities' },
-      { id: 'titanium_ore', name: 'Titanium Ore', ticker: 'TIO', category: 'Commodities' },
+      { id: 'agave-seeds', name: 'Agave Seeds', ticker: 'AGAV', category: 'COMMODITY' },
+      { id: 'aluminum_ore', name: 'Aluminum Ore', ticker: 'ALO', category: 'COMMODITY' },
+      { id: 'basalt-stone', name: 'Basalt Stone', ticker: 'BSLT', category: 'COMMODITY' },
+      { id: 'carbon_ore', name: 'Carbon Ore', ticker: 'CBO', category: 'COMMODITY' },
+      { id: 'chromium-mass', name: 'Chromium Mass', ticker: 'CHRM', category: 'COMMODITY' },
+      { id: 'copper_ore', name: 'Copper Ore', ticker: 'CPO', category: 'COMMODITY' },
+      { id: 'erythrite-crystal', name: 'Erythrite Crystal', ticker: 'ERYT', category: 'COMMODITY' },
+      { id: 'flour-sand', name: 'Flour Sand', ticker: 'FLRS', category: 'COMMODITY' },
+      { id: 'glacial-ice', name: 'Glacial Ice', ticker: 'GLIC', category: 'COMMODITY' },
+      { id: 'granite', name: 'Granite', ticker: 'GRNT', category: 'COMMODITY' },
+      { id: 'iron_ore', name: 'Iron Ore', ticker: 'IRO', category: 'COMMODITY' },
+      { id: 'jasmium_crystal', name: 'Jasmium Crystal', ticker: 'JSM', category: 'COMMODITY' },
+      { id: 'plant_fiber', name: 'Plant Fiber', ticker: 'FBR', category: 'COMMODITY' },
+      { id: 'salvaged-metal', name: 'Salvaged Metal', ticker: 'SLVG', category: 'COMMODITY' },
+      { id: 'spice_sand', name: 'Spice Sand', ticker: 'SND', category: 'COMMODITY' },
+      { id: 'stravidium_mass', name: 'Stravidium Mass', ticker: 'STR', category: 'COMMODITY' },
+      { id: 'titanium_ore', name: 'Titanium Ore', ticker: 'TIO', category: 'COMMODITY' },
 
-      { id: 'aluminum_ingot', name: 'Aluminum Ingot', ticker: 'ALI', category: 'Commodities' },
-      { id: 'chromium-ingot', name: 'Chromium Ingot', ticker: 'CHRI', category: 'Commodities' },
-      { id: 'cobalt_paste', name: 'Cobalt Paste', ticker: 'CBP', category: 'Commodities' },
-      { id: 'copper_ingot', name: 'Copper Ingot', ticker: 'CPI', category: 'Commodities' },
-      { id: 'deuterium', name: 'Deuterium', ticker: 'DEUT', category: 'Commodities' },
-      { id: 'duraluminum_ingot', name: 'Duraluminum Ingot', ticker: 'DURL', category: 'Commodities' },
-      { id: 'fuel_cell', name: 'Fuel Cell', ticker: 'FCL', category: 'Commodities' },
-      { id: 'iron_ingot', name: 'Iron Ingot', ticker: 'IRI', category: 'Commodities' },
-      { id: 'isotope-fuel-cell', name: 'Isotope Fuel Cell', ticker: 'ISFC', category: 'Commodities' },
-      { id: 'large-vehicle-fuel-cell', name: 'Large Vehicle Fuel Cell', ticker: 'LVFC', category: 'Commodities' },
-      { id: 'plastanium_ingot', name: 'Plastanium Ingot', ticker: 'PLST', category: 'Commodities' },
-      { id: 'plastone', name: 'Plastone', ticker: 'PLS', category: 'Commodities' },
-      { id: 'processed-ice', name: 'Processed Ice', ticker: 'PRIC', category: 'Commodities' },
-      { id: 'silicone_block', name: 'Silicone Block', ticker: 'SLK', category: 'Commodities' },
-      { id: 'spice-infused-fuel-cell', name: 'Spice-infused Fuel Cell', ticker: 'SPFC', category: 'Commodities' },
-      { id: 'spice_melange', name: 'Spice Melange', ticker: 'MLG', category: 'Commodities' },
-      { id: 'spice-residue', name: 'Spice Residue', ticker: 'SPRS', category: 'Commodities' },
-      { id: 'steel_ingot', name: 'Steel Ingot', ticker: 'STL', category: 'Commodities' },
+      { id: 'aluminum_ingot', name: 'Aluminum Ingot', ticker: 'ALI', category: 'COMMODITY' },
+      { id: 'chromium-ingot', name: 'Chromium Ingot', ticker: 'CHRI', category: 'COMMODITY' },
+      { id: 'cobalt_paste', name: 'Cobalt Paste', ticker: 'CBP', category: 'COMMODITY' },
+      { id: 'copper_ingot', name: 'Copper Ingot', ticker: 'CPI', category: 'COMMODITY' },
+      { id: 'deuterium', name: 'Deuterium', ticker: 'DEUT', category: 'COMMODITY' },
+      { id: 'duraluminum_ingot', name: 'Duraluminum Ingot', ticker: 'DURL', category: 'COMMODITY' },
+      { id: 'fuel_cell', name: 'Fuel Cell', ticker: 'FCL', category: 'COMMODITY' },
+      { id: 'iron_ingot', name: 'Iron Ingot', ticker: 'IRI', category: 'COMMODITY' },
+      { id: 'isotope-fuel-cell', name: 'Isotope Fuel Cell', ticker: 'ISFC', category: 'COMMODITY' },
+      { id: 'large-vehicle-fuel-cell', name: 'Large Vehicle Fuel Cell', ticker: 'LVFC', category: 'COMMODITY' },
+      { id: 'plastanium_ingot', name: 'Plastanium Ingot', ticker: 'PLST', category: 'COMMODITY' },
+      { id: 'plastone', name: 'Plastone', ticker: 'PLS', category: 'COMMODITY' },
+      { id: 'processed-ice', name: 'Processed Ice', ticker: 'PRIC', category: 'COMMODITY' },
+      { id: 'silicone_block', name: 'Silicone Block', ticker: 'SLK', category: 'COMMODITY' },
+      { id: 'spice-infused-fuel-cell', name: 'Spice-infused Fuel Cell', ticker: 'SPFC', category: 'COMMODITY' },
+      { id: 'spice_melange', name: 'Spice Melange', ticker: 'MLG', category: 'COMMODITY' },
+      { id: 'spice-residue', name: 'Spice Residue', ticker: 'SPRS', category: 'COMMODITY' },
+      { id: 'steel_ingot', name: 'Steel Ingot', ticker: 'STL', category: 'COMMODITY' },
 
-      { id: 'diamondine_dust', name: 'Diamondine Dust', ticker: 'DMD', category: 'Commodities' },
-      { id: 'spice-infused-aluminum-dust', name: 'Spice-infused Aluminum Dust', ticker: 'SPAL', category: 'Commodities' },
-      { id: 'spice-infused-copper-dust', name: 'Spice-infused Copper Dust', ticker: 'SPCP', category: 'Commodities' },
-      { id: 'spice-infused-duraluminum-dust', name: 'Spice-infused Duraluminum Dust', ticker: 'SPDU', category: 'Commodities' },
-      { id: 'spice-infused-iron-dust', name: 'Spice-infused Iron Dust', ticker: 'SPIR', category: 'Commodities' },
-      { id: 'spice-infused-plastanium-dust', name: 'Spice-infused Plastanium Dust', ticker: 'SPPL', category: 'Commodities' },
-      { id: 'spice-infused-steel-dust', name: 'Spice-infused Steel Dust', ticker: 'SPST', category: 'Commodities' },
+      { id: 'diamondine_dust', name: 'Diamondine Dust', ticker: 'DMD', category: 'COMMODITY' },
+      { id: 'spice-infused-aluminum-dust', name: 'Spice-infused Aluminum Dust', ticker: 'SPAL', category: 'COMMODITY' },
+      { id: 'spice-infused-copper-dust', name: 'Spice-infused Copper Dust', ticker: 'SPCP', category: 'COMMODITY' },
+      { id: 'spice-infused-duraluminum-dust', name: 'Spice-infused Duraluminum Dust', ticker: 'SPDU', category: 'COMMODITY' },
+      { id: 'spice-infused-iron-dust', name: 'Spice-infused Iron Dust', ticker: 'SPIR', category: 'COMMODITY' },
+      { id: 'spice-infused-plastanium-dust', name: 'Spice-infused Plastanium Dust', ticker: 'SPPL', category: 'COMMODITY' },
+      { id: 'spice-infused-steel-dust', name: 'Spice-infused Steel Dust', ticker: 'SPST', category: 'COMMODITY' },
 
-      { id: 'advanced-machinery', name: 'Advanced Machinery', ticker: 'ADVM', category: 'Commodities' },
-      { id: 'advanced-servoks', name: 'Advanced Servoks', ticker: 'ADVS', category: 'Commodities' },
-      { id: 'armor-plating', name: 'Armor Plating', ticker: 'ARMP', category: 'Commodities' },
-      { id: 'bjondax-whale-fur', name: 'Bjondax Whale Fur', ticker: 'BJWF', category: 'Commodities' },
-      { id: 'blade-parts', name: 'Blade Parts', ticker: 'BLDP', category: 'Commodities' },
-      { id: 'calibrated-servoks', name: 'Calibrated Servoks', ticker: 'CALS', category: 'Commodities' },
-      { id: 'carbide-blade-parts', name: 'Carbide Blade Parts', ticker: 'CBDP', category: 'Commodities' },
-      { id: 'carbide-scraps', name: 'Carbide Scraps', ticker: 'CRBS', category: 'Commodities' },
-      { id: 'cold-resistant-grease', name: 'Cold Resistant Grease', ticker: 'CRGR', category: 'Commodities' },
-      { id: 'complex_machinery', name: 'Complex Machinery', ticker: 'CMX', category: 'Commodities' },
-      { id: 'cryo-adapter', name: 'Cryo Adapter', ticker: 'CRYO', category: 'Commodities' },
-      { id: 'emf-generator', name: 'EMF Generator', ticker: 'EMFG', category: 'Commodities' },
-      { id: 'heating-coil', name: 'Heating Coil', ticker: 'HTCL', category: 'Commodities' },
-      { id: 'holtzman_actuator', name: 'Holtzman Actuator', ticker: 'HLZ', category: 'Commodities' },
-      { id: 'hydraulic-piston', name: 'Hydraulic Piston', ticker: 'HYDP', category: 'Commodities' },
-      { id: 'industrial_pump', name: 'Industrial Pump', ticker: 'PMP', category: 'Commodities' },
-      { id: 'industrial-thermocore', name: 'Industrial Thermocore', ticker: 'ITHC', category: 'Commodities' },
-      { id: 'insulated-fabric', name: 'Insulated Fabric', ticker: 'INSF', category: 'Commodities' },
-      { id: 'insulated-polymer-sheeting', name: 'Insulated Polymer Sheeting', ticker: 'IPSH', category: 'Commodities' },
-      { id: 'irradiated-slag', name: 'Irradiated Slag', ticker: 'IRSL', category: 'Commodities' },
-      { id: 'micro-sandwich-fabric', name: 'Micro-sandwich Fabric', ticker: 'MSWF', category: 'Commodities' },
-      { id: 'military-power-regulator', name: 'Military Power Regulator', ticker: 'MLPR', category: 'Commodities' },
-      { id: 'offworld-regis-compound', name: 'Offworld Regis Compound', ticker: 'ORGC', category: 'Commodities' },
-      { id: 'overclocked-power-regulator', name: 'Overclocked Power Regulator', ticker: 'OCPR', category: 'Commodities' },
-      { id: 'particle-capacitor', name: 'Particle Capacitor', ticker: 'PRTC', category: 'Commodities' },
-      { id: 'plasteel-composite-armor-plating', name: 'Plasteel Composite Armor Plating', ticker: 'PCAP', category: 'Commodities' },
-      { id: 'plasteel-composite-blade-parts', name: 'Plasteel Composite Blade Parts', ticker: 'PCBP', category: 'Commodities' },
-      { id: 'plasteel-microflora-fiber', name: 'Plasteel Microflora Fiber', ticker: 'PMFF', category: 'Commodities' },
-      { id: 'plasteel-plate', name: 'Plasteel Plate', ticker: 'PLSP', category: 'Commodities' },
-      { id: 'ray-amplifier', name: 'Ray Amplifier', ticker: 'RAYA', category: 'Commodities' },
-      { id: 'regis-component', name: 'Regis Component', ticker: 'RGSC', category: 'Commodities' },
-      { id: 'sandtrout-leathers', name: 'Sandtrout Leathers', ticker: 'SDTL', category: 'Commodities' },
-      { id: 'stillsuit-tubing', name: 'Stillsuit Tubing', ticker: 'STLT', category: 'Commodities' },
-      { id: 'thermocore', name: 'Thermocore', ticker: 'THRC', category: 'Commodities' },
-      { id: 'thermoelectric-cooler', name: 'Thermoelectric Cooler', ticker: 'THMC', category: 'Commodities' },
-      { id: 'thermoweave', name: 'Thermoweave', ticker: 'THMW', category: 'Commodities' },
-      { id: 'tri-forged-hydraulic-piston', name: 'Tri-Forged Hydraulic Piston', ticker: 'TFHP', category: 'Commodities' },
+      { id: 'advanced-machinery', name: 'Advanced Machinery', ticker: 'ADVM', category: 'COMMODITY' },
+      { id: 'advanced-servoks', name: 'Advanced Servoks', ticker: 'ADVS', category: 'COMMODITY' },
+      { id: 'armor-plating', name: 'Armor Plating', ticker: 'ARMP', category: 'COMMODITY' },
+      { id: 'bjondax-whale-fur', name: 'Bjondax Whale Fur', ticker: 'BJWF', category: 'COMMODITY' },
+      { id: 'blade-parts', name: 'Blade Parts', ticker: 'BLDP', category: 'COMMODITY' },
+      { id: 'calibrated-servoks', name: 'Calibrated Servoks', ticker: 'CALS', category: 'COMMODITY' },
+      { id: 'carbide-blade-parts', name: 'Carbide Blade Parts', ticker: 'CBDP', category: 'COMMODITY' },
+      { id: 'carbide-scraps', name: 'Carbide Scraps', ticker: 'CRBS', category: 'COMMODITY' },
+      { id: 'cold-resistant-grease', name: 'Cold Resistant Grease', ticker: 'CRGR', category: 'COMMODITY' },
+      { id: 'complex_machinery', name: 'Complex Machinery', ticker: 'CMX', category: 'COMMODITY' },
+      { id: 'cryo-adapter', name: 'Cryo Adapter', ticker: 'CRYO', category: 'COMMODITY' },
+      { id: 'emf-generator', name: 'EMF Generator', ticker: 'EMFG', category: 'COMMODITY' },
+      { id: 'heating-coil', name: 'Heating Coil', ticker: 'HTCL', category: 'COMMODITY' },
+      { id: 'holtzman_actuator', name: 'Holtzman Actuator', ticker: 'HLZ', category: 'COMMODITY' },
+      { id: 'hydraulic-piston', name: 'Hydraulic Piston', ticker: 'HYDP', category: 'COMMODITY' },
+      { id: 'industrial_pump', name: 'Industrial Pump', ticker: 'PMP', category: 'COMMODITY' },
+      { id: 'industrial-thermocore', name: 'Industrial Thermocore', ticker: 'ITHC', category: 'COMMODITY' },
+      { id: 'insulated-fabric', name: 'Insulated Fabric', ticker: 'INSF', category: 'COMMODITY' },
+      { id: 'insulated-polymer-sheeting', name: 'Insulated Polymer Sheeting', ticker: 'IPSH', category: 'COMMODITY' },
+      { id: 'irradiated-slag', name: 'Irradiated Slag', ticker: 'IRSL', category: 'COMMODITY' },
+      { id: 'micro-sandwich-fabric', name: 'Micro-sandwich Fabric', ticker: 'MSWF', category: 'COMMODITY' },
+      { id: 'military-power-regulator', name: 'Military Power Regulator', ticker: 'MLPR', category: 'COMMODITY' },
+      { id: 'offworld-regis-compound', name: 'Offworld Regis Compound', ticker: 'ORGC', category: 'COMMODITY' },
+      { id: 'overclocked-power-regulator', name: 'Overclocked Power Regulator', ticker: 'OCPR', category: 'COMMODITY' },
+      { id: 'particle-capacitor', name: 'Particle Capacitor', ticker: 'PRTC', category: 'COMMODITY' },
+      { id: 'plasteel-composite-armor-plating', name: 'Plasteel Composite Armor Plating', ticker: 'PCAP', category: 'COMMODITY' },
+      { id: 'plasteel-composite-blade-parts', name: 'Plasteel Composite Blade Parts', ticker: 'PCBP', category: 'COMMODITY' },
+      { id: 'plasteel-microflora-fiber', name: 'Plasteel Microflora Fiber', ticker: 'PMFF', category: 'COMMODITY' },
+      { id: 'plasteel-plate', name: 'Plasteel Plate', ticker: 'PLSP', category: 'COMMODITY' },
+      { id: 'ray-amplifier', name: 'Ray Amplifier', ticker: 'RAYA', category: 'COMMODITY' },
+      { id: 'regis-component', name: 'Regis Component', ticker: 'RGSC', category: 'COMMODITY' },
+      { id: 'sandtrout-leathers', name: 'Sandtrout Leathers', ticker: 'SDTL', category: 'COMMODITY' },
+      { id: 'stillsuit-tubing', name: 'Stillsuit Tubing', ticker: 'STLT', category: 'COMMODITY' },
+      { id: 'thermocore', name: 'Thermocore', ticker: 'THRC', category: 'COMMODITY' },
+      { id: 'thermoelectric-cooler', name: 'Thermoelectric Cooler', ticker: 'THMC', category: 'COMMODITY' },
+      { id: 'thermoweave', name: 'Thermoweave', ticker: 'THMW', category: 'COMMODITY' },
+      { id: 'tri-forged-hydraulic-piston', name: 'Tri-Forged Hydraulic Piston', ticker: 'TFHP', category: 'COMMODITY' },
 
-      { id: 'irradiated-core', name: 'Irradiated Core', ticker: 'IRCR', category: 'Commodities' },
-      { id: 'gun-parts', name: 'Gun Parts', ticker: 'GNPT', category: 'Commodities' },
-      { id: 'plasteel-composite-gun-parts', name: 'Plasteel Composite Gun Parts', ticker: 'PCGP', category: 'Commodities' },
-      { id: 'improved-watertube', name: 'Improved Watertube', ticker: 'IMWT', category: 'Commodities' },
-      { id: 'atmospheric-filtered-fabric', name: 'Atmospheric Filtered Fabric', ticker: 'ATFF', category: 'Commodities' },
-      { id: 'schematic-pattern-grade-2', name: 'Schematic Pattern Grade 2', ticker: 'SCP2', category: 'Blueprints' },
-      { id: 'schematic-pattern-grade-3', name: 'Schematic Pattern Grade 3', ticker: 'SCP3', category: 'Blueprints' },
-      { id: 'schematic-pattern-grade-4', name: 'Schematic Pattern Grade 4', ticker: 'SCP4', category: 'Blueprints' },
-      { id: 'schematic-pattern-grade-5', name: 'Schematic Pattern Grade 5', ticker: 'SCP5', category: 'Blueprints' }
+      { id: 'irradiated-core', name: 'Irradiated Core', ticker: 'IRCR', category: 'COMMODITY' },
+      { id: 'gun-parts', name: 'Gun Parts', ticker: 'GNPT', category: 'COMMODITY' },
+      { id: 'plasteel-composite-gun-parts', name: 'Plasteel Composite Gun Parts', ticker: 'PCGP', category: 'COMMODITY' },
+      { id: 'improved-watertube', name: 'Improved Watertube', ticker: 'IMWT', category: 'COMMODITY' },
+      { id: 'atmospheric-filtered-fabric', name: 'Atmospheric Filtered Fabric', ticker: 'ATFF', category: 'COMMODITY' },
+      { id: 'schematic-pattern-grade-2', name: 'Schematic Pattern Grade 2', ticker: 'SCP2', category: 'SCHEMATIC' },
+      { id: 'schematic-pattern-grade-3', name: 'Schematic Pattern Grade 3', ticker: 'SCP3', category: 'SCHEMATIC' },
+      { id: 'schematic-pattern-grade-4', name: 'Schematic Pattern Grade 4', ticker: 'SCP4', category: 'SCHEMATIC' },
+      { id: 'schematic-pattern-grade-5', name: 'Schematic Pattern Grade 5', ticker: 'SCP5', category: 'SCHEMATIC' }
     ];
 
     let allListings = [];
+    let allBlueprints = [];
     let currentUser = null;
     let userProfile = null;
 
@@ -398,9 +532,45 @@
       document.getElementById('postItem').innerHTML += `<option value="${item.id}">${item.name} (${item.ticker})</option>`;
     });
 
-    function getLocalFlaggedIds() {
+    function switchPostTab(tab) {
+      activePostTab = tab;
+      const box = document.getElementById('postOrderBox');
+      const commForm = document.getElementById('commodityPostForm');
+      const bpForm = document.getElementById('blueprintPostForm');
+      const commTab = document.getElementById('tabPostCommodity');
+      const bpTab = document.getElementById('tabPostBlueprint');
+
+      if (tab === 'blueprint') {
+        box.classList.remove('border-amber-700/50');
+        box.classList.add('border-sky-700/50');
+        commForm.classList.add('hidden');
+        bpForm.classList.remove('hidden');
+        bpTab.className = 'px-3 py-1.5 rounded text-xs font-bold uppercase tracking-wider bg-sky-500 text-stone-950 transition';
+        commTab.className = 'px-3 py-1.5 rounded text-xs font-bold uppercase tracking-wider bg-stone-800 text-amber-400 hover:bg-stone-700 transition';
+      } else {
+        box.classList.remove('border-sky-700/50');
+        box.classList.add('border-amber-700/50');
+        bpForm.classList.add('hidden');
+        commForm.classList.remove('hidden');
+        commTab.className = 'px-3 py-1.5 rounded text-xs font-bold uppercase tracking-wider bg-amber-600 text-stone-950 transition';
+        bpTab.className = 'px-3 py-1.5 rounded text-xs font-bold uppercase tracking-wider bg-stone-800 text-sky-300 hover:bg-stone-700 transition';
+      }
+      updateUserCapBadge();
+    }
+
+    window.switchPostTab = switchPostTab;
+
+    function getEffectiveBpCategory(row) {
+      const rawCat = (row.category || '').toUpperCase();
+      if (rawCat === 'AUGMENT') return 'AUGMENT';
+      const bpName = (row.blueprint_name || '').trim().toLowerCase();
+      if (AUGMENT_NAMES.has(bpName)) return 'AUGMENT';
+      return rawCat || 'OTHER';
+    }
+
+    function getLocalFlaggedIds(key = LOCAL_FLAGS_KEY) {
       try {
-        return JSON.parse(localStorage.getItem(LOCAL_FLAGS_KEY) || '[]');
+        return JSON.parse(localStorage.getItem(key) || '[]');
       } catch {
         return [];
       }
@@ -472,6 +642,26 @@
       syncWorldSelectWithValue(sel, customInput, WORLDS_BY_REGION[region] || [], preferredWorld);
     }
 
+    function handleBpPostWorldSelectChange() {
+      const sel = document.getElementById('bpPostWorldSelect');
+      const customInput = document.getElementById('bpPostWorldCustom');
+      if (sel.value === '__CUSTOM__') {
+        customInput.classList.remove('hidden');
+        customInput.required = true;
+      } else {
+        customInput.classList.add('hidden');
+        customInput.required = false;
+        customInput.value = '';
+      }
+    }
+
+    function populateBpPostWorldOptions(preferredWorld = '') {
+      const region = document.getElementById('bpPostRegion').value;
+      const sel = document.getElementById('bpPostWorldSelect');
+      const customInput = document.getElementById('bpPostWorldCustom');
+      syncWorldSelectWithValue(sel, customInput, WORLDS_BY_REGION[region] || [], preferredWorld);
+    }
+
     function syncPostFormServerFromProfile() {
       const targetRegion = userProfile?.region && WORLDS_BY_REGION[userProfile.region]
         ? userProfile.region
@@ -479,6 +669,8 @@
       const targetWorld = userProfile?.world_name || (targetRegion === 'NA' ? 'Cetus' : '');
       document.getElementById('postRegion').value = targetRegion;
       populatePostWorldOptions(targetWorld);
+      document.getElementById('bpPostRegion').value = targetRegion;
+      populateBpPostWorldOptions(targetWorld);
     }
 
     function openWorldModal() {
@@ -510,6 +702,8 @@
     window.handleWorldSelectChange = handleWorldSelectChange;
     window.populatePostWorldOptions = populatePostWorldOptions;
     window.handlePostWorldSelectChange = handlePostWorldSelectChange;
+    window.populateBpPostWorldOptions = populateBpPostWorldOptions;
+    window.handleBpPostWorldSelectChange = handleBpPostWorldSelectChange;
 
     async function signInWithDiscord() {
       const { error } = await sb.auth.signInWithOAuth({
@@ -542,14 +736,14 @@
       return (Number.isNaN(baseMs) ? Date.now() : baseMs) + days * 24 * 60 * 60 * 1000;
     }
 
-    function isFlaggedOut(row) {
+    function isFlaggedOut(row, flagKey = LOCAL_FLAGS_KEY) {
       const dbFlags = Number(row.flag_count || 0);
       if (dbFlags >= FLAG_HIDE_THRESHOLD) return true;
-      return getLocalFlaggedIds().includes(String(row.id));
+      return getLocalFlaggedIds(flagKey).includes(String(row.id));
     }
 
-    function isStillActive(row) {
-      return row.is_active !== false && getExpiresAtMs(row) > Date.now() && !isFlaggedOut(row);
+    function isStillActive(row, flagKey = LOCAL_FLAGS_KEY) {
+      return row.is_active !== false && getExpiresAtMs(row) > Date.now() && !isFlaggedOut(row, flagKey);
     }
 
     function computeMedian(values) {
@@ -570,7 +764,7 @@
 
     function renderTicker() {
       const track = document.getElementById('tickerTrack');
-      const activeRows = allListings.filter(isStillActive);
+      const activeRows = allListings.filter(r => isStillActive(r, LOCAL_FLAGS_KEY));
 
       const chips = ITEMS.map(item => {
         const prices = activeRows
@@ -590,7 +784,9 @@
 
     function updateUserCapBadge() {
       if (!currentUser) return;
-      const myActive = allListings.filter(r => isStillActive(r) && r.user_id === currentUser.id).length;
+      const myActive = activePostTab === 'blueprint'
+        ? allBlueprints.filter(r => isStillActive(r, LOCAL_BP_FLAGS_KEY) && r.user_id === currentUser.id).length
+        : allListings.filter(r => isStillActive(r, LOCAL_FLAGS_KEY) && r.user_id === currentUser.id).length;
       document.getElementById('activeCapBadge').textContent = `${myActive} / ${MAX_ACTIVE_LISTINGS_PER_USER} active`;
     }
 
@@ -638,25 +834,117 @@
       }
     }
 
-    async function loadListings() {
-      const { data, error } = await sb
-        .from('listings')
-        .select('*, profiles(region, world_name)')
-        .eq('is_active', true)
-        .order('price_solari', { ascending: true });
+    async function loadMarketData() {
+      const [listingsRes, blueprintsRes] = await Promise.all([
+        sb.from('listings')
+          .select('*, profiles(region, world_name)')
+          .eq('is_active', true)
+          .order('price_solari', { ascending: true }),
+        sb.from('blueprints')
+          .select('*, profiles(region, world_name)')
+          .eq('is_active', true)
+          .order('price_solari', { ascending: true })
+      ]);
 
-      if (!error && data) {
-        allListings = data;
-        updateUserCapBadge();
-        renderTicker();
-        renderDirectory();
+      if (!listingsRes.error && listingsRes.data) {
+        allListings = listingsRes.data;
       }
+      if (!blueprintsRes.error && blueprintsRes.data) {
+        allBlueprints = blueprintsRes.data;
+      }
+
+      updateUserCapBadge();
+      renderTicker();
+      renderDirectory();
     }
 
-    function getBorderClassForCategory(category) {
-      return category === 'Blueprints'
-        ? 'border-sky-500/60 hover:border-sky-400'
-        : 'border-amber-600/50 hover:border-amber-400';
+    function buildDirectoryEntries(activeListings, activeBlueprints, regionFilter, hideOwn) {
+      const commodityEntries = ITEMS.map(item => {
+        const rows = activeListings
+          .filter(r => r.item_id === item.id)
+          .filter(r => regionFilter === 'ALL' || getRowRegion(r) === regionFilter)
+          .filter(r => !(hideOwn && currentUser && r.user_id === currentUser.id))
+          .sort((a, b) => Number(a.price_solari) - Number(b.price_solari));
+
+        const prices = rows.map(r => Number(r.price_solari) || 0).filter(p => p > 0);
+        const cheapest = prices.length ? prices[0] : null;
+        const median = prices.length ? computeMedian(prices) : null;
+        const totalQty = rows.reduce((sum, r) => sum + (Number(r.quantity) || 0), 0);
+        const worlds = [...new Set(rows.map(r => getRowWorld(r)))];
+        const cat = item.category || 'COMMODITY';
+
+        return {
+          kind: 'commodity',
+          id: item.id,
+          name: item.name,
+          ticker: item.ticker,
+          tier: '',
+          category: cat,
+          badgeLabel: cat === 'SCHEMATIC' ? 'Schematic' : 'Commodity',
+          isBlueprint: cat === 'SCHEMATIC',
+          href: `item.html?item=${encodeURIComponent(item.id)}`,
+          rows,
+          cheapest,
+          median,
+          totalQty,
+          worlds
+        };
+      });
+
+      const bpGroups = new Map();
+      activeBlueprints
+        .filter(r => regionFilter === 'ALL' || getRowRegion(r) === regionFilter)
+        .filter(r => !(hideOwn && currentUser && r.user_id === currentUser.id))
+        .forEach(row => {
+          const name = (row.blueprint_name || 'Unknown Blueprint').trim();
+          const effCat = getEffectiveBpCategory(row);
+          const tier = (row.tier || '').trim();
+          const key = `${name.toLowerCase()}||${effCat}||${tier.toLowerCase()}`;
+
+          if (!bpGroups.has(key)) {
+            bpGroups.set(key, {
+              kind: 'blueprint',
+              id: toIconSlug(name),
+              rawName: name,
+              name: tier ? `${name} (${tier})` : name,
+              ticker: effCat,
+              tier,
+              category: effCat,
+              badgeLabel: effCat,
+              isBlueprint: true,
+              href: `item.html?bp=${encodeURIComponent(name)}&cat=${encodeURIComponent(effCat)}${tier ? `&tier=${encodeURIComponent(tier)}` : ''}`,
+              rows: []
+            });
+          }
+          bpGroups.get(key).rows.push(row);
+        });
+
+      const blueprintEntries = [...bpGroups.values()].map(entry => {
+        const sortedRows = entry.rows.sort((a, b) => Number(a.price_solari) - Number(b.price_solari));
+        const prices = sortedRows.map(r => Number(r.price_solari) || 0).filter(p => p > 0);
+        const cheapest = prices.length ? prices[0] : null;
+        const median = prices.length ? computeMedian(prices) : null;
+        const totalQty = sortedRows.reduce((sum, r) => sum + (Number(r.quantity || 1) || 1), 0);
+        const worlds = [...new Set(sortedRows.map(r => getRowWorld(r)))];
+
+        return {
+          ...entry,
+          rows: sortedRows,
+          cheapest,
+          median,
+          totalQty,
+          worlds
+        };
+      });
+
+      return [...commodityEntries, ...blueprintEntries];
+    }
+
+    function getBorderClass(entry) {
+      if (entry.kind === 'blueprint' || entry.category === 'SCHEMATIC') {
+        return 'border-sky-500/60 hover:border-sky-400';
+      }
+      return 'border-amber-600/50 hover:border-amber-400';
     }
 
     function renderDirectory() {
@@ -668,90 +956,67 @@
       const grid = document.getElementById('directoryGrid');
       const countEl = document.getElementById('directoryCount');
 
-      const activeRows = allListings.filter(isStillActive);
+      const activeListings = allListings.filter(r => isStillActive(r, LOCAL_FLAGS_KEY));
+      const activeBlueprints = allBlueprints.filter(r => isStillActive(r, LOCAL_BP_FLAGS_KEY));
 
-      const cards = ITEMS
-        .map(item => {
-          const itemRows = activeRows
-            .filter(r => r.item_id === item.id)
-            .filter(r => regionFilter === 'ALL' || getRowRegion(r) === regionFilter)
-            .filter(r => !(hideOwn && currentUser && r.user_id === currentUser.id))
-            .sort((a, b) => Number(a.price_solari) - Number(b.price_solari));
-
-          const prices = itemRows.map(r => Number(r.price_solari) || 0).filter(p => p > 0);
-          const cheapest = prices.length ? prices[0] : null;
-          const median = prices.length ? computeMedian(prices) : null;
-          const totalQty = itemRows.reduce((sum, r) => sum + (Number(r.quantity) || 0), 0);
-          const matchingWorlds = [...new Set(itemRows.map(r => getRowWorld(r)))];
-
-          return {
-            item,
-            rows: itemRows,
-            cheapest,
-            median,
-            totalQty,
-            matchingWorlds
-          };
-        })
+      const entries = buildDirectoryEntries(activeListings, activeBlueprints, regionFilter, hideOwn)
         .filter(entry => {
-          if (categoryFilter !== 'ALL' && (entry.item.category || 'Commodities') !== categoryFilter) {
-            return false;
+          if (categoryFilter === 'COMMODITY' && entry.category !== 'COMMODITY') return false;
+          if (categoryFilter === 'BLUEPRINTS_ALL' && entry.kind !== 'blueprint' && entry.category !== 'SCHEMATIC') return false;
+          if (categoryFilter !== 'ALL' && categoryFilter !== 'COMMODITY' && categoryFilter !== 'BLUEPRINTS_ALL') {
+            if (entry.category !== categoryFilter) return false;
           }
-          if (onlyActive && entry.rows.length === 0) {
-            return false;
-          }
+          if (onlyActive && entry.rows.length === 0) return false;
           if (searchQuery) {
-            const nameMatch = entry.item.name.toLowerCase().includes(searchQuery);
-            const tickerMatch = entry.item.ticker.toLowerCase().includes(searchQuery);
-            const idMatch = entry.item.id.toLowerCase().includes(searchQuery);
-            const worldMatch = entry.matchingWorlds.some(w => w.toLowerCase().includes(searchQuery));
-            if (!nameMatch && !tickerMatch && !idMatch && !worldMatch) return false;
+            const nameMatch = entry.name.toLowerCase().includes(searchQuery);
+            const rawMatch = (entry.rawName || '').toLowerCase().includes(searchQuery);
+            const tickerMatch = (entry.ticker || '').toLowerCase().includes(searchQuery);
+            const idMatch = (entry.id || '').toLowerCase().includes(searchQuery);
+            const worldMatch = entry.worlds.some(w => w.toLowerCase().includes(searchQuery));
+            if (!nameMatch && !rawMatch && !tickerMatch && !idMatch && !worldMatch) return false;
           }
           return true;
         });
 
-      countEl.textContent = `${cards.length} item${cards.length === 1 ? '' : 's'}`;
+      countEl.textContent = `${entries.length} entr${entries.length === 1 ? 'y' : 'ies'}`;
 
-      if (!cards.length) {
+      if (!entries.length) {
         grid.innerHTML = `<div class="md:col-span-2 bg-stone-900 border border-stone-800 rounded-lg p-8 text-center text-stone-500 text-sm">No commodities or blueprints match your filter.</div>`;
         return;
       }
 
-      grid.innerHTML = cards.map(({ item, rows, cheapest, median, totalQty }) => {
-        const cat = item.category || 'Commodities';
-        const borderClass = getBorderClassForCategory(cat);
-        const iconHtml = renderItemIcon(item.id, item.name, cat);
+      grid.innerHTML = entries.map(entry => {
+        const borderClass = getBorderClass(entry);
+        const iconHtml = renderItemIcon(entry.id, entry.name, entry.isBlueprint);
 
-        const cheapestText = cheapest !== null ? `${cheapest.toLocaleString()} Solari` : 'No active listings';
-        const medianText = median !== null ? `${median.toLocaleString()} Solari` : '—';
-        const badgeClass = cat === 'Blueprints'
+        const cheapestText = entry.cheapest !== null ? `${entry.cheapest.toLocaleString()} Solari` : 'No active listings';
+        const medianText = entry.median !== null ? `${entry.median.toLocaleString()} Solari` : '—';
+        const badgeClass = (entry.kind === 'blueprint' || entry.category === 'SCHEMATIC')
           ? 'bg-sky-950/80 text-sky-300 border-sky-700/50'
           : 'bg-amber-950/70 text-amber-300 border-amber-700/40';
 
-        const href = `item.html?item=${encodeURIComponent(item.id)}`;
-
         return `
-          <a href="${href}" class="group bg-stone-900 border ${borderClass} rounded-lg p-3.5 flex items-center justify-between gap-4 transition">
+          <a href="${entry.href}" class="group bg-stone-900 border ${borderClass} rounded-lg p-3.5 flex items-center justify-between gap-4 transition">
             <div class="flex items-center gap-3.5 min-w-0">
               <div class="p-1 rounded-md bg-stone-950 border ${borderClass} shrink-0">
                 ${iconHtml}
               </div>
               <div class="min-w-0">
                 <div class="flex items-center gap-2 flex-wrap">
-                  <span class="font-bold text-stone-100 group-hover:text-amber-400 transition truncate">${item.name}</span>
-                  <span class="px-1.5 py-0.5 text-[10px] font-bold rounded bg-stone-800 text-amber-400">${item.ticker}</span>
+                  <span class="font-bold text-stone-100 group-hover:text-amber-400 transition truncate">${entry.name}</span>
+                  ${entry.ticker && entry.kind === 'commodity' ? `<span class="px-1.5 py-0.5 text-[10px] font-bold rounded bg-stone-800 text-amber-400">${entry.ticker}</span>` : ''}
                 </div>
-                <div class="flex items-center gap-2 mt-1 text-xs text-stone-400">
-                  <span class="px-1.5 py-0.5 rounded border text-[10px] font-semibold ${badgeClass}">${cat}</span>
-                  <span>${rows.length} listing${rows.length === 1 ? '' : 's'}</span>
+                <div class="flex items-center gap-2 mt-1 text-xs text-stone-400 flex-wrap">
+                  <span class="px-1.5 py-0.5 rounded border text-[10px] font-semibold ${badgeClass}">${entry.badgeLabel}</span>
+                  <span>${entry.rows.length} listing${entry.rows.length === 1 ? '' : 's'}</span>
                   <span>·</span>
-                  <span>Qty ${totalQty.toLocaleString()}</span>
+                  <span>Qty ${entry.totalQty.toLocaleString()}</span>
                 </div>
               </div>
             </div>
             <div class="text-right shrink-0">
               <div class="text-[11px] uppercase tracking-wider text-stone-400">Lowest</div>
-              <div class="text-sm font-bold ${cheapest !== null ? 'text-emerald-400' : 'text-stone-500'}">${cheapestText}</div>
+              <div class="text-sm font-bold ${entry.cheapest !== null ? 'text-emerald-400' : 'text-stone-500'}">${cheapestText}</div>
               <div class="text-[11px] text-stone-400 mt-0.5">Med: <span class="text-stone-200 font-medium">${medianText}</span></div>
             </div>
           </a>
@@ -803,9 +1068,9 @@
         return;
       }
 
-      const myActiveCount = allListings.filter(r => isStillActive(r) && r.user_id === currentUser.id).length;
+      const myActiveCount = allListings.filter(r => isStillActive(r, LOCAL_FLAGS_KEY) && r.user_id === currentUser.id).length;
       if (myActiveCount >= MAX_ACTIVE_LISTINGS_PER_USER) {
-        return alert(`You already have ${MAX_ACTIVE_LISTINGS_PER_USER} active listings. Remove one or wait for a timer to expire first.`);
+        return alert(`You already have ${MAX_ACTIVE_LISTINGS_PER_USER} active commodity listings. Remove one or wait for a timer to expire first.`);
       }
 
       const days = parseInt(document.getElementById('postDays').value, 10) || 3;
@@ -842,16 +1107,88 @@
 
       document.getElementById('postPrice').value = '';
       document.getElementById('postQty').value = '';
-      loadListings();
+      loadMarketData();
+    }
+
+    async function createBlueprint(e) {
+      e.preventDefault();
+      if (!currentUser) return signInWithDiscord();
+
+      const postRegion = document.getElementById('bpPostRegion').value;
+      const selectedPostWorld = document.getElementById('bpPostWorldSelect').value;
+      const postWorldName = selectedPostWorld === '__CUSTOM__'
+        ? document.getElementById('bpPostWorldCustom').value.trim()
+        : selectedPostWorld.trim();
+
+      if (!postRegion || !postWorldName) {
+        alert('Please select or enter the Region and World you are posting on.');
+        return;
+      }
+
+      const myActiveCount = allBlueprints.filter(r => isStillActive(r, LOCAL_BP_FLAGS_KEY) && r.user_id === currentUser.id).length;
+      if (myActiveCount >= MAX_ACTIVE_LISTINGS_PER_USER) {
+        return alert(`You already have ${MAX_ACTIVE_LISTINGS_PER_USER} active blueprint listings.`);
+      }
+
+      const blueprintName = document.getElementById('bpName').value.trim();
+      const category = document.getElementById('bpCategory').value;
+      const tier = document.getElementById('bpTier').value.trim();
+      const priceSolari = parseInt(document.getElementById('bpPrice').value, 10);
+      const quantity = parseInt(document.getElementById('bpQty').value, 10) || 1;
+      const notes = document.getElementById('bpNotes').value.trim();
+      const days = parseInt(document.getElementById('bpDays').value, 10) || 3;
+      const expiresAt = new Date(Date.now() + days * 24 * 60 * 60 * 1000).toISOString();
+
+      const { error } = await sb.from('blueprints').insert({
+        user_id: currentUser.id,
+        blueprint_name: blueprintName,
+        category,
+        tier: tier || null,
+        price_solari: priceSolari,
+        quantity,
+        region: postRegion,
+        world_name: postWorldName,
+        notes: notes || null,
+        duration_days: days,
+        expires_at: expiresAt,
+        is_active: true
+      });
+
+      if (error) return alert(error.message);
+
+      if (document.getElementById('saveBpPostWorldToProfile').checked) {
+        const { error: profErr } = await sb
+          .from('profiles')
+          .upsert({ id: currentUser.id, region: postRegion, world_name: postWorldName }, { onConflict: 'id' });
+        if (!profErr) {
+          userProfile = { ...(userProfile || {}), region: postRegion, world_name: postWorldName };
+          renderAuthUI();
+        }
+      }
+
+      document.getElementById('bpName').value = '';
+      document.getElementById('bpTier').value = '';
+      document.getElementById('bpPrice').value = '';
+      document.getElementById('bpQty').value = '1';
+      document.getElementById('bpNotes').value = '';
+      loadMarketData();
     }
 
     async function init() {
       populatePostWorldOptions('Cetus');
+      populateBpPostWorldOptions('Cetus');
+
+      const params = new URLSearchParams(window.location.search);
+      const initialCat = params.get('category');
+      if (initialCat) {
+        document.getElementById('filterCategory').value = initialCat;
+      }
+
       const { data: { user } } = await sb.auth.getUser();
       currentUser = user;
       await loadUserProfile();
-      await loadListings();
-      setInterval(renderDirectory, 60000);
+      await loadMarketData();
+      setInterval(loadMarketData, 15000);
     }
 
     init();
