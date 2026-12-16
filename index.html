@@ -324,11 +324,32 @@
 
     function renderItemIcon(itemId, itemName, isBlueprint = false) {
       const slug = toIconSlug(itemId);
-      const firstSrc = isBlueprint ? `icons/${slug}.png` : `icons/commodities/${slug}.png`;
-      const secondSrc = isBlueprint ? `icons/commodities/${slug}.png` : `icons/${slug}.png`;
+      const candidates = isBlueprint
+        ? [
+            `icons/blueprints/${slug}.png`,
+            `icons/${slug}.png`,
+            `icons/commodities/${slug}.png`,
+            `icons/blueprints/${slug}.png.png`,
+            `icons/${slug}.png.png`,
+            `icons/commodities/${slug}.png.png`,
+            `${slug}.png`,
+            `icons/fallback.png`
+          ]
+        : [
+            `icons/commodities/${slug}.png`,
+            `icons/${slug}.png`,
+            `icons/blueprints/${slug}.png`,
+            `icons/commodities/${slug}.png.png`,
+            `icons/${slug}.png.png`,
+            `icons/blueprints/${slug}.png.png`,
+            `${slug}.png`,
+            `icons/fallback.png`
+          ];
+
+      const encodedList = encodeURIComponent(JSON.stringify(candidates));
       const safeAlt = String(itemName || itemId || 'Item').replace(/"/g, '&quot;');
 
-      return `<img src="${firstSrc}" alt="${safeAlt}" loading="lazy" data-step="0" onerror="if(this.dataset.step==='0'){this.dataset.step='1';this.src='${secondSrc}';}else if(this.dataset.step==='1'){this.dataset.step='2';this.src='icons/fallback.png';}else if(this.dataset.step!=='done'){this.dataset.step='done';this.src='${INLINE_SVG_FALLBACK}';}" class="w-12 h-12 rounded object-cover shrink-0 bg-stone-950" />`;
+      return `<img src="${candidates[0]}" alt="${safeAlt}" loading="lazy" data-candidates="${encodedList}" data-idx="0" onerror="const list=JSON.parse(decodeURIComponent(this.dataset.candidates));const next=Number(this.dataset.idx)+1;if(next<list.length){this.dataset.idx=String(next);this.src=list[next];}else if(this.dataset.idx!=='done'){this.dataset.idx='done';this.src='${INLINE_SVG_FALLBACK}';}" class="w-12 h-12 rounded object-cover shrink-0 bg-stone-950" />`;
     }
 
     const WORLDS_BY_REGION = {
