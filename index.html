@@ -172,8 +172,7 @@
       <!-- Blueprint Form -->
       <form id="blueprintPostForm" onsubmit="createBlueprint(event)" class="hidden space-y-3">
         <div class="grid grid-cols-1 md:grid-cols-6 gap-3">
-          <input id="bpName" type="text" required placeholder="Blueprint / Augment Name (e.g. Quickloader)" class="md:col-span-2 bg-stone-950 border border-stone-700 rounded px-3 py-2 text-sm" />
-          <select id="bpCategory" required class="bg-stone-950 border border-stone-700 rounded px-3 py-2 text-sm">
+          <select id="bpCategory" onchange="populateBpNameOptions()" required class="bg-stone-950 border border-stone-700 rounded px-3 py-2 text-sm">
             <option value="AUGMENT">AUGMENT</option>
             <option value="ARMOR" selected>ARMOR</option>
             <option value="WEAPON">WEAPON</option>
@@ -182,6 +181,10 @@
             <option value="SCHEMATIC">SCHEMATIC</option>
             <option value="OTHER">OTHER</option>
           </select>
+          <div class="md:col-span-2 space-y-2">
+            <select id="bpNameSelect" onchange="handleBpNameSelectChange()" required class="w-full bg-stone-950 border border-stone-700 rounded px-3 py-2 text-sm"></select>
+            <input id="bpNameCustom" type="text" placeholder="Enter custom blueprint / augment name..." class="hidden w-full bg-stone-950 border border-stone-700 rounded px-3 py-2 text-sm" />
+          </div>
           <input id="bpTier" type="text" placeholder="Tier (e.g. T5, Unique)" class="bg-stone-950 border border-stone-700 rounded px-3 py-2 text-sm" />
           <input id="bpPrice" type="number" min="1" required placeholder="Solari price" class="bg-stone-950 border border-stone-700 rounded px-3 py-2 text-sm" />
           <input id="bpQty" type="number" min="1" value="1" required placeholder="Qty" class="bg-stone-950 border border-stone-700 rounded px-3 py-2 text-sm" />
@@ -445,6 +448,246 @@
       "vulcan gau-92 overclocked feed", "vulcan gau-92 sprayer",
       "weighted core", "wintercoat plating", "woven reinforcement"
     ]);
+
+    function formatTitleCase(str) {
+      return str.replace(/\b([a-z])([a-z0-9]*)/gi, (_, first, rest) => {
+        const word = first + rest;
+        if (/^(m11|fk7|44|38|92)$/i.test(word)) return word.toUpperCase();
+        return first.toUpperCase() + rest.toLowerCase();
+      });
+    }
+
+    const BLUEPRINT_CATALOG = {
+      AUGMENT: [...AUGMENT_NAMES].map(formatTitleCase).sort((a, b) => a.localeCompare(b)),
+      ARMOR: [
+        "Acaronian Boots",
+        "Acaronian Chestpiece",
+        "Acaronian Gauntlets",
+        "Acaronian Helmet",
+        "Acaronian Pants",
+        "Aren's Boots",
+        "Aren's Chestpiece",
+        "Aren's Gloves",
+        "Aren's Mask",
+        "Aren's Pants",
+        "Collector Gloves",
+        "Hollower Stillsuit Boots",
+        "Hollower Stillsuit Garment",
+        "Hollower Stillsuit Gloves",
+        "Hollower Stillsuit Mask",
+        "Idaho Softstep Boots",
+        "Improved Reaper Gloves",
+        "Inkvine Boots",
+        "Inkvine Gauntlets",
+        "Inkvine Jacket",
+        "Inkvine Mask",
+        "Inkvine Pants",
+        "Iri's Gauntlets",
+        "Karak's Boots",
+        "Karak's Gauntlets",
+        "Karak's Helmet",
+        "Karak's Jacket",
+        "Karak's Pants",
+        "Kel's Stillsuit Boots",
+        "Kel's Stillsuit Garment",
+        "Kel's Stillsuit Gloves",
+        "Kel's Stillsuit Mask",
+        "Maraqeb Stillsuit Boots",
+        "Maraqeb Stillsuit Garment",
+        "Maraqeb Stillsuit Gloves",
+        "Maraqeb Stillsuit Mask",
+        "Mendia's Boots",
+        "Mendia's Gauntlets",
+        "Menol's Stillsuit Boots",
+        "Menol's Stillsuit Garment",
+        "Menol's Stillsuit Gloves",
+        "Menol's Stillsuit Mask",
+        "Oathbreaker Boots",
+        "Oathbreaker Chestpiece",
+        "Oathbreaker Gauntlets",
+        "Oathbreaker Headwrap",
+        "Oathbreaker Pants",
+        "Phantom Whisper Chestpiece",
+        "Phantom Whisper Helm",
+        "Power Gauntlets",
+        "Quirth's Boots",
+        "Quirth's Gauntlets",
+        "Quirth's Helmet",
+        "Reaper Gloves",
+        "Shadrath's Stillsuit Boots",
+        "Shadrath's Stillsuit Garment",
+        "Shadrath's Stillsuit Gloves",
+        "Shock Gauntlets",
+        "Skin-Lined Jacket",
+        "Syndicate Boots",
+        "Syndicate Chestpiece",
+        "Syndicate Gauntlets",
+        "Syndicate Helmet",
+        "Syndicate Pants",
+        "Ta'lab Softstep Boots",
+        "Thermal Stabilizer",
+        "Thermo-cap",
+        "Potent Thermo-cap"
+      ].sort((a, b) => a.localeCompare(b)),
+      WEAPON: [
+        "A Dart for Every Man",
+        "Abulurd's Rapture",
+        "Adept Burst Drill Shot",
+        "Adept Disruptor Pistol",
+        "Ambition",
+        "Aren's Vengeance",
+        "Artisan Disruptor Pistol",
+        "Assassin's Rifle",
+        "Avalanche",
+        "Bewt's Retinue",
+        "Bjondax Hunter",
+        "Blind Fury",
+        "Borderspitter",
+        "Branding Blade",
+        "Breath of the Gloom",
+        "Broken Chain",
+        "Cairn's Due",
+        "Calibrant",
+        "Callie's Breaker",
+        "Cauterizer",
+        "Consequence",
+        "Denira's Gift",
+        "Disruptor Snubnose",
+        "Doom Watcher",
+        "Dunewatcher",
+        "Eel's Tooth",
+        "Fila's Regret",
+        "Firedamp",
+        "Five Fingers TripleShot Rifle",
+        "Fufir's Best",
+        "Halleck's Pick",
+        "Hawat's Counter",
+        "Hell-Fury Pistol",
+        "House Burst Drill Shot",
+        "House Disruptor Pistol",
+        "Idaho's Lesson",
+        "Kaleff's Drinker",
+        "Leech's Maw",
+        "Legion Tattoo",
+        "Melena's Chorus",
+        "Ordos's Auger",
+        "Orlek's Tab",
+        "Paid in Full",
+        "Perforator",
+        "Pipe Cleaner",
+        "Poison Mist",
+        "Prescient Edge",
+        "Quietus",
+        "Regis Disruptor Pistol",
+        "Regis Tripleshot Repeating Rifle",
+        "Ripper",
+        "Scipio's Drinker",
+        "Scrubber",
+        "Searing Shiv",
+        "Seb's Kisser",
+        "Serpent's Fang",
+        "Shellburster",
+        "Shock-sword",
+        "Shredder",
+        "Spitting Cobra",
+        "The Ancient Way",
+        "The Angry Adder",
+        "The Beast's Tithe",
+        "The Hateful Barker",
+        "The Last Joint",
+        "The Na-Baron's Choice",
+        "Way of the Fallen",
+        "Way of the Lost",
+        "Way of the Wanderer",
+        "Wormbait",
+        "Zaal's Companion"
+      ].sort((a, b) => a.localeCompare(b)),
+      VEHICLE: [
+        "Bigger Buggy Boot Mk3",
+        "Bigger Buggy Boot Mk4",
+        "Bigger Buggy Boot Mk5",
+        "Bloodshot Buggy Engine Mk5",
+        "Focused Buggy Cutteray Mk3",
+        "Focused Buggy Cutteray Mk5",
+        "Mohandis Sandbike Engine Mk1",
+        "Mohandis Sandbike Engine Mk2",
+        "Night Rider Sandbike Boost Mk2"
+      ].sort((a, b) => a.localeCompare(b)),
+      BASE: [
+        "Nunatak Doorwarden"
+      ].sort((a, b) => a.localeCompare(b)),
+      SCHEMATIC: [
+        "Schematic Pattern Grade 2",
+        "Schematic Pattern Grade 3",
+        "Schematic Pattern Grade 4",
+        "Schematic Pattern Grade 5"
+      ],
+      OTHER: [
+        "Buoyant Reaper Mk2",
+        "Buoyant Reaper Mk3",
+        "Buoyant Reaper Mk4",
+        "Collapsible Dew Reaper Mk4",
+        "Compact Compactor Mk3",
+        "Compact Compactor Mk5",
+        "Filter Extractor Mk3",
+        "Filter Extractor Mk4",
+        "Glutton's Bloodbag",
+        "Glutton's Drinker",
+        "Hajra Literjon Mk1",
+        "Hajra Literjon Mk2",
+        "Hajra Literjon Mk3",
+        "Handheld Life Scanner Mk3",
+        "Impure Extractor Mk5",
+        "Moscaret Blood Bag",
+        "Old Sparky Mk1",
+        "Old Sparky Mk2",
+        "Old Sparky Mk3",
+        "Scipio's Bloodbag",
+        "Sim's Cutter",
+        "Tarl Cutteray",
+        "The Emperor's Wings Mk1",
+        "The Emperor's Wings Mk2",
+        "The Emperor's Wings Mk3",
+        "The Emperor's Wings Mk4",
+        "The Emperor's Wings Mk5",
+        "The Tapper"
+      ].sort((a, b) => a.localeCompare(b))
+    };
+
+    function populateBpNameOptions() {
+      const cat = document.getElementById('bpCategory').value;
+      const selectEl = document.getElementById('bpNameSelect');
+      const customEl = document.getElementById('bpNameCustom');
+      const list = BLUEPRINT_CATALOG[cat] || [];
+
+      const optionsHtml = [
+        `<option value="" disabled selected>Select ${cat.toLowerCase()} blueprint...</option>`,
+        ...list.map(name => `<option value="${name.replace(/"/g, '&quot;')}">${name}</option>`),
+        `<option value="__CUSTOM__">Other / Custom Blueprint...</option>`
+      ].join('');
+
+      selectEl.innerHTML = optionsHtml;
+      customEl.classList.add('hidden');
+      customEl.required = false;
+      customEl.value = '';
+    }
+
+    function handleBpNameSelectChange() {
+      const selectEl = document.getElementById('bpNameSelect');
+      const customEl = document.getElementById('bpNameCustom');
+      if (selectEl.value === '__CUSTOM__') {
+        customEl.classList.remove('hidden');
+        customEl.required = true;
+        customEl.focus();
+      } else {
+        customEl.classList.add('hidden');
+        customEl.required = false;
+        customEl.value = '';
+      }
+    }
+
+    window.populateBpNameOptions = populateBpNameOptions;
+    window.handleBpNameSelectChange = handleBpNameSelectChange;
 
     const ITEMS = [
       { id: 'agave-seeds', name: 'Agave Seeds', ticker: 'AGAV', category: 'COMMODITY' },
@@ -1148,7 +1391,16 @@
         return alert(`You already have ${MAX_ACTIVE_LISTINGS_PER_USER} active blueprint listings.`);
       }
 
-      const blueprintName = document.getElementById('bpName').value.trim();
+      const selectedBp = document.getElementById('bpNameSelect').value;
+      const blueprintName = selectedBp === '__CUSTOM__'
+        ? document.getElementById('bpNameCustom').value.trim()
+        : selectedBp.trim();
+
+      if (!blueprintName) {
+        alert('Please select or enter a Blueprint / Augment name.');
+        return;
+      }
+
       const category = document.getElementById('bpCategory').value;
       const tier = document.getElementById('bpTier').value.trim();
       const priceSolari = parseInt(document.getElementById('bpPrice').value, 10);
@@ -1184,7 +1436,7 @@
         }
       }
 
-      document.getElementById('bpName').value = '';
+      populateBpNameOptions();
       document.getElementById('bpTier').value = '';
       document.getElementById('bpPrice').value = '';
       document.getElementById('bpQty').value = '1';
@@ -1193,6 +1445,7 @@
     }
 
     async function init() {
+      populateBpNameOptions();
       populatePostWorldOptions('Cetus');
       populateBpPostWorldOptions('Cetus');
 
