@@ -3,9 +3,23 @@
 <head>
   <meta charset="UTF-8" />
   <meta name="viewport" content="width=device-width, initial-scale=1.0" />
-  <title>Arrakis Exchange — Dune: Awakening Blueprints &amp; Schematics</title>
+  <title>Arrakis Exchange — Dune: Awakening Trade Directory</title>
   <script src="https://cdn.tailwindcss.com"></script>
   <script src="https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2"></script>
+  <style>
+    @keyframes tickerScroll {
+      0% { transform: translateX(0%); }
+      100% { transform: translateX(-50%); }
+    }
+    .ticker-track {
+      display: flex;
+      width: max-content;
+      animation: tickerScroll 36s linear infinite;
+    }
+    .ticker-track:hover {
+      animation-play-state: paused;
+    }
+  </style>
 </head>
 <body class="bg-stone-950 text-stone-100 min-h-screen font-sans">
 
@@ -13,17 +27,17 @@
   <header class="border-b border-amber-900/40 bg-stone-900/80 sticky top-0 z-10 backdrop-blur">
     <div class="max-w-6xl mx-auto px-4 py-4 flex flex-wrap items-center justify-between gap-4">
       <div>
-        <h1 class="text-2xl font-bold tracking-wider text-amber-500 uppercase">Arrakis Exchange — Blueprints</h1>
-        <p class="text-xs text-stone-400">Dune: Awakening Blueprint, Augment &amp; Schematic Price Board by World</p>
+        <h1 class="text-2xl font-bold tracking-wider text-amber-500 uppercase">Arrakis Exchange</h1>
+        <p class="text-xs text-stone-400">Dune: Awakening Trade Centre · Commodities &amp; Blueprints by World</p>
       </div>
       <div id="authSection" class="flex flex-wrap items-center gap-3">
-        <a href="index.html" class="bg-stone-800 hover:bg-stone-700 border border-amber-700/50 text-amber-400 font-semibold px-4 py-2 rounded text-sm transition">
-          Commodities
+        <a href="blueprints.html" class="bg-stone-800 hover:bg-stone-700 border border-sky-700/50 text-sky-400 font-semibold px-4 py-2 rounded text-sm transition">
+          Blueprints
         </a>
         <a href="bp-averages.html" class="bg-stone-800 hover:bg-stone-700 border border-sky-700/50 text-sky-300 font-semibold px-4 py-2 rounded text-sm transition">
           BP Averages
         </a>
-        <a href="averages.html" class="bg-stone-800 hover:bg-stone-700 border border-amber-700/50 text-amber-300 font-semibold px-4 py-2 rounded text-sm transition">
+        <a href="averages.html" class="bg-stone-800 hover:bg-stone-700 border border-amber-700/50 text-amber-400 font-semibold px-4 py-2 rounded text-sm transition">
           Market Averages
         </a>
         <a href="history.html" class="bg-stone-800 hover:bg-stone-700 border border-emerald-700/50 text-emerald-400 font-semibold px-4 py-2 rounded text-sm transition">
@@ -34,31 +48,51 @@
         </button>
       </div>
     </div>
+
+    <!-- NYSE-Style Live Median Ticker -->
+    <div class="border-t border-stone-800/90 bg-stone-950/95 overflow-hidden py-2">
+      <div class="max-w-6xl mx-auto px-4 flex items-center gap-3">
+        <span class="shrink-0 text-[11px] font-bold uppercase tracking-wider px-2 py-0.5 rounded bg-amber-950 text-amber-400 border border-amber-700/50">
+          CHOAM MEDIAN
+        </span>
+        <div class="overflow-hidden flex-1">
+          <div id="tickerTrack" class="ticker-track text-xs text-stone-300">
+            <span class="mx-4 text-stone-500">Loading live commodity prices...</span>
+          </div>
+        </div>
+      </div>
+    </div>
   </header>
 
   <!-- Main Container -->
   <main class="max-w-6xl mx-auto px-4 py-6 space-y-6">
 
-    <!-- Filters Bar -->
+    <!-- TTC-Style Search & Filter Bar -->
     <section class="bg-stone-900 border border-stone-800 rounded-lg p-4 space-y-3">
       <div class="grid grid-cols-1 md:grid-cols-4 gap-3">
+        <div class="md:col-span-2">
+          <label class="block text-xs text-stone-400 mb-1">Search Commodities &amp; Blueprints</label>
+          <input id="filterSearch" oninput="renderDirectory()" type="text" placeholder="Search name, tier, ticker, or World (e.g. Quickloader, Cetus)..." class="w-full bg-stone-950 border border-stone-700 rounded px-3 py-2 text-sm" />
+        </div>
+
         <div>
           <label class="block text-xs text-stone-400 mb-1">Category</label>
-          <select id="filterCategory" onchange="renderBlueprints()" class="w-full bg-stone-950 border border-stone-700 rounded px-3 py-2 text-sm">
-            <option value="ALL">All Categories</option>
-            <option value="AUGMENT">Augment</option>
+          <select id="filterCategory" onchange="renderDirectory()" class="w-full bg-stone-950 border border-stone-700 rounded px-3 py-2 text-sm">
+            <option value="ALL">All Entries</option>
+            <option value="COMMODITY">Commodities</option>
+            <option value="BLUEPRINTS_ALL">All Blueprints &amp; Augments</option>
+            <option value="AUGMENT">Augments</option>
+            <option value="WEAPON">Weapons</option>
             <option value="ARMOR">Armor</option>
-            <option value="WEAPON">Weapon</option>
-            <option value="VEHICLE">Vehicle</option>
+            <option value="VEHICLE">Vehicles</option>
+            <option value="SCHEMATIC">Schematics</option>
             <option value="BASE">Base / Crafting</option>
-            <option value="SCHEMATIC">Schematic</option>
-            <option value="OTHER">Other</option>
           </select>
         </div>
 
         <div>
           <label class="block text-xs text-stone-400 mb-1">Region</label>
-          <select id="filterRegion" onchange="renderBlueprints()" class="w-full bg-stone-950 border border-stone-700 rounded px-3 py-2 text-sm">
+          <select id="filterRegion" onchange="renderDirectory()" class="w-full bg-stone-950 border border-stone-700 rounded px-3 py-2 text-sm">
             <option value="ALL">All Regions</option>
             <option value="NA">North America</option>
             <option value="EU">Europe</option>
@@ -67,99 +101,41 @@
             <option value="SA">South America</option>
           </select>
         </div>
-
-        <div>
-          <label class="block text-xs text-stone-400 mb-1">Tier</label>
-          <select id="filterTier" onchange="renderBlueprints()" class="w-full bg-stone-950 border border-stone-700 rounded px-3 py-2 text-sm">
-            <option value="ALL">All Tiers</option>
-            <option value="T1">T1</option>
-            <option value="T2">T2</option>
-            <option value="T3">T3</option>
-            <option value="T4">T4</option>
-            <option value="T5">T5</option>
-            <option value="T6">T6</option>
-            <option value="UNIQUE">Unique</option>
-          </select>
-        </div>
-
-        <div>
-          <label class="block text-xs text-stone-400 mb-1">Search Blueprint or World</label>
-          <input id="filterSearch" oninput="renderBlueprints()" type="text" placeholder="e.g. Quickloader or Cetus..." class="w-full bg-stone-950 border border-stone-700 rounded px-3 py-2 text-sm" />
-        </div>
       </div>
 
       <div class="flex flex-wrap items-center justify-between gap-3 pt-1 text-xs">
-        <label class="inline-flex items-center gap-2 text-stone-300 cursor-pointer select-none">
-          <input id="hideOwnBlueprints" type="checkbox" onchange="renderBlueprints()" class="rounded border-stone-700 bg-stone-950 text-amber-500 focus:ring-0" />
-          <span>Hide my own blueprint listings</span>
-        </label>
-        <div class="flex items-center gap-4">
-          <button type="button" onclick="loadBlueprints()" class="text-sky-400 hover:text-sky-300 underline">
-            Refresh Now
-          </button>
-          <button type="button" onclick="resetFilters()" class="text-amber-400 hover:text-amber-300 underline">
-            Reset Filters
-          </button>
+        <div class="flex flex-wrap items-center gap-4">
+          <label class="inline-flex items-center gap-2 text-stone-300 cursor-pointer select-none">
+            <input id="onlyActiveListings" type="checkbox" onchange="renderDirectory()" class="rounded border-stone-700 bg-stone-950 text-amber-500 focus:ring-0" />
+            <span>Only items with active listings</span>
+          </label>
+          <label class="inline-flex items-center gap-2 text-stone-300 cursor-pointer select-none">
+            <input id="hideOwnListings" type="checkbox" onchange="renderDirectory()" class="rounded border-stone-700 bg-stone-950 text-amber-500 focus:ring-0" />
+            <span>Exclude my own listings from price stats</span>
+          </label>
         </div>
+        <button type="button" onclick="resetFilters()" class="text-amber-400 hover:text-amber-300 underline">
+          Reset Filters
+        </button>
       </div>
     </section>
 
-    <!-- Blueprint Price Summary -->
-    <section class="bg-stone-900 border border-stone-800 rounded-lg p-4">
-      <div class="flex flex-wrap items-center justify-between gap-2 mb-3">
-        <h2 class="text-xs font-bold uppercase tracking-wider text-sky-400">
-          Blueprint Price Range — <span id="bpRangeLabel" class="text-stone-200">All Blueprints</span>
-        </h2>
-        <span class="text-[11px] text-stone-400">Auto-syncs every 10s · Sorted cheapest to most expensive · Flagged &amp; expired auto-hide</span>
-      </div>
-      <div class="grid grid-cols-1 sm:grid-cols-3 gap-3 text-xs">
-        <div class="bg-stone-950 border border-emerald-900/50 rounded p-3">
-          <div class="text-emerald-400 font-semibold uppercase text-[11px]">Cheapest Listing</div>
-          <div id="lowestBpPriceText" class="text-base font-bold text-stone-100 mt-1">—</div>
-          <div id="lowestBpMetaText" class="text-stone-400 mt-0.5 truncate">—</div>
-        </div>
-        <div class="bg-stone-950 border border-rose-900/50 rounded p-3">
-          <div class="text-rose-400 font-semibold uppercase text-[11px]">Most Expensive Listing</div>
-          <div id="highestBpPriceText" class="text-base font-bold text-stone-100 mt-1">—</div>
-          <div id="highestBpMetaText" class="text-stone-400 mt-0.5 truncate">—</div>
-        </div>
-        <div class="bg-stone-950 border border-stone-800 rounded p-3">
-          <div class="text-amber-400 font-semibold uppercase text-[11px]">Median / Count</div>
-          <div id="medianBpPriceText" class="text-base font-bold text-stone-100 mt-1">—</div>
-          <div id="bpCountText" class="text-stone-400 mt-0.5">0 active blueprints</div>
-        </div>
-      </div>
-    </section>
-
-    <!-- Post Blueprint Form (Shown when logged in) -->
-    <section id="postBlueprintBox" class="hidden bg-stone-900 border border-sky-700/50 rounded-lg p-4 space-y-4">
+    <!-- Post Commodity Form (Shown when logged in) -->
+    <section id="postOrderBox" class="hidden bg-stone-900 border border-amber-700/50 rounded-lg p-4 space-y-4">
       <div class="flex flex-wrap items-center justify-between gap-2">
-        <h2 class="text-sm font-bold uppercase tracking-wider text-sky-400">Post In-Game Blueprint</h2>
+        <h2 class="text-sm font-bold uppercase tracking-wider text-amber-400">Post In-Game Market Commodity</h2>
         <div class="flex flex-wrap items-center gap-2 text-xs">
           <span id="traderWorldBadge" class="text-stone-300 bg-stone-950 border border-stone-800 px-2.5 py-1 rounded">World not set</span>
           <button type="button" onclick="openWorldModal()" class="text-amber-400 hover:text-amber-300 underline">Change Default World</button>
           <span id="activeCapBadge" class="text-stone-400">0 / 50 active</span>
         </div>
       </div>
-
-      <form onsubmit="createBlueprint(event)" class="space-y-3">
+      <form onsubmit="createListing(event)" class="space-y-3">
         <div class="grid grid-cols-1 md:grid-cols-6 gap-3">
-          <input id="bpName" type="text" required placeholder="Blueprint / Augment Name (e.g. Quickloader)" class="md:col-span-2 bg-stone-950 border border-stone-700 rounded px-3 py-2 text-sm" />
-          <select id="bpCategory" required class="bg-stone-950 border border-stone-700 rounded px-3 py-2 text-sm">
-            <option value="AUGMENT">AUGMENT</option>
-            <option value="ARMOR" selected>ARMOR</option>
-            <option value="WEAPON">WEAPON</option>
-            <option value="VEHICLE">VEHICLE</option>
-            <option value="BASE">BASE</option>
-            <option value="SCHEMATIC">SCHEMATIC</option>
-            <option value="OTHER">OTHER</option>
-          </select>
-          <input id="bpTier" type="text" placeholder="Tier (e.g. T5, Unique)" class="bg-stone-950 border border-stone-700 rounded px-3 py-2 text-sm" />
-          <input id="bpPrice" type="number" min="1" required placeholder="Solari price" class="bg-stone-950 border border-stone-700 rounded px-3 py-2 text-sm" />
-          <input id="bpQty" type="number" min="1" value="1" required placeholder="Qty" class="bg-stone-950 border border-stone-700 rounded px-3 py-2 text-sm" />
-
-          <input id="bpNotes" type="text" placeholder="Notes (optional, e.g. roll stats)" class="md:col-span-4 bg-stone-950 border border-stone-700 rounded px-3 py-2 text-sm" />
-          <select id="bpDays" class="bg-stone-950 border border-stone-700 rounded px-3 py-2 text-sm">
+          <select id="postItem" required class="md:col-span-2 bg-stone-950 border border-stone-700 rounded px-3 py-2 text-sm"></select>
+          <input id="postPrice" type="number" min="1" required placeholder="Solari / unit" class="bg-stone-950 border border-stone-700 rounded px-3 py-2 text-sm" />
+          <input id="postQty" type="number" min="1" required placeholder="Quantity" class="bg-stone-950 border border-stone-700 rounded px-3 py-2 text-sm" />
+          <select id="postDays" class="bg-stone-950 border border-stone-700 rounded px-3 py-2 text-sm">
             <option value="1">1 Day Left</option>
             <option value="2">2 Days Left</option>
             <option value="3" selected>3 Days Left</option>
@@ -168,7 +144,7 @@
             <option value="10">10 Days Left</option>
             <option value="14">14 Days Left</option>
           </select>
-          <button type="submit" class="bg-sky-500 hover:bg-sky-400 text-stone-950 font-bold rounded px-4 py-2 text-sm">Post Blueprint</button>
+          <button type="submit" class="bg-amber-600 hover:bg-amber-500 text-stone-950 font-bold rounded px-4 py-2 text-sm">Post Listing</button>
         </div>
 
         <div class="flex flex-wrap items-center gap-2 pt-1 text-xs">
@@ -183,32 +159,54 @@
           <select id="postWorldSelect" onchange="handlePostWorldSelectChange()" required class="bg-stone-950 border border-stone-700 rounded px-2.5 py-1.5 text-xs"></select>
           <input id="postWorldCustom" type="text" placeholder="Custom World name..." class="hidden bg-stone-950 border border-stone-700 rounded px-2.5 py-1.5 text-xs" />
           <label class="inline-flex items-center gap-1.5 text-stone-300 cursor-pointer select-none ml-auto">
-            <input id="savePostWorldToProfile" type="checkbox" class="rounded border-stone-700 bg-stone-950 text-sky-500 focus:ring-0" />
+            <input id="savePostWorldToProfile" type="checkbox" class="rounded border-stone-700 bg-stone-950 text-amber-500 focus:ring-0" />
             <span>Also update my default profile world</span>
           </label>
         </div>
       </form>
     </section>
 
-    <!-- Blueprints Table -->
-    <section class="bg-stone-900 border border-stone-800 rounded-lg overflow-hidden">
-      <div class="overflow-x-auto">
-        <table class="w-full text-left text-sm">
-          <thead class="bg-stone-950 text-stone-400 uppercase text-xs border-b border-stone-800">
-            <tr>
-              <th class="px-4 py-3">Blueprint / Augment</th>
-              <th class="px-4 py-3">Category / Tier</th>
-              <th class="px-4 py-3">Price</th>
-              <th class="px-4 py-3">Qty</th>
-              <th class="px-4 py-3">Region / World</th>
-              <th class="px-4 py-3">Time Left</th>
-              <th class="px-4 py-3 text-right">Action</th>
-            </tr>
-          </thead>
-          <tbody id="blueprintsBody" class="divide-y divide-stone-800">
-            <tr><td colspan="7" class="px-4 py-8 text-center text-stone-500">Loading blueprint listings...</td></tr>
-          </tbody>
-        </table>
+    <!-- TTC 2-Column Card Grid -->
+    <section class="space-y-3">
+      <div class="flex flex-wrap items-center justify-between gap-2">
+        <h2 class="text-xs font-bold uppercase tracking-wider text-amber-400">
+          Trade Directory — <span id="directoryCount" class="text-stone-200">Loading...</span>
+        </h2>
+        <span class="text-[11px] text-stone-400">Click any card to view sorted listings &amp; price breakdown</span>
+      </div>
+
+      <div id="directoryGrid" class="grid grid-cols-1 md:grid-cols-2 gap-3">
+        <div class="md:col-span-2 bg-stone-900 border border-stone-800 rounded-lg p-8 text-center text-stone-500 text-sm">
+          Loading directory entries...
+        </div>
+      </div>
+    </section>
+
+    <!-- Simple How It Works Guide at Bottom -->
+    <section class="bg-stone-900 border border-stone-800 rounded-lg p-5 space-y-3">
+      <h2 class="text-sm font-bold uppercase tracking-wider text-amber-400">How Arrakis Exchange Works</h2>
+      <p class="text-xs text-stone-400">
+        All actual buying and selling happens safely through the in-game CHOAM Exchange for Solari. Click any item card to open its full listings breakdown sorted from lowest to highest price, or check <a href="averages.html" class="text-amber-400 underline">Market Averages</a>, <a href="bp-averages.html" class="text-sky-300 underline">BP Averages</a>, <a href="history.html" class="text-emerald-400 underline">Price History</a>, and <a href="blueprints.html" class="text-sky-400 underline">Blueprints</a>.
+      </p>
+      <div class="grid grid-cols-1 md:grid-cols-3 gap-3 text-xs">
+        <div class="bg-stone-950 border border-stone-800 rounded p-3 space-y-1">
+          <div class="font-bold text-amber-400">1. Browse &amp; Inspect</div>
+          <p class="text-stone-300">
+            Search or filter commodities and blueprints in the 2-column directory, then click any card to view active listings from cheapest to priciest.
+          </p>
+        </div>
+        <div class="bg-stone-950 border border-stone-800 rounded p-3 space-y-1">
+          <div class="font-bold text-emerald-400">2. Discord Sign-In &amp; Post</div>
+          <p class="text-stone-300">
+            Sign in with Discord, pick your Region and World, and post in-game CHOAM Exchange prices, quantities, and 1–14 day timers (up to 50 active).
+          </p>
+        </div>
+        <div class="bg-stone-950 border border-stone-800 rounded p-3 space-y-1">
+          <div class="font-bold text-sky-400">3. Anti-Troll &amp; Auto-Expire</div>
+          <p class="text-stone-300">
+            Listings expire automatically when their timer hits zero, and prices hit by 3+ community flags auto-hide so fake numbers don't distort prices.
+          </p>
+        </div>
       </div>
     </section>
   </main>
@@ -220,7 +218,7 @@
         <h3 class="text-lg font-bold text-amber-500">Set Your Dune: Awakening World</h3>
         <button type="button" onclick="closeWorldModal()" class="text-stone-400 hover:text-white">&times;</button>
       </div>
-      <p class="text-xs text-stone-400">Choose your Region and official World so your blueprint listings show under the right server.</p>
+      <p class="text-xs text-stone-400">Choose your Region and official World so your commodity listings show under the right server.</p>
       <form onsubmit="saveWorldProfile(event)" class="space-y-3">
         <div class="grid grid-cols-1 sm:grid-cols-2 gap-2">
           <select id="profileRegion" onchange="populateWorldOptions()" class="bg-stone-950 border border-stone-700 rounded px-2 py-2 text-sm">
@@ -245,88 +243,58 @@
     const SUPABASE_ANON_KEY = 'sb_publishable_Vg7DY4FlzWeia9T5brINaA_5XHRLtJG';
     const sb = window.supabase.createClient(SUPABASE_URL, SUPABASE_ANON_KEY);
 
-    const MAX_ACTIVE_BLUEPRINTS_PER_USER = 50;
+    const MAX_ACTIVE_LISTINGS_PER_USER = 50;
     const FLAG_HIDE_THRESHOLD = 3;
-    const LOCAL_FLAGS_KEY = 'arrakis_exchange_flagged_bp_ids_v1';
+    const LOCAL_FLAGS_KEY = 'arrakis_exchange_flagged_ids_v1';
+
+    const INLINE_SVG_FALLBACK =
+      'data:image/svg+xml;utf8,' +
+      encodeURIComponent(
+        `<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 64 64" fill="none">
+          <rect width="64" height="64" rx="10" fill="#1c1917"/>
+          <rect x="4" y="4" width="56" height="56" rx="7" stroke="#78350f" stroke-width="2"/>
+          <path d="M32 14L47 23V41L32 50L17 41V23L32 14Z" stroke="#f59e0b" stroke-width="2.2"/>
+          <circle cx="32" cy="32" r="5" fill="#fbbf24"/>
+        </svg>`
+      );
+
+    function toIconSlug(input) {
+      if (!input) return 'unknown';
+      return String(input)
+        .toLowerCase()
+        .replace(/['’]/g, '')
+        .replace(/[^a-z0-9]+/g, '-')
+        .replace(/^-+|-+$/g, '');
+    }
+
+    function renderItemIcon(itemId, itemName, isBlueprint = false) {
+      const slug = toIconSlug(itemId);
+      const firstSrc = isBlueprint ? `icons/${slug}.png` : `icons/commodities/${slug}.png`;
+      const secondSrc = isBlueprint ? `icons/commodities/${slug}.png` : `icons/${slug}.png`;
+      const safeAlt = String(itemName || itemId || 'Item').replace(/"/g, '&quot;');
+
+      return `<img src="${firstSrc}" alt="${safeAlt}" loading="lazy" data-step="0" onerror="if(this.dataset.step==='0'){this.dataset.step='1';this.src='${secondSrc}';}else if(this.dataset.step==='1'){this.dataset.step='2';this.src='icons/fallback.png';}else if(this.dataset.step!=='done'){this.dataset.step='done';this.src='${INLINE_SVG_FALLBACK}';}" class="w-12 h-12 rounded object-cover shrink-0 bg-stone-950" />`;
+    }
 
     const WORLDS_BY_REGION = {
-      ASIA: [
-        'Corrin',
-        'Nyx',
-        'Sparta'
-      ],
+      ASIA: ['Corrin', 'Nyx', 'Sparta'],
       EU: [
-        'Alpha Corvus',
-        'Andromeda',
-        'Aquarius',
-        'Canopus',
-        'Cassiopeia',
-        'Corona Borealis',
-        'Daxos',
-        'Eluzai',
-        'Epsilon Eridani',
-        'Fides',
-        'Galacia',
-        'Hagal',
-        'Icarus',
-        'Jongleur',
-        'Khala',
-        'Korona',
-        'Limos',
-        'Mycenae',
-        'Oxylon',
-        'Pax',
-        'Puppis',
-        'Quirinus',
-        'Rhea',
-        'Selene',
-        'Solaria',
-        'Terminus',
-        'Tucana',
-        'Xenophon'
+        'Alpha Corvus', 'Andromeda', 'Aquarius', 'Canopus', 'Cassiopeia',
+        'Corona Borealis', 'Daxos', 'Eluzai', 'Epsilon Eridani', 'Fides',
+        'Galacia', 'Hagal', 'Icarus', 'Jongleur', 'Khala', 'Korona',
+        'Limos', 'Mycenae', 'Oxylon', 'Pax', 'Puppis', 'Quirinus',
+        'Rhea', 'Selene', 'Solaria', 'Terminus', 'Tucana', 'Xenophon'
       ],
       NA: [
-        'Acheron',
-        'Arrakis',
-        'Canis Major',
-        'Cetus',
-        'Flatrock',
-        'Frostholm',
-        'Garrick',
-        "Griffin's Reach",
-        'Harmony',
-        'Helius Gate',
-        'Indara',
-        'Ishtar',
-        'Kirana III',
-        'Lernaeus',
-        'Lorentz',
-        'Mask Prime',
-        'Narbog',
-        'Nova',
-        'Odin',
-        'Pallas',
-        'Phobos',
-        'Pyxis',
-        'Scorpius',
-        'Solitary',
-        'Splinter',
-        'Stoneheart',
-        'The Anvil',
-        'The Salusan Bull',
-        'The Spiral',
-        'Watchway',
-        'Wrath'
+        'Acheron', 'Arrakis', 'Canis Major', 'Cetus', 'Flatrock',
+        'Frostholm', 'Garrick', "Griffin's Reach", 'Harmony', 'Helius Gate',
+        'Indara', 'Ishtar', 'Kirana III', 'Lernaeus', 'Lorentz',
+        'Mask Prime', 'Narbog', 'Nova', 'Odin', 'Pallas', 'Phobos',
+        'Pyxis', 'Scorpius', 'Solitary', 'Splinter', 'Stoneheart',
+        'The Anvil', 'The Salusan Bull', 'The Spiral', 'Watchway', 'Wrath'
       ],
-      OCEANIA: [
-        'Canes Venatici',
-        'Hyperion',
-        'Palma'
-      ],
-      SA: [
-        'Balut',
-        'Sharrukin'
-      ]
+      OCEANIA: ['Canes Venatici', 'Hyperion', 'Palma'],
+      SA: ['Balut', 'Sharrukin']
     };
 
     const AUGMENT_NAMES = new Set([
@@ -402,11 +370,111 @@
       "weighted core", "wintercoat plating", "woven reinforcement"
     ]);
 
+    const ITEMS = [
+      { id: 'agave-seeds', name: 'Agave Seeds', ticker: 'AGAV', category: 'COMMODITY' },
+      { id: 'aluminum_ore', name: 'Aluminum Ore', ticker: 'ALO', category: 'COMMODITY' },
+      { id: 'basalt-stone', name: 'Basalt Stone', ticker: 'BSLT', category: 'COMMODITY' },
+      { id: 'carbon_ore', name: 'Carbon Ore', ticker: 'CBO', category: 'COMMODITY' },
+      { id: 'chromium-mass', name: 'Chromium Mass', ticker: 'CHRM', category: 'COMMODITY' },
+      { id: 'copper_ore', name: 'Copper Ore', ticker: 'CPO', category: 'COMMODITY' },
+      { id: 'erythrite-crystal', name: 'Erythrite Crystal', ticker: 'ERYT', category: 'COMMODITY' },
+      { id: 'flour-sand', name: 'Flour Sand', ticker: 'FLRS', category: 'COMMODITY' },
+      { id: 'glacial-ice', name: 'Glacial Ice', ticker: 'GLIC', category: 'COMMODITY' },
+      { id: 'granite', name: 'Granite', ticker: 'GRNT', category: 'COMMODITY' },
+      { id: 'iron_ore', name: 'Iron Ore', ticker: 'IRO', category: 'COMMODITY' },
+      { id: 'jasmium_crystal', name: 'Jasmium Crystal', ticker: 'JSM', category: 'COMMODITY' },
+      { id: 'plant_fiber', name: 'Plant Fiber', ticker: 'FBR', category: 'COMMODITY' },
+      { id: 'salvaged-metal', name: 'Salvaged Metal', ticker: 'SLVG', category: 'COMMODITY' },
+      { id: 'spice_sand', name: 'Spice Sand', ticker: 'SND', category: 'COMMODITY' },
+      { id: 'stravidium_mass', name: 'Stravidium Mass', ticker: 'STR', category: 'COMMODITY' },
+      { id: 'titanium_ore', name: 'Titanium Ore', ticker: 'TIO', category: 'COMMODITY' },
+
+      { id: 'aluminum_ingot', name: 'Aluminum Ingot', ticker: 'ALI', category: 'COMMODITY' },
+      { id: 'chromium-ingot', name: 'Chromium Ingot', ticker: 'CHRI', category: 'COMMODITY' },
+      { id: 'cobalt_paste', name: 'Cobalt Paste', ticker: 'CBP', category: 'COMMODITY' },
+      { id: 'copper_ingot', name: 'Copper Ingot', ticker: 'CPI', category: 'COMMODITY' },
+      { id: 'deuterium', name: 'Deuterium', ticker: 'DEUT', category: 'COMMODITY' },
+      { id: 'duraluminum_ingot', name: 'Duraluminum Ingot', ticker: 'DURL', category: 'COMMODITY' },
+      { id: 'fuel_cell', name: 'Fuel Cell', ticker: 'FCL', category: 'COMMODITY' },
+      { id: 'iron_ingot', name: 'Iron Ingot', ticker: 'IRI', category: 'COMMODITY' },
+      { id: 'isotope-fuel-cell', name: 'Isotope Fuel Cell', ticker: 'ISFC', category: 'COMMODITY' },
+      { id: 'large-vehicle-fuel-cell', name: 'Large Vehicle Fuel Cell', ticker: 'LVFC', category: 'COMMODITY' },
+      { id: 'plastanium_ingot', name: 'Plastanium Ingot', ticker: 'PLST', category: 'COMMODITY' },
+      { id: 'plastone', name: 'Plastone', ticker: 'PLS', category: 'COMMODITY' },
+      { id: 'processed-ice', name: 'Processed Ice', ticker: 'PRIC', category: 'COMMODITY' },
+      { id: 'silicone_block', name: 'Silicone Block', ticker: 'SLK', category: 'COMMODITY' },
+      { id: 'spice-infused-fuel-cell', name: 'Spice-infused Fuel Cell', ticker: 'SPFC', category: 'COMMODITY' },
+      { id: 'spice_melange', name: 'Spice Melange', ticker: 'MLG', category: 'COMMODITY' },
+      { id: 'spice-residue', name: 'Spice Residue', ticker: 'SPRS', category: 'COMMODITY' },
+      { id: 'steel_ingot', name: 'Steel Ingot', ticker: 'STL', category: 'COMMODITY' },
+
+      { id: 'diamondine_dust', name: 'Diamondine Dust', ticker: 'DMD', category: 'COMMODITY' },
+      { id: 'spice-infused-aluminum-dust', name: 'Spice-infused Aluminum Dust', ticker: 'SPAL', category: 'COMMODITY' },
+      { id: 'spice-infused-copper-dust', name: 'Spice-infused Copper Dust', ticker: 'SPCP', category: 'COMMODITY' },
+      { id: 'spice-infused-duraluminum-dust', name: 'Spice-infused Duraluminum Dust', ticker: 'SPDU', category: 'COMMODITY' },
+      { id: 'spice-infused-iron-dust', name: 'Spice-infused Iron Dust', ticker: 'SPIR', category: 'COMMODITY' },
+      { id: 'spice-infused-plastanium-dust', name: 'Spice-infused Plastanium Dust', ticker: 'SPPL', category: 'COMMODITY' },
+      { id: 'spice-infused-steel-dust', name: 'Spice-infused Steel Dust', ticker: 'SPST', category: 'COMMODITY' },
+
+      { id: 'advanced-machinery', name: 'Advanced Machinery', ticker: 'ADVM', category: 'COMMODITY' },
+      { id: 'advanced-servoks', name: 'Advanced Servoks', ticker: 'ADVS', category: 'COMMODITY' },
+      { id: 'armor-plating', name: 'Armor Plating', ticker: 'ARMP', category: 'COMMODITY' },
+      { id: 'bjondax-whale-fur', name: 'Bjondax Whale Fur', ticker: 'BJWF', category: 'COMMODITY' },
+      { id: 'blade-parts', name: 'Blade Parts', ticker: 'BLDP', category: 'COMMODITY' },
+      { id: 'calibrated-servoks', name: 'Calibrated Servoks', ticker: 'CALS', category: 'COMMODITY' },
+      { id: 'carbide-blade-parts', name: 'Carbide Blade Parts', ticker: 'CBDP', category: 'COMMODITY' },
+      { id: 'carbide-scraps', name: 'Carbide Scraps', ticker: 'CRBS', category: 'COMMODITY' },
+      { id: 'cold-resistant-grease', name: 'Cold Resistant Grease', ticker: 'CRGR', category: 'COMMODITY' },
+      { id: 'complex_machinery', name: 'Complex Machinery', ticker: 'CMX', category: 'COMMODITY' },
+      { id: 'cryo-adapter', name: 'Cryo Adapter', ticker: 'CRYO', category: 'COMMODITY' },
+      { id: 'emf-generator', name: 'EMF Generator', ticker: 'EMFG', category: 'COMMODITY' },
+      { id: 'heating-coil', name: 'Heating Coil', ticker: 'HTCL', category: 'COMMODITY' },
+      { id: 'holtzman_actuator', name: 'Holtzman Actuator', ticker: 'HLZ', category: 'COMMODITY' },
+      { id: 'hydraulic-piston', name: 'Hydraulic Piston', ticker: 'HYDP', category: 'COMMODITY' },
+      { id: 'industrial_pump', name: 'Industrial Pump', ticker: 'PMP', category: 'COMMODITY' },
+      { id: 'industrial-thermocore', name: 'Industrial Thermocore', ticker: 'ITHC', category: 'COMMODITY' },
+      { id: 'insulated-fabric', name: 'Insulated Fabric', ticker: 'INSF', category: 'COMMODITY' },
+      { id: 'insulated-polymer-sheeting', name: 'Insulated Polymer Sheeting', ticker: 'IPSH', category: 'COMMODITY' },
+      { id: 'irradiated-slag', name: 'Irradiated Slag', ticker: 'IRSL', category: 'COMMODITY' },
+      { id: 'micro-sandwich-fabric', name: 'Micro-sandwich Fabric', ticker: 'MSWF', category: 'COMMODITY' },
+      { id: 'military-power-regulator', name: 'Military Power Regulator', ticker: 'MLPR', category: 'COMMODITY' },
+      { id: 'offworld-regis-compound', name: 'Offworld Regis Compound', ticker: 'ORGC', category: 'COMMODITY' },
+      { id: 'overclocked-power-regulator', name: 'Overclocked Power Regulator', ticker: 'OCPR', category: 'COMMODITY' },
+      { id: 'particle-capacitor', name: 'Particle Capacitor', ticker: 'PRTC', category: 'COMMODITY' },
+      { id: 'plasteel-composite-armor-plating', name: 'Plasteel Composite Armor Plating', ticker: 'PCAP', category: 'COMMODITY' },
+      { id: 'plasteel-composite-blade-parts', name: 'Plasteel Composite Blade Parts', ticker: 'PCBP', category: 'COMMODITY' },
+      { id: 'plasteel-microflora-fiber', name: 'Plasteel Microflora Fiber', ticker: 'PMFF', category: 'COMMODITY' },
+      { id: 'plasteel-plate', name: 'Plasteel Plate', ticker: 'PLSP', category: 'COMMODITY' },
+      { id: 'ray-amplifier', name: 'Ray Amplifier', ticker: 'RAYA', category: 'COMMODITY' },
+      { id: 'regis-component', name: 'Regis Component', ticker: 'RGSC', category: 'COMMODITY' },
+      { id: 'sandtrout-leathers', name: 'Sandtrout Leathers', ticker: 'SDTL', category: 'COMMODITY' },
+      { id: 'stillsuit-tubing', name: 'Stillsuit Tubing', ticker: 'STLT', category: 'COMMODITY' },
+      { id: 'thermocore', name: 'Thermocore', ticker: 'THRC', category: 'COMMODITY' },
+      { id: 'thermoelectric-cooler', name: 'Thermoelectric Cooler', ticker: 'THMC', category: 'COMMODITY' },
+      { id: 'thermoweave', name: 'Thermoweave', ticker: 'THMW', category: 'COMMODITY' },
+      { id: 'tri-forged-hydraulic-piston', name: 'Tri-Forged Hydraulic Piston', ticker: 'TFHP', category: 'COMMODITY' },
+
+      { id: 'irradiated-core', name: 'Irradiated Core', ticker: 'IRCR', category: 'COMMODITY' },
+      { id: 'gun-parts', name: 'Gun Parts', ticker: 'GNPT', category: 'COMMODITY' },
+      { id: 'plasteel-composite-gun-parts', name: 'Plasteel Composite Gun Parts', ticker: 'PCGP', category: 'COMMODITY' },
+      { id: 'improved-watertube', name: 'Improved Watertube', ticker: 'IMWT', category: 'COMMODITY' },
+      { id: 'atmospheric-filtered-fabric', name: 'Atmospheric Filtered Fabric', ticker: 'ATFF', category: 'COMMODITY' },
+      { id: 'schematic-pattern-grade-2', name: 'Schematic Pattern Grade 2', ticker: 'SCP2', category: 'SCHEMATIC' },
+      { id: 'schematic-pattern-grade-3', name: 'Schematic Pattern Grade 3', ticker: 'SCP3', category: 'SCHEMATIC' },
+      { id: 'schematic-pattern-grade-4', name: 'Schematic Pattern Grade 4', ticker: 'SCP4', category: 'SCHEMATIC' },
+      { id: 'schematic-pattern-grade-5', name: 'Schematic Pattern Grade 5', ticker: 'SCP5', category: 'SCHEMATIC' }
+    ];
+
+    let allListings = [];
     let allBlueprints = [];
     let currentUser = null;
     let userProfile = null;
 
-    function getEffectiveCategory(row) {
+    ITEMS.forEach(item => {
+      document.getElementById('postItem').innerHTML += `<option value="${item.id}">${item.name} (${item.ticker})</option>`;
+    });
+
+    function getEffectiveBpCategory(row) {
       const rawCat = (row.category || '').toUpperCase();
       if (rawCat === 'AUGMENT') return 'AUGMENT';
       const bpName = (row.blueprint_name || '').trim().toLowerCase();
@@ -420,12 +488,6 @@
       } catch {
         return [];
       }
-    }
-
-    function addLocalFlag(bpId) {
-      const ids = new Set(getLocalFlaggedIds());
-      ids.add(String(bpId));
-      localStorage.setItem(LOCAL_FLAGS_KEY, JSON.stringify([...ids]));
     }
 
     function syncWorldSelectWithValue(selectEl, customInputEl, worlds, preferredWorld) {
@@ -517,12 +579,12 @@
     }
 
     function resetFilters() {
+      document.getElementById('filterSearch').value = '';
       document.getElementById('filterCategory').value = 'ALL';
       document.getElementById('filterRegion').value = 'ALL';
-      document.getElementById('filterTier').value = 'ALL';
-      document.getElementById('filterSearch').value = '';
-      document.getElementById('hideOwnBlueprints').checked = false;
-      renderBlueprints();
+      document.getElementById('onlyActiveListings').checked = false;
+      document.getElementById('hideOwnListings').checked = false;
+      renderDirectory();
     }
 
     window.openWorldModal = openWorldModal;
@@ -548,7 +610,7 @@
       currentUser = null;
       userProfile = null;
       renderAuthUI();
-      renderBlueprints();
+      renderDirectory();
     }
 
     window.signInWithDiscord = signInWithDiscord;
@@ -582,17 +644,6 @@
       return Math.round((sorted[mid - 1] + sorted[mid]) / 2);
     }
 
-    function formatRemainingTime(row) {
-      const diffMs = Math.max(0, getExpiresAtMs(row) - Date.now());
-      const totalMinutes = Math.floor(diffMs / 60000);
-      const days = Math.floor(totalMinutes / (60 * 24));
-      const hours = Math.floor((totalMinutes % (60 * 24)) / 60);
-      const mins = totalMinutes % 60;
-      if (days > 0) return `${days}d ${hours}h left`;
-      if (hours > 0) return `${hours}h ${mins}m left`;
-      return `${mins}m left`;
-    }
-
     function getRowRegion(row) {
       return row.region || row.profiles?.region || 'NA';
     }
@@ -601,14 +652,34 @@
       return row.world_name || row.profiles?.world_name || 'Unknown World';
     }
 
+    function renderTicker() {
+      const track = document.getElementById('tickerTrack');
+      const activeRows = allListings.filter(isStillActive);
+
+      const chips = ITEMS.map(item => {
+        const prices = activeRows
+          .filter(r => r.item_id === item.id)
+          .map(r => Number(r.price_solari) || 0)
+          .filter(p => p > 0);
+
+        if (!prices.length) {
+          return `<span class="mx-4 inline-flex items-center gap-1.5"><span class="font-bold text-amber-400">${item.ticker}</span><span class="text-stone-500">—</span></span>`;
+        }
+        const med = computeMedian(prices);
+        return `<span class="mx-4 inline-flex items-center gap-1.5"><span class="font-bold text-amber-400">${item.ticker}</span><span class="text-emerald-400 font-semibold">${med.toLocaleString()}</span><span class="text-stone-500 text-[11px]">MED</span></span>`;
+      }).join('');
+
+      track.innerHTML = `<div class="flex items-center">${chips}</div><div class="flex items-center" aria-hidden="true">${chips}</div>`;
+    }
+
     function updateUserCapBadge() {
       if (!currentUser) return;
-      const myActive = allBlueprints.filter(r => isStillActive(r) && r.user_id === currentUser.id).length;
-      document.getElementById('activeCapBadge').textContent = `${myActive} / ${MAX_ACTIVE_BLUEPRINTS_PER_USER} active`;
+      const myActive = allListings.filter(r => isStillActive(r) && r.user_id === currentUser.id).length;
+      document.getElementById('activeCapBadge').textContent = `${myActive} / ${MAX_ACTIVE_LISTINGS_PER_USER} active`;
     }
 
     function renderAuthUI() {
-      const postBox = document.getElementById('postBlueprintBox');
+      const postBox = document.getElementById('postOrderBox');
       const authBtn = document.getElementById('authActionBtn');
       const worldBadge = document.getElementById('traderWorldBadge');
 
@@ -651,166 +722,192 @@
       }
     }
 
-    async function loadBlueprints() {
-      const { data, error } = await sb
-        .from('blueprints')
-        .select('*, profiles(region, world_name)')
-        .eq('is_active', true)
-        .order('price_solari', { ascending: true });
+    async function loadMarketData() {
+      const [listingsRes, blueprintsRes] = await Promise.all([
+        sb.from('listings')
+          .select('*, profiles(region, world_name)')
+          .eq('is_active', true)
+          .order('price_solari', { ascending: true }),
+        sb.from('blueprints')
+          .select('*, profiles(region, world_name)')
+          .eq('is_active', true)
+          .order('price_solari', { ascending: true })
+      ]);
 
-      if (!error && data) {
-        allBlueprints = data;
-        updateUserCapBadge();
-        renderBlueprints();
-      } else if (error) {
-        document.getElementById('blueprintsBody').innerHTML =
-          `<tr><td colspan="7" class="px-4 py-8 text-center text-rose-400">Could not load blueprints: ${error.message}</td></tr>`;
+      if (!listingsRes.error && listingsRes.data) {
+        allListings = listingsRes.data;
       }
-    }
-
-    window.loadBlueprints = loadBlueprints;
-
-    function updateBpSummary(sortedRows, searchQuery, catFilter) {
-      const labelEl = document.getElementById('bpRangeLabel');
-      const lowPriceEl = document.getElementById('lowestBpPriceText');
-      const lowMetaEl = document.getElementById('lowestBpMetaText');
-      const highPriceEl = document.getElementById('highestBpPriceText');
-      const highMetaEl = document.getElementById('highestBpMetaText');
-      const medPriceEl = document.getElementById('medianBpPriceText');
-      const countEl = document.getElementById('bpCountText');
-
-      const baseLabel = catFilter === 'AUGMENT' ? 'Augments' : (catFilter !== 'ALL' ? catFilter : 'All Blueprints');
-      labelEl.textContent = searchQuery ? `${baseLabel} · "${searchQuery}"` : baseLabel;
-      countEl.textContent = `${sortedRows.length} active listing${sortedRows.length === 1 ? '' : 's'}`;
-
-      if (!sortedRows.length) {
-        lowPriceEl.textContent = '—';
-        lowMetaEl.textContent = 'No active listings';
-        highPriceEl.textContent = '—';
-        highMetaEl.textContent = 'No active listings';
-        medPriceEl.textContent = '—';
-        return;
+      if (!blueprintsRes.error && blueprintsRes.data) {
+        allBlueprints = blueprintsRes.data;
       }
 
-      const cheapest = sortedRows[0];
-      const priciest = sortedRows[sortedRows.length - 1];
-      const minVal = Number(cheapest.price_solari) || 0;
-      const maxVal = Number(priciest.price_solari) || 0;
-      const medVal = computeMedian(sortedRows.map(r => Number(r.price_solari) || 0));
-
-      lowPriceEl.textContent = `${minVal.toLocaleString()} Solari`;
-      lowMetaEl.textContent = `${cheapest.blueprint_name} · ${getRowRegion(cheapest)} · ${getRowWorld(cheapest)}`;
-
-      highPriceEl.textContent = `${maxVal.toLocaleString()} Solari`;
-      highMetaEl.textContent = `${priciest.blueprint_name} · ${getRowRegion(priciest)} · ${getRowWorld(priciest)}`;
-
-      medPriceEl.textContent = `${medVal.toLocaleString()} Solari`;
+      updateUserCapBadge();
+      renderTicker();
+      renderDirectory();
     }
 
-    async function removeBlueprint(bpId) {
-      if (!currentUser) return;
-      const { error } = await sb
-        .from('blueprints')
-        .update({ is_active: false })
-        .eq('id', bpId)
-        .eq('user_id', currentUser.id);
-      if (error) return alert(error.message);
-      loadBlueprints();
+    function buildDirectoryEntries(activeListings, activeBlueprints, regionFilter, hideOwn) {
+      const commodityEntries = ITEMS.map(item => {
+        const rows = activeListings
+          .filter(r => r.item_id === item.id)
+          .filter(r => regionFilter === 'ALL' || getRowRegion(r) === regionFilter)
+          .filter(r => !(hideOwn && currentUser && r.user_id === currentUser.id))
+          .sort((a, b) => Number(a.price_solari) - Number(b.price_solari));
+
+        const prices = rows.map(r => Number(r.price_solari) || 0).filter(p => p > 0);
+        const cheapest = prices.length ? prices[0] : null;
+        const median = prices.length ? computeMedian(prices) : null;
+        const totalQty = rows.reduce((sum, r) => sum + (Number(r.quantity) || 0), 0);
+        const worlds = [...new Set(rows.map(r => getRowWorld(r)))];
+        const cat = item.category || 'COMMODITY';
+
+        return {
+          kind: 'commodity',
+          id: item.id,
+          name: item.name,
+          ticker: item.ticker,
+          tier: '',
+          category: cat,
+          badgeLabel: cat === 'SCHEMATIC' ? 'Schematic' : 'Commodity',
+          isBlueprint: cat === 'SCHEMATIC',
+          href: `item.html?item=${encodeURIComponent(item.id)}`,
+          rows,
+          cheapest,
+          median,
+          totalQty,
+          worlds
+        };
+      });
+
+      const bpGroups = new Map();
+      activeBlueprints
+        .filter(r => regionFilter === 'ALL' || getRowRegion(r) === regionFilter)
+        .filter(r => !(hideOwn && currentUser && r.user_id === currentUser.id))
+        .forEach(row => {
+          const name = (row.blueprint_name || 'Unknown Blueprint').trim();
+          const effCat = getEffectiveBpCategory(row);
+          const tier = (row.tier || '').trim();
+          const key = `${name.toLowerCase()}||${effCat}||${tier.toLowerCase()}`;
+
+          if (!bpGroups.has(key)) {
+            bpGroups.set(key, {
+              kind: 'blueprint',
+              id: toIconSlug(name),
+              rawName: name,
+              name: tier ? `${name} (${tier})` : name,
+              ticker: effCat,
+              tier,
+              category: effCat,
+              badgeLabel: effCat,
+              isBlueprint: true,
+              href: `item.html?bp=${encodeURIComponent(name)}&cat=${encodeURIComponent(effCat)}${tier ? `&tier=${encodeURIComponent(tier)}` : ''}`,
+              rows: []
+            });
+          }
+          bpGroups.get(key).rows.push(row);
+        });
+
+      const blueprintEntries = [...bpGroups.values()].map(entry => {
+        const sortedRows = entry.rows.sort((a, b) => Number(a.price_solari) - Number(b.price_solari));
+        const prices = sortedRows.map(r => Number(r.price_solari) || 0).filter(p => p > 0);
+        const cheapest = prices.length ? prices[0] : null;
+        const median = prices.length ? computeMedian(prices) : null;
+        const totalQty = sortedRows.reduce((sum, r) => sum + (Number(r.quantity || 1) || 1), 0);
+        const worlds = [...new Set(sortedRows.map(r => getRowWorld(r)))];
+
+        return {
+          ...entry,
+          rows: sortedRows,
+          cheapest,
+          median,
+          totalQty,
+          worlds
+        };
+      });
+
+      return [...commodityEntries, ...blueprintEntries];
     }
 
-    async function flagBlueprint(bpId, currentDbFlags) {
-      if (!currentUser) {
-        alert('Sign in with Discord first to flag suspected fake prices.');
-        return signInWithDiscord();
+    function getBorderClass(entry) {
+      if (entry.kind === 'blueprint' || entry.category === 'SCHEMATIC') {
+        return 'border-sky-500/60 hover:border-sky-400';
       }
-      addLocalFlag(bpId);
-      const nextCount = (Number(currentDbFlags) || 0) + 1;
-      await sb
-        .from('blueprints')
-        .update({ flag_count: nextCount })
-        .eq('id', bpId);
-      renderBlueprints();
+      return 'border-amber-600/50 hover:border-amber-400';
     }
 
-    window.removeBlueprint = removeBlueprint;
-    window.flagBlueprint = flagBlueprint;
-
-    function renderBlueprints() {
-      const catFilter = document.getElementById('filterCategory').value;
-      const regionFilter = document.getElementById('filterRegion').value;
-      const tierFilter = document.getElementById('filterTier').value;
+    function renderDirectory() {
       const searchQuery = document.getElementById('filterSearch').value.trim().toLowerCase();
-      const hideOwn = document.getElementById('hideOwnBlueprints').checked;
-      const tbody = document.getElementById('blueprintsBody');
+      const categoryFilter = document.getElementById('filterCategory').value;
+      const regionFilter = document.getElementById('filterRegion').value;
+      const onlyActive = document.getElementById('onlyActiveListings').checked;
+      const hideOwn = document.getElementById('hideOwnListings').checked;
+      const grid = document.getElementById('directoryGrid');
+      const countEl = document.getElementById('directoryCount');
 
-      const filtered = allBlueprints
-        .filter(isStillActive)
-        .filter(row => {
-          const effCat = getEffectiveCategory(row);
-          if (catFilter !== 'ALL' && effCat !== catFilter) return false;
-          if (regionFilter !== 'ALL' && getRowRegion(row) !== regionFilter) return false;
-          if (tierFilter !== 'ALL' && (row.tier || '').toUpperCase() !== tierFilter) return false;
-          if (hideOwn && currentUser && row.user_id === currentUser.id) return false;
+      const activeListings = allListings.filter(isStillActive);
+      const activeBlueprints = allBlueprints.filter(isStillActive);
+
+      const entries = buildDirectoryEntries(activeListings, activeBlueprints, regionFilter, hideOwn)
+        .filter(entry => {
+          if (categoryFilter === 'COMMODITY' && entry.category !== 'COMMODITY') return false;
+          if (categoryFilter === 'BLUEPRINTS_ALL' && entry.kind !== 'blueprint' && entry.category !== 'SCHEMATIC') return false;
+          if (categoryFilter !== 'ALL' && categoryFilter !== 'COMMODITY' && categoryFilter !== 'BLUEPRINTS_ALL') {
+            if (entry.category !== categoryFilter) return false;
+          }
+          if (onlyActive && entry.rows.length === 0) return false;
           if (searchQuery) {
-            const name = (row.blueprint_name || '').toLowerCase();
-            const notes = (row.notes || '').toLowerCase();
-            const tier = (row.tier || '').toLowerCase();
-            const world = getRowWorld(row).toLowerCase();
-            if (!name.includes(searchQuery) && !notes.includes(searchQuery) && !tier.includes(searchQuery) && !world.includes(searchQuery)) {
-              return false;
-            }
+            const nameMatch = entry.name.toLowerCase().includes(searchQuery);
+            const rawMatch = (entry.rawName || '').toLowerCase().includes(searchQuery);
+            const tickerMatch = (entry.ticker || '').toLowerCase().includes(searchQuery);
+            const idMatch = (entry.id || '').toLowerCase().includes(searchQuery);
+            const worldMatch = entry.worlds.some(w => w.toLowerCase().includes(searchQuery));
+            if (!nameMatch && !rawMatch && !tickerMatch && !idMatch && !worldMatch) return false;
           }
           return true;
-        })
-        .sort((a, b) => Number(a.price_solari) - Number(b.price_solari));
+        });
 
-      updateBpSummary(filtered, searchQuery, catFilter);
+      countEl.textContent = `${entries.length} entry${entries.length === 1 ? '' : 'ies'}`;
 
-      if (!filtered.length) {
-        tbody.innerHTML = `<tr><td colspan="7" class="px-4 py-8 text-center text-stone-500">No active blueprint listings match your filter.</td></tr>`;
+      if (!entries.length) {
+        grid.innerHTML = `<div class="md:col-span-2 bg-stone-900 border border-stone-800 rounded-lg p-8 text-center text-stone-500 text-sm">No commodities or blueprints match your filter.</div>`;
         return;
       }
 
-      const minPrice = Number(filtered[0].price_solari) || 0;
-      const hasMultiple = filtered.length >= 2;
+      grid.innerHTML = entries.map(entry => {
+        const borderClass = getBorderClass(entry);
+        const iconHtml = renderItemIcon(entry.id, entry.name, entry.isBlueprint);
 
-      tbody.innerHTML = filtered.map(row => {
-        const effCat = getEffectiveCategory(row);
-        const isCheapest = hasMultiple && Number(row.price_solari) === minPrice;
-        const isOwner = currentUser && currentUser.id === row.user_id;
-        const dbFlags = Number(row.flag_count || 0);
-        const tierBadge = row.tier ? `<span class="ml-1.5 px-1.5 py-0.5 text-[11px] rounded bg-stone-800 text-sky-300">${row.tier}</span>` : '';
-        const catBadgeClass = effCat === 'AUGMENT'
-          ? 'bg-cyan-950 text-cyan-300 border border-cyan-700/50'
-          : 'bg-stone-800 text-amber-400';
+        const cheapestText = entry.cheapest !== null ? `${entry.cheapest.toLocaleString()} Solari` : 'No active listings';
+        const medianText = entry.median !== null ? `${entry.median.toLocaleString()} Solari` : '—';
+        const badgeClass = (entry.kind === 'blueprint' || entry.category === 'SCHEMATIC')
+          ? 'bg-sky-950/80 text-sky-300 border-sky-700/50'
+          : 'bg-amber-950/70 text-amber-300 border-amber-700/40';
 
         return `
-          <tr class="hover:bg-stone-800/50 ${isCheapest ? 'bg-emerald-950/15' : ''}">
-            <td class="px-4 py-3 font-medium text-stone-100">
-              <div>
-                ${row.blueprint_name}
-                ${isCheapest ? `<span class="ml-2 px-1.5 py-0.5 text-[10px] font-bold uppercase rounded bg-emerald-900/70 text-emerald-300 border border-emerald-700/60">Cheapest</span>` : ''}
+          <a href="${entry.href}" class="group bg-stone-900 border ${borderClass} rounded-lg p-3.5 flex items-center justify-between gap-4 transition">
+            <div class="flex items-center gap-3.5 min-w-0">
+              <div class="p-1 rounded-md bg-stone-950 border ${borderClass} shrink-0">
+                ${iconHtml}
               </div>
-              ${row.notes ? `<div class="text-xs text-stone-400 mt-0.5">${row.notes}</div>` : ''}
-            </td>
-            <td class="px-4 py-3 text-xs">
-              <span class="px-1.5 py-0.5 rounded font-semibold ${catBadgeClass}">${effCat}</span>
-              ${tierBadge}
-            </td>
-            <td class="px-4 py-3 font-bold text-amber-400">${Number(row.price_solari).toLocaleString()} Solari</td>
-            <td class="px-4 py-3 text-stone-300">${Number(row.quantity || 1).toLocaleString()}</td>
-            <td class="px-4 py-3 text-xs">
-              <span class="bg-stone-800 px-1.5 py-0.5 rounded font-semibold">${getRowRegion(row)}</span>
-              <span class="text-stone-200 ml-1">${getRowWorld(row)}</span>
-            </td>
-            <td class="px-4 py-3 text-xs font-medium text-stone-300">${formatRemainingTime(row)}</td>
-            <td class="px-4 py-3 text-right space-x-2 whitespace-nowrap">
-              ${isOwner
-                ? `<button type="button" onclick="removeBlueprint('${row.id}')" class="bg-stone-800 hover:bg-rose-900/60 text-stone-300 hover:text-rose-200 text-xs px-2.5 py-1.5 rounded transition">Remove</button>`
-                : `<button type="button" onclick="flagBlueprint('${row.id}', ${dbFlags})" class="bg-stone-800 hover:bg-amber-950 text-stone-400 hover:text-amber-300 border border-stone-700/70 text-xs px-2 py-1 rounded transition" title="Flag suspected fake/troll price">Flag${dbFlags > 0 ? ` (${dbFlags})` : ''}</button>`
-              }
-            </td>
-          </tr>
+              <div class="min-w-0">
+                <div class="flex items-center gap-2 flex-wrap">
+                  <span class="font-bold text-stone-100 group-hover:text-amber-400 transition truncate">${entry.name}</span>
+                  ${entry.ticker && entry.kind === 'commodity' ? `<span class="px-1.5 py-0.5 text-[10px] font-bold rounded bg-stone-800 text-amber-400">${entry.ticker}</span>` : ''}
+                </div>
+                <div class="flex items-center gap-2 mt-1 text-xs text-stone-400 flex-wrap">
+                  <span class="px-1.5 py-0.5 rounded border text-[10px] font-semibold ${badgeClass}">${entry.badgeLabel}</span>
+                  <span>${entry.rows.length} listing${entry.rows.length === 1 ? '' : 's'}</span>
+                  <span>·</span>
+                  <span>Qty ${entry.totalQty.toLocaleString()}</span>
+                </div>
+              </div>
+            </div>
+            <div class="text-right shrink-0">
+              <div class="text-[11px] uppercase tracking-wider text-stone-400">Lowest</div>
+              <div class="text-sm font-bold ${entry.cheapest !== null ? 'text-emerald-400' : 'text-stone-500'}">${cheapestText}</div>
+              <div class="text-[11px] text-stone-400 mt-0.5">Med: <span class="text-stone-200 font-medium">${medianText}</span></div>
+            </div>
+          </a>
         `;
       }).join('');
     }
@@ -821,24 +918,30 @@
 
       const region = document.getElementById('profileRegion').value;
       const selectedWorld = document.getElementById('profileWorldSelect').value;
-      const worldName = selectedWorld === '__CUSTOM__'
+      const world_name = selectedWorld === '__CUSTOM__'
         ? document.getElementById('profileWorldCustom').value.trim()
         : selectedWorld.trim();
 
-      if (!worldName) return alert('Please select or enter a World name.');
+      if (!world_name) return alert('Please select or enter a World name.');
 
-      const { error } = await sb
-        .from('profiles')
-        .upsert({ id: currentUser.id, region, world_name: worldName }, { onConflict: 'id' });
+      const discordHandle = currentUser.user_metadata?.full_name || currentUser.user_metadata?.name || 'Discord Trader';
+
+      const { error } = await sb.from('profiles').upsert({
+        id: currentUser.id,
+        in_game_name: discordHandle,
+        region,
+        world_name,
+        is_online: true
+      });
 
       if (error) return alert(error.message);
-      userProfile = { region, world_name: worldName };
-      closeWorldModal();
+      userProfile = { ...(userProfile || {}), region, world_name };
       renderAuthUI();
-      loadBlueprints();
+      closeWorldModal();
+      renderDirectory();
     }
 
-    async function createBlueprint(e) {
+    async function createListing(e) {
       e.preventDefault();
       if (!currentUser) return signInWithDiscord();
 
@@ -853,30 +956,21 @@
         return;
       }
 
-      const myActiveCount = allBlueprints.filter(r => isStillActive(r) && r.user_id === currentUser.id).length;
-      if (myActiveCount >= MAX_ACTIVE_BLUEPRINTS_PER_USER) {
-        return alert(`You already have ${MAX_ACTIVE_BLUEPRINTS_PER_USER} active blueprint listings.`);
+      const myActiveCount = allListings.filter(r => isStillActive(r) && r.user_id === currentUser.id).length;
+      if (myActiveCount >= MAX_ACTIVE_LISTINGS_PER_USER) {
+        return alert(`You already have ${MAX_ACTIVE_LISTINGS_PER_USER} active listings. Remove one or wait for a timer to expire first.`);
       }
 
-      const blueprintName = document.getElementById('bpName').value.trim();
-      const category = document.getElementById('bpCategory').value;
-      const tier = document.getElementById('bpTier').value.trim();
-      const priceSolari = parseInt(document.getElementById('bpPrice').value, 10);
-      const quantity = parseInt(document.getElementById('bpQty').value, 10) || 1;
-      const notes = document.getElementById('bpNotes').value.trim();
-      const days = parseInt(document.getElementById('bpDays').value, 10) || 3;
+      const days = parseInt(document.getElementById('postDays').value, 10) || 3;
       const expiresAt = new Date(Date.now() + days * 24 * 60 * 60 * 1000).toISOString();
 
-      const { error } = await sb.from('blueprints').insert({
+      const { error } = await sb.from('listings').insert({
         user_id: currentUser.id,
-        blueprint_name: blueprintName,
-        category,
-        tier: tier || null,
-        price_solari: priceSolari,
-        quantity,
+        item_id: document.getElementById('postItem').value,
+        price_solari: parseInt(document.getElementById('postPrice').value, 10),
+        quantity: parseInt(document.getElementById('postQty').value, 10),
         region: postRegion,
         world_name: postWorldName,
-        notes: notes || null,
         duration_days: days,
         expires_at: expiresAt,
         is_active: true
@@ -885,21 +979,23 @@
       if (error) return alert(error.message);
 
       if (document.getElementById('savePostWorldToProfile').checked) {
-        const { error: profErr } = await sb
-          .from('profiles')
-          .upsert({ id: currentUser.id, region: postRegion, world_name: postWorldName }, { onConflict: 'id' });
+        const discordHandle = currentUser.user_metadata?.full_name || currentUser.user_metadata?.name || 'Discord Trader';
+        const { error: profErr } = await sb.from('profiles').upsert({
+          id: currentUser.id,
+          in_game_name: discordHandle,
+          region: postRegion,
+          world_name: postWorldName,
+          is_online: true
+        });
         if (!profErr) {
           userProfile = { ...(userProfile || {}), region: postRegion, world_name: postWorldName };
           renderAuthUI();
         }
       }
 
-      document.getElementById('bpName').value = '';
-      document.getElementById('bpTier').value = '';
-      document.getElementById('bpPrice').value = '';
-      document.getElementById('bpQty').value = '1';
-      document.getElementById('bpNotes').value = '';
-      loadBlueprints();
+      document.getElementById('postPrice').value = '';
+      document.getElementById('postQty').value = '';
+      loadMarketData();
     }
 
     async function init() {
@@ -907,8 +1003,8 @@
       const { data: { user } } = await sb.auth.getUser();
       currentUser = user;
       await loadUserProfile();
-      await loadBlueprints();
-      setInterval(loadBlueprints, 10000);
+      await loadMarketData();
+      setInterval(loadMarketData, 15000);
     }
 
     init();
