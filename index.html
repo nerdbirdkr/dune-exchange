@@ -261,11 +261,17 @@
         .replace(/^-+|-+$/g, '');
     }
 
-    function renderItemIcon(itemId, itemName) {
+    function renderItemIcon(itemId, itemName, category = 'Commodities') {
       const slug = toIconSlug(itemId);
-      const src = `icons/${slug}.png`;
+      const firstSrc = category === 'Blueprints'
+        ? `icons/${slug}.png`
+        : `icons/commodities/${slug}.png`;
+      const secondSrc = category === 'Blueprints'
+        ? `icons/commodities/${slug}.png`
+        : `icons/${slug}.png`;
       const safeAlt = String(itemName || itemId || 'Item').replace(/"/g, '&quot;');
-      return `<img src="${src}" alt="${safeAlt}" loading="lazy" onerror="if(this.dataset.f!=='1'){this.dataset.f='1';this.src='icons/fallback.png';}else if(this.dataset.f!=='2'){this.dataset.f='2';this.src='${INLINE_SVG_FALLBACK}';}" class="w-12 h-12 rounded object-cover shrink-0 bg-stone-950" />`;
+
+      return `<img src="${firstSrc}" alt="${safeAlt}" loading="lazy" data-step="0" onerror="if(this.dataset.step==='0'){this.dataset.step='1';this.src='${secondSrc}';}else if(this.dataset.step==='1'){this.dataset.step='2';this.src='icons/fallback.png';}else if(this.dataset.step!=='done'){this.dataset.step='done';this.src='${INLINE_SVG_FALLBACK}';}" class="w-12 h-12 rounded object-cover shrink-0 bg-stone-950" />`;
     }
 
     const WORLDS_BY_REGION = {
@@ -714,7 +720,7 @@
       grid.innerHTML = cards.map(({ item, rows, cheapest, median, totalQty }) => {
         const cat = item.category || 'Commodities';
         const borderClass = getBorderClassForCategory(cat);
-        const iconHtml = renderItemIcon(item.id, item.name);
+        const iconHtml = renderItemIcon(item.id, item.name, cat);
 
         const cheapestText = cheapest !== null ? `${cheapest.toLocaleString()} Solari` : 'No active listings';
         const medianText = median !== null ? `${median.toLocaleString()} Solari` : '—';
