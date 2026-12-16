@@ -3,7 +3,7 @@
 <head>
   <meta charset="UTF-8" />
   <meta name="viewport" content="width=device-width, initial-scale=1.0" />
-  <title>Arrakis Exchange — Dune: Awakening Commodity Price Board</title>
+  <title>Arrakis Exchange — Dune: Awakening Trade Directory</title>
   <script src="https://cdn.tailwindcss.com"></script>
   <script src="https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2"></script>
   <style>
@@ -28,7 +28,7 @@
     <div class="max-w-6xl mx-auto px-4 py-4 flex flex-wrap items-center justify-between gap-4">
       <div>
         <h1 class="text-2xl font-bold tracking-wider text-amber-500 uppercase">Arrakis Exchange</h1>
-        <p class="text-xs text-stone-400">Dune: Awakening In-Game Market Prices &amp; Listing Timers by World</p>
+        <p class="text-xs text-stone-400">Dune: Awakening Trade Centre · Commodities &amp; Blueprints by World</p>
       </div>
       <div id="authSection" class="flex flex-wrap items-center gap-3">
         <a href="blueprints.html" class="bg-stone-800 hover:bg-stone-700 border border-sky-700/50 text-sky-400 font-semibold px-4 py-2 rounded text-sm transition">
@@ -67,19 +67,26 @@
   <!-- Main Container -->
   <main class="max-w-6xl mx-auto px-4 py-6 space-y-6">
 
-    <!-- Filters Bar -->
+    <!-- TTC-Style Search & Filter Bar -->
     <section class="bg-stone-900 border border-stone-800 rounded-lg p-4 space-y-3">
-      <div class="grid grid-cols-1 md:grid-cols-3 gap-3">
+      <div class="grid grid-cols-1 md:grid-cols-4 gap-3">
+        <div class="md:col-span-2">
+          <label class="block text-xs text-stone-400 mb-1">Search Commodities &amp; Blueprints</label>
+          <input id="filterSearch" oninput="renderDirectory()" type="text" placeholder="Search name, ticker, or World (e.g. Melange, Cetus)..." class="w-full bg-stone-950 border border-stone-700 rounded px-3 py-2 text-sm" />
+        </div>
+
         <div>
-          <label class="block text-xs text-stone-400 mb-1">Commodity</label>
-          <select id="filterItem" onchange="renderListings()" class="w-full bg-stone-950 border border-stone-700 rounded px-3 py-2 text-sm">
-            <option value="ALL">All Commodities</option>
+          <label class="block text-xs text-stone-400 mb-1">Category</label>
+          <select id="filterCategory" onchange="renderDirectory()" class="w-full bg-stone-950 border border-stone-700 rounded px-3 py-2 text-sm">
+            <option value="ALL">All Entries</option>
+            <option value="Commodities">Commodities</option>
+            <option value="Blueprints">Blueprints</option>
           </select>
         </div>
 
         <div>
           <label class="block text-xs text-stone-400 mb-1">Region</label>
-          <select id="filterRegion" onchange="renderListings()" class="w-full bg-stone-950 border border-stone-700 rounded px-3 py-2 text-sm">
+          <select id="filterRegion" onchange="renderDirectory()" class="w-full bg-stone-950 border border-stone-700 rounded px-3 py-2 text-sm">
             <option value="ALL">All Regions</option>
             <option value="NA">North America</option>
             <option value="EU">Europe</option>
@@ -88,48 +95,22 @@
             <option value="SA">South America</option>
           </select>
         </div>
-
-        <div>
-          <label class="block text-xs text-stone-400 mb-1">Search Commodity or World</label>
-          <input id="filterServer" oninput="renderListings()" type="text" placeholder="e.g. Duraluminum or Cetus..." class="w-full bg-stone-950 border border-stone-700 rounded px-3 py-2 text-sm" />
-        </div>
       </div>
 
       <div class="flex flex-wrap items-center justify-between gap-3 pt-1 text-xs">
-        <label class="inline-flex items-center gap-2 text-stone-300 cursor-pointer select-none">
-          <input id="hideOwnListings" type="checkbox" onchange="renderListings()" class="rounded border-stone-700 bg-stone-950 text-amber-500 focus:ring-0" />
-          <span>Hide my own listings (show other traders only)</span>
-        </label>
+        <div class="flex flex-wrap items-center gap-4">
+          <label class="inline-flex items-center gap-2 text-stone-300 cursor-pointer select-none">
+            <input id="onlyActiveListings" type="checkbox" onchange="renderDirectory()" class="rounded border-stone-700 bg-stone-950 text-amber-500 focus:ring-0" />
+            <span>Only items with active listings</span>
+          </label>
+          <label class="inline-flex items-center gap-2 text-stone-300 cursor-pointer select-none">
+            <input id="hideOwnListings" type="checkbox" onchange="renderDirectory()" class="rounded border-stone-700 bg-stone-950 text-amber-500 focus:ring-0" />
+            <span>Exclude my own listings from price stats</span>
+          </label>
+        </div>
         <button type="button" onclick="resetFilters()" class="text-amber-400 hover:text-amber-300 underline">
           Reset Filters
         </button>
-      </div>
-    </section>
-
-    <!-- Commodity Price Range (Cheapest to Most Expensive) -->
-    <section class="bg-stone-900 border border-stone-800 rounded-lg p-4">
-      <div class="flex flex-wrap items-center justify-between gap-2 mb-3">
-        <h2 class="text-xs font-bold uppercase tracking-wider text-amber-400">
-          Commodity Price Range — <span id="priceRangeLabel" class="text-stone-200">All Commodities</span>
-        </h2>
-        <span class="text-[11px] text-stone-400">Sorted cheapest to most expensive · Flagged &amp; expired auto-hide</span>
-      </div>
-      <div class="grid grid-cols-1 sm:grid-cols-3 gap-3 text-xs">
-        <div class="bg-stone-950 border border-emerald-900/50 rounded p-3">
-          <div class="text-emerald-400 font-semibold uppercase text-[11px]">Cheapest World</div>
-          <div id="lowestPriceText" class="text-base font-bold text-stone-100 mt-1">—</div>
-          <div id="lowestServerText" class="text-stone-400 mt-0.5 truncate">—</div>
-        </div>
-        <div class="bg-stone-950 border border-rose-900/50 rounded p-3">
-          <div class="text-rose-400 font-semibold uppercase text-[11px]">Most Expensive World</div>
-          <div id="highestPriceText" class="text-base font-bold text-stone-100 mt-1">—</div>
-          <div id="highestServerText" class="text-stone-400 mt-0.5 truncate">—</div>
-        </div>
-        <div class="bg-stone-950 border border-stone-800 rounded p-3">
-          <div class="text-amber-400 font-semibold uppercase text-[11px]">Median / Spread</div>
-          <div id="spreadPriceText" class="text-base font-bold text-stone-100 mt-1">—</div>
-          <div id="listingCountText" class="text-stone-400 mt-0.5">0 active listings</div>
-        </div>
       </div>
     </section>
 
@@ -179,57 +160,52 @@
       </form>
     </section>
 
-    <!-- Live Commodity Table -->
-    <section class="bg-stone-900 border border-stone-800 rounded-lg overflow-hidden">
-      <div class="overflow-x-auto">
-        <table class="w-full text-left text-sm">
-          <thead class="bg-stone-950 text-stone-400 uppercase text-xs border-b border-stone-800">
-            <tr>
-              <th class="px-4 py-3">Commodity</th>
-              <th class="px-4 py-3">Unit Price</th>
-              <th class="px-4 py-3">Qty</th>
-              <th class="px-4 py-3">Region / World</th>
-              <th class="px-4 py-3">Time Left</th>
-              <th class="px-4 py-3 text-right">Action</th>
-            </tr>
-          </thead>
-          <tbody id="listingsBody" class="divide-y divide-stone-800">
-            <tr><td colspan="6" class="px-4 py-8 text-center text-stone-500">Loading commodity prices...</td></tr>
-          </tbody>
-        </table>
+    <!-- TTC 2-Column Card Grid -->
+    <section class="space-y-3">
+      <div class="flex flex-wrap items-center justify-between gap-2">
+        <h2 class="text-xs font-bold uppercase tracking-wider text-amber-400">
+          Trade Directory — <span id="directoryCount" class="text-stone-200">Loading...</span>
+        </h2>
+        <span class="text-[11px] text-stone-400">Click any card to view sorted listings &amp; price breakdown</span>
+      </div>
+
+      <div id="directoryGrid" class="grid grid-cols-1 md:grid-cols-2 gap-3">
+        <div class="md:col-span-2 bg-stone-900 border border-stone-800 rounded-lg p-8 text-center text-stone-500 text-sm">
+          Loading directory entries...
+        </div>
       </div>
     </section>
 
     <!-- Simple How It Works Guide at Bottom -->
     <section class="bg-stone-900 border border-stone-800 rounded-lg p-5 space-y-3">
-      <h2 class="text-sm font-bold uppercase tracking-wider text-amber-400">How This Commodity Board Works</h2>
+      <h2 class="text-sm font-bold uppercase tracking-wider text-amber-400">How Arrakis Exchange Works</h2>
       <p class="text-xs text-stone-400">
-        All actual buying and selling happens safely through the in-game CHOAM Exchange for Solari. Sign in with Discord to post prices (max 50 active listings per account) and flag fake troll prices. Check <a href="averages.html" class="text-amber-400 underline">Market Averages</a> for commodity medians, <a href="bp-averages.html" class="text-sky-300 underline">BP Averages</a> for schematic medians, <a href="history.html" class="text-emerald-400 underline">Price History</a> for stock-style price charts, or browse <a href="blueprints.html" class="text-sky-400 underline">Blueprints</a> for schematics.
+        All actual buying and selling happens safely through the in-game CHOAM Exchange for Solari. Click any item card to open its full listings breakdown sorted from lowest to highest price, or check <a href="averages.html" class="text-amber-400 underline">Market Averages</a>, <a href="bp-averages.html" class="text-sky-300 underline">BP Averages</a>, <a href="history.html" class="text-emerald-400 underline">Price History</a>, and <a href="blueprints.html" class="text-sky-400 underline">Blueprints</a>.
       </p>
       <div class="grid grid-cols-1 md:grid-cols-3 gap-3 text-xs">
         <div class="bg-stone-950 border border-stone-800 rounded p-3 space-y-1">
-          <div class="font-bold text-amber-400">1. Discord Sign-In &amp; World</div>
+          <div class="font-bold text-amber-400">1. Browse &amp; Inspect</div>
           <p class="text-stone-300">
-            Sign in with Discord, set your Region and World once, and post your in-game CHOAM Exchange price, quantity, and 1–14 day timer.
+            Search or filter commodities and blueprints in the 2-column directory, then click any card to view active listings from cheapest to priciest.
           </p>
         </div>
         <div class="bg-stone-950 border border-stone-800 rounded p-3 space-y-1">
-          <div class="font-bold text-emerald-400">2. Compare &amp; Travel Safely</div>
+          <div class="font-bold text-emerald-400">2. Discord Sign-In &amp; Post</div>
           <p class="text-stone-300">
-            Pick a commodity to compare prices across Worlds from cheapest to most expensive and buy directly on that World's in-game Exchange.
+            Sign in with Discord, pick your Region and World, and post in-game CHOAM Exchange prices, quantities, and 1–14 day timers (up to 50 active).
           </p>
         </div>
         <div class="bg-stone-950 border border-stone-800 rounded p-3 space-y-1">
           <div class="font-bold text-sky-400">3. Anti-Troll &amp; Auto-Expire</div>
           <p class="text-stone-300">
-            Listings expire automatically when their timer hits zero, and prices hit by 3+ community flags auto-hide so fake numbers don't distort the board.
+            Listings expire automatically when their timer hits zero, and prices hit by 3+ community flags auto-hide so fake numbers don't distort prices.
           </p>
         </div>
       </div>
     </section>
   </main>
 
-  <!-- World Setup Modal (Shown after Discord login if World isn't set yet) -->
+  <!-- World Setup Modal -->
   <div id="worldModal" class="hidden fixed inset-0 bg-black/80 flex items-center justify-center p-4 z-50">
     <div class="bg-stone-900 border border-stone-700 rounded-lg max-w-md w-full p-6 space-y-4">
       <div class="flex justify-between items-center">
@@ -265,196 +241,154 @@
     const FLAG_HIDE_THRESHOLD = 3;
     const LOCAL_FLAGS_KEY = 'arrakis_exchange_flagged_ids_v1';
 
+    const INLINE_SVG_FALLBACK =
+      'data:image/svg+xml;utf8,' +
+      encodeURIComponent(
+        `<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 64 64" fill="none">
+          <rect width="64" height="64" rx="10" fill="#1c1917"/>
+          <rect x="4" y="4" width="56" height="56" rx="7" stroke="#78350f" stroke-width="2"/>
+          <path d="M32 14L47 23V41L32 50L17 41V23L32 14Z" stroke="#f59e0b" stroke-width="2.2"/>
+          <circle cx="32" cy="32" r="5" fill="#fbbf24"/>
+        </svg>`
+      );
+
+    function toIconSlug(input) {
+      if (!input) return 'unknown';
+      return String(input)
+        .toLowerCase()
+        .replace(/['’]/g, '')
+        .replace(/[^a-z0-9]+/g, '-')
+        .replace(/^-+|-+$/g, '');
+    }
+
+    function renderItemIcon(itemId, itemName) {
+      const slug = toIconSlug(itemId);
+      const src = `icons/${slug}.png`;
+      const safeAlt = String(itemName || itemId || 'Item').replace(/"/g, '&quot;');
+      return `<img src="${src}" alt="${safeAlt}" loading="lazy" onerror="if(this.dataset.f!=='1'){this.dataset.f='1';this.src='icons/fallback.png';}else if(this.dataset.f!=='2'){this.dataset.f='2';this.src='${INLINE_SVG_FALLBACK}';}" class="w-12 h-12 rounded object-cover shrink-0 bg-stone-950" />`;
+    }
+
     const WORLDS_BY_REGION = {
-      ASIA: [
-        'Corrin',
-        'Nyx',
-        'Sparta'
-      ],
+      ASIA: ['Corrin', 'Nyx', 'Sparta'],
       EU: [
-        'Alpha Corvus',
-        'Andromeda',
-        'Aquarius',
-        'Canopus',
-        'Cassiopeia',
-        'Corona Borealis',
-        'Daxos',
-        'Eluzai',
-        'Epsilon Eridani',
-        'Fides',
-        'Galacia',
-        'Hagal',
-        'Icarus',
-        'Jongleur',
-        'Khala',
-        'Korona',
-        'Limos',
-        'Mycenae',
-        'Oxylon',
-        'Pax',
-        'Puppis',
-        'Quirinus',
-        'Rhea',
-        'Selene',
-        'Solaria',
-        'Terminus',
-        'Tucana',
-        'Xenophon'
+        'Alpha Corvus', 'Andromeda', 'Aquarius', 'Canopus', 'Cassiopeia',
+        'Corona Borealis', 'Daxos', 'Eluzai', 'Epsilon Eridani', 'Fides',
+        'Galacia', 'Hagal', 'Icarus', 'Jongleur', 'Khala', 'Korona',
+        'Limos', 'Mycenae', 'Oxylon', 'Pax', 'Puppis', 'Quirinus',
+        'Rhea', 'Selene', 'Solaria', 'Terminus', 'Tucana', 'Xenophon'
       ],
       NA: [
-        'Acheron',
-        'Arrakis',
-        'Canis Major',
-        'Cetus',
-        'Flatrock',
-        'Frostholm',
-        'Garrick',
-        "Griffin's Reach",
-        'Harmony',
-        'Helius Gate',
-        'Indara',
-        'Ishtar',
-        'Kirana III',
-        'Lernaeus',
-        'Lorentz',
-        'Mask Prime',
-        'Narbog',
-        'Nova',
-        'Odin',
-        'Pallas',
-        'Phobos',
-        'Pyxis',
-        'Scorpius',
-        'Solitary',
-        'Splinter',
-        'Stoneheart',
-        'The Anvil',
-        'The Salusan Bull',
-        'The Spiral',
-        'Watchway',
-        'Wrath'
+        'Acheron', 'Arrakis', 'Canis Major', 'Cetus', 'Flatrock',
+        'Frostholm', 'Garrick', "Griffin's Reach", 'Harmony', 'Helius Gate',
+        'Indara', 'Ishtar', 'Kirana III', 'Lernaeus', 'Lorentz',
+        'Mask Prime', 'Narbog', 'Nova', 'Odin', 'Pallas', 'Phobos',
+        'Pyxis', 'Scorpius', 'Solitary', 'Splinter', 'Stoneheart',
+        'The Anvil', 'The Salusan Bull', 'The Spiral', 'Watchway', 'Wrath'
       ],
-      OCEANIA: [
-        'Canes Venatici',
-        'Hyperion',
-        'Palma'
-      ],
-      SA: [
-        'Balut',
-        'Sharrukin'
-      ]
+      OCEANIA: ['Canes Venatici', 'Hyperion', 'Palma'],
+      SA: ['Balut', 'Sharrukin']
     };
 
     const ITEMS = [
-      // Raw Ores, Stones & Natural Resources
-      { id: 'agave-seeds', name: 'Agave Seeds', ticker: 'AGAV' },
-      { id: 'aluminum_ore', name: 'Aluminum Ore', ticker: 'ALO' },
-      { id: 'basalt-stone', name: 'Basalt Stone', ticker: 'BSLT' },
-      { id: 'carbon_ore', name: 'Carbon Ore', ticker: 'CBO' },
-      { id: 'chromium-mass', name: 'Chromium Mass', ticker: 'CHRM' },
-      { id: 'copper_ore', name: 'Copper Ore', ticker: 'CPO' },
-      { id: 'erythrite-crystal', name: 'Erythrite Crystal', ticker: 'ERYT' },
-      { id: 'flour-sand', name: 'Flour Sand', ticker: 'FLRS' },
-      { id: 'glacial-ice', name: 'Glacial Ice', ticker: 'GLIC' },
-      { id: 'granite', name: 'Granite', ticker: 'GRNT' },
-      { id: 'iron_ore', name: 'Iron Ore', ticker: 'IRO' },
-      { id: 'jasmium_crystal', name: 'Jasmium Crystal', ticker: 'JSM' },
-      { id: 'plant_fiber', name: 'Plant Fiber', ticker: 'FBR' },
-      { id: 'salvaged-metal', name: 'Salvaged Metal', ticker: 'SLVG' },
-      { id: 'spice_sand', name: 'Spice Sand', ticker: 'SND' },
-      { id: 'stravidium_mass', name: 'Stravidium Mass', ticker: 'STR' },
-      { id: 'titanium_ore', name: 'Titanium Ore', ticker: 'TIO' },
+      { id: 'agave-seeds', name: 'Agave Seeds', ticker: 'AGAV', category: 'Commodities' },
+      { id: 'aluminum_ore', name: 'Aluminum Ore', ticker: 'ALO', category: 'Commodities' },
+      { id: 'basalt-stone', name: 'Basalt Stone', ticker: 'BSLT', category: 'Commodities' },
+      { id: 'carbon_ore', name: 'Carbon Ore', ticker: 'CBO', category: 'Commodities' },
+      { id: 'chromium-mass', name: 'Chromium Mass', ticker: 'CHRM', category: 'Commodities' },
+      { id: 'copper_ore', name: 'Copper Ore', ticker: 'CPO', category: 'Commodities' },
+      { id: 'erythrite-crystal', name: 'Erythrite Crystal', ticker: 'ERYT', category: 'Commodities' },
+      { id: 'flour-sand', name: 'Flour Sand', ticker: 'FLRS', category: 'Commodities' },
+      { id: 'glacial-ice', name: 'Glacial Ice', ticker: 'GLIC', category: 'Commodities' },
+      { id: 'granite', name: 'Granite', ticker: 'GRNT', category: 'Commodities' },
+      { id: 'iron_ore', name: 'Iron Ore', ticker: 'IRO', category: 'Commodities' },
+      { id: 'jasmium_crystal', name: 'Jasmium Crystal', ticker: 'JSM', category: 'Commodities' },
+      { id: 'plant_fiber', name: 'Plant Fiber', ticker: 'FBR', category: 'Commodities' },
+      { id: 'salvaged-metal', name: 'Salvaged Metal', ticker: 'SLVG', category: 'Commodities' },
+      { id: 'spice_sand', name: 'Spice Sand', ticker: 'SND', category: 'Commodities' },
+      { id: 'stravidium_mass', name: 'Stravidium Mass', ticker: 'STR', category: 'Commodities' },
+      { id: 'titanium_ore', name: 'Titanium Ore', ticker: 'TIO', category: 'Commodities' },
 
-      // Refined Ingots, Alloys, Spice & Fuels
-      { id: 'aluminum_ingot', name: 'Aluminum Ingot', ticker: 'ALI' },
-      { id: 'chromium-ingot', name: 'Chromium Ingot', ticker: 'CHRI' },
-      { id: 'cobalt_paste', name: 'Cobalt Paste', ticker: 'CBP' },
-      { id: 'copper_ingot', name: 'Copper Ingot', ticker: 'CPI' },
-      { id: 'deuterium', name: 'Deuterium', ticker: 'DEUT' },
-      { id: 'duraluminum_ingot', name: 'Duraluminum Ingot', ticker: 'DURL' },
-      { id: 'fuel_cell', name: 'Fuel Cell', ticker: 'FCL' },
-      { id: 'iron_ingot', name: 'Iron Ingot', ticker: 'IRI' },
-      { id: 'isotope-fuel-cell', name: 'Isotope Fuel Cell', ticker: 'ISFC' },
-      { id: 'large-vehicle-fuel-cell', name: 'Large Vehicle Fuel Cell', ticker: 'LVFC' },
-      { id: 'plastanium_ingot', name: 'Plastanium Ingot', ticker: 'PLST' },
-      { id: 'plastone', name: 'Plastone', ticker: 'PLS' },
-      { id: 'processed-ice', name: 'Processed Ice', ticker: 'PRIC' },
-      { id: 'silicone_block', name: 'Silicone Block', ticker: 'SLK' },
-      { id: 'spice-infused-fuel-cell', name: 'Spice-infused Fuel Cell', ticker: 'SPFC' },
-      { id: 'spice_melange', name: 'Spice Melange', ticker: 'MLG' },
-      { id: 'spice-residue', name: 'Spice Residue', ticker: 'SPRS' },
-      { id: 'steel_ingot', name: 'Steel Ingot', ticker: 'STL' },
+      { id: 'aluminum_ingot', name: 'Aluminum Ingot', ticker: 'ALI', category: 'Commodities' },
+      { id: 'chromium-ingot', name: 'Chromium Ingot', ticker: 'CHRI', category: 'Commodities' },
+      { id: 'cobalt_paste', name: 'Cobalt Paste', ticker: 'CBP', category: 'Commodities' },
+      { id: 'copper_ingot', name: 'Copper Ingot', ticker: 'CPI', category: 'Commodities' },
+      { id: 'deuterium', name: 'Deuterium', ticker: 'DEUT', category: 'Commodities' },
+      { id: 'duraluminum_ingot', name: 'Duraluminum Ingot', ticker: 'DURL', category: 'Commodities' },
+      { id: 'fuel_cell', name: 'Fuel Cell', ticker: 'FCL', category: 'Commodities' },
+      { id: 'iron_ingot', name: 'Iron Ingot', ticker: 'IRI', category: 'Commodities' },
+      { id: 'isotope-fuel-cell', name: 'Isotope Fuel Cell', ticker: 'ISFC', category: 'Commodities' },
+      { id: 'large-vehicle-fuel-cell', name: 'Large Vehicle Fuel Cell', ticker: 'LVFC', category: 'Commodities' },
+      { id: 'plastanium_ingot', name: 'Plastanium Ingot', ticker: 'PLST', category: 'Commodities' },
+      { id: 'plastone', name: 'Plastone', ticker: 'PLS', category: 'Commodities' },
+      { id: 'processed-ice', name: 'Processed Ice', ticker: 'PRIC', category: 'Commodities' },
+      { id: 'silicone_block', name: 'Silicone Block', ticker: 'SLK', category: 'Commodities' },
+      { id: 'spice-infused-fuel-cell', name: 'Spice-infused Fuel Cell', ticker: 'SPFC', category: 'Commodities' },
+      { id: 'spice_melange', name: 'Spice Melange', ticker: 'MLG', category: 'Commodities' },
+      { id: 'spice-residue', name: 'Spice Residue', ticker: 'SPRS', category: 'Commodities' },
+      { id: 'steel_ingot', name: 'Steel Ingot', ticker: 'STL', category: 'Commodities' },
 
-      // Mineral & Spice-Infused Dusts
-      { id: 'diamondine_dust', name: 'Diamondine Dust', ticker: 'DMD' },
-      { id: 'spice-infused-aluminum-dust', name: 'Spice-infused Aluminum Dust', ticker: 'SPAL' },
-      { id: 'spice-infused-copper-dust', name: 'Spice-infused Copper Dust', ticker: 'SPCP' },
-      { id: 'spice-infused-duraluminum-dust', name: 'Spice-infused Duraluminum Dust', ticker: 'SPDU' },
-      { id: 'spice-infused-iron-dust', name: 'Spice-infused Iron Dust', ticker: 'SPIR' },
-      { id: 'spice-infused-plastanium-dust', name: 'Spice-infused Plastanium Dust', ticker: 'SPPL' },
-      { id: 'spice-infused-steel-dust', name: 'Spice-infused Steel Dust', ticker: 'SPST' },
+      { id: 'diamondine_dust', name: 'Diamondine Dust', ticker: 'DMD', category: 'Commodities' },
+      { id: 'spice-infused-aluminum-dust', name: 'Spice-infused Aluminum Dust', ticker: 'SPAL', category: 'Commodities' },
+      { id: 'spice-infused-copper-dust', name: 'Spice-infused Copper Dust', ticker: 'SPCP', category: 'Commodities' },
+      { id: 'spice-infused-duraluminum-dust', name: 'Spice-infused Duraluminum Dust', ticker: 'SPDU', category: 'Commodities' },
+      { id: 'spice-infused-iron-dust', name: 'Spice-infused Iron Dust', ticker: 'SPIR', category: 'Commodities' },
+      { id: 'spice-infused-plastanium-dust', name: 'Spice-infused Plastanium Dust', ticker: 'SPPL', category: 'Commodities' },
+      { id: 'spice-infused-steel-dust', name: 'Spice-infused Steel Dust', ticker: 'SPST', category: 'Commodities' },
 
-      // Crafted & Looted Components
-      { id: 'advanced-machinery', name: 'Advanced Machinery', ticker: 'ADVM' },
-      { id: 'advanced-servoks', name: 'Advanced Servoks', ticker: 'ADVS' },
-      { id: 'armor-plating', name: 'Armor Plating', ticker: 'ARMP' },
-      { id: 'bjondax-whale-fur', name: 'Bjondax Whale Fur', ticker: 'BJWF' },
-      { id: 'blade-parts', name: 'Blade Parts', ticker: 'BLDP' },
-      { id: 'calibrated-servoks', name: 'Calibrated Servoks', ticker: 'CALS' },
-      { id: 'carbide-blade-parts', name: 'Carbide Blade Parts', ticker: 'CBDP' },
-      { id: 'carbide-scraps', name: 'Carbide Scraps', ticker: 'CRBS' },
-      { id: 'cold-resistant-grease', name: 'Cold Resistant Grease', ticker: 'CRGR' },
-      { id: 'complex_machinery', name: 'Complex Machinery', ticker: 'CMX' },
-      { id: 'cryo-adapter', name: 'Cryo Adapter', ticker: 'CRYO' },
-      { id: 'emf-generator', name: 'EMF Generator', ticker: 'EMFG' },
-      { id: 'heating-coil', name: 'Heating Coil', ticker: 'HTCL' },
-      { id: 'holtzman_actuator', name: 'Holtzman Actuator', ticker: 'HLZ' },
-      { id: 'hydraulic-piston', name: 'Hydraulic Piston', ticker: 'HYDP' },
-      { id: 'industrial_pump', name: 'Industrial Pump', ticker: 'PMP' },
-      { id: 'industrial-thermocore', name: 'Industrial Thermocore', ticker: 'ITHC' },
-      { id: 'insulated-fabric', name: 'Insulated Fabric', ticker: 'INSF' },
-      { id: 'insulated-polymer-sheeting', name: 'Insulated Polymer Sheeting', ticker: 'IPSH' },
-      { id: 'irradiated-slag', name: 'Irradiated Slag', ticker: 'IRSL' },
-      { id: 'micro-sandwich-fabric', name: 'Micro-sandwich Fabric', ticker: 'MSWF' },
-      { id: 'military-power-regulator', name: 'Military Power Regulator', ticker: 'MLPR' },
-      { id: 'offworld-regis-compound', name: 'Offworld Regis Compound', ticker: 'ORGC' },
-      { id: 'overclocked-power-regulator', name: 'Overclocked Power Regulator', ticker: 'OCPR' },
-      { id: 'particle-capacitor', name: 'Particle Capacitor', ticker: 'PRTC' },
-      { id: 'plasteel-composite-armor-plating', name: 'Plasteel Composite Armor Plating', ticker: 'PCAP' },
-      { id: 'plasteel-composite-blade-parts', name: 'Plasteel Composite Blade Parts', ticker: 'PCBP' },
-      { id: 'plasteel-microflora-fiber', name: 'Plasteel Microflora Fiber', ticker: 'PMFF' },
-      { id: 'plasteel-plate', name: 'Plasteel Plate', ticker: 'PLSP' },
-      { id: 'ray-amplifier', name: 'Ray Amplifier', ticker: 'RAYA' },
-      { id: 'regis-component', name: 'Regis Component', ticker: 'RGSC' },
-      { id: 'sandtrout-leathers', name: 'Sandtrout Leathers', ticker: 'SDTL' },
-      { id: 'stillsuit-tubing', name: 'Stillsuit Tubing', ticker: 'STLT' },
-      { id: 'thermocore', name: 'Thermocore', ticker: 'THRC' },
-      { id: 'thermoelectric-cooler', name: 'Thermoelectric Cooler', ticker: 'THMC' },
-      { id: 'thermoweave', name: 'Thermoweave', ticker: 'THMW' },
-      { id: 'tri-forged-hydraulic-piston', name: 'Tri-Forged Hydraulic Piston', ticker: 'TFHP' },
+      { id: 'advanced-machinery', name: 'Advanced Machinery', ticker: 'ADVM', category: 'Commodities' },
+      { id: 'advanced-servoks', name: 'Advanced Servoks', ticker: 'ADVS', category: 'Commodities' },
+      { id: 'armor-plating', name: 'Armor Plating', ticker: 'ARMP', category: 'Commodities' },
+      { id: 'bjondax-whale-fur', name: 'Bjondax Whale Fur', ticker: 'BJWF', category: 'Commodities' },
+      { id: 'blade-parts', name: 'Blade Parts', ticker: 'BLDP', category: 'Commodities' },
+      { id: 'calibrated-servoks', name: 'Calibrated Servoks', ticker: 'CALS', category: 'Commodities' },
+      { id: 'carbide-blade-parts', name: 'Carbide Blade Parts', ticker: 'CBDP', category: 'Commodities' },
+      { id: 'carbide-scraps', name: 'Carbide Scraps', ticker: 'CRBS', category: 'Commodities' },
+      { id: 'cold-resistant-grease', name: 'Cold Resistant Grease', ticker: 'CRGR', category: 'Commodities' },
+      { id: 'complex_machinery', name: 'Complex Machinery', ticker: 'CMX', category: 'Commodities' },
+      { id: 'cryo-adapter', name: 'Cryo Adapter', ticker: 'CRYO', category: 'Commodities' },
+      { id: 'emf-generator', name: 'EMF Generator', ticker: 'EMFG', category: 'Commodities' },
+      { id: 'heating-coil', name: 'Heating Coil', ticker: 'HTCL', category: 'Commodities' },
+      { id: 'holtzman_actuator', name: 'Holtzman Actuator', ticker: 'HLZ', category: 'Commodities' },
+      { id: 'hydraulic-piston', name: 'Hydraulic Piston', ticker: 'HYDP', category: 'Commodities' },
+      { id: 'industrial_pump', name: 'Industrial Pump', ticker: 'PMP', category: 'Commodities' },
+      { id: 'industrial-thermocore', name: 'Industrial Thermocore', ticker: 'ITHC', category: 'Commodities' },
+      { id: 'insulated-fabric', name: 'Insulated Fabric', ticker: 'INSF', category: 'Commodities' },
+      { id: 'insulated-polymer-sheeting', name: 'Insulated Polymer Sheeting', ticker: 'IPSH', category: 'Commodities' },
+      { id: 'irradiated-slag', name: 'Irradiated Slag', ticker: 'IRSL', category: 'Commodities' },
+      { id: 'micro-sandwich-fabric', name: 'Micro-sandwich Fabric', ticker: 'MSWF', category: 'Commodities' },
+      { id: 'military-power-regulator', name: 'Military Power Regulator', ticker: 'MLPR', category: 'Commodities' },
+      { id: 'offworld-regis-compound', name: 'Offworld Regis Compound', ticker: 'ORGC', category: 'Commodities' },
+      { id: 'overclocked-power-regulator', name: 'Overclocked Power Regulator', ticker: 'OCPR', category: 'Commodities' },
+      { id: 'particle-capacitor', name: 'Particle Capacitor', ticker: 'PRTC', category: 'Commodities' },
+      { id: 'plasteel-composite-armor-plating', name: 'Plasteel Composite Armor Plating', ticker: 'PCAP', category: 'Commodities' },
+      { id: 'plasteel-composite-blade-parts', name: 'Plasteel Composite Blade Parts', ticker: 'PCBP', category: 'Commodities' },
+      { id: 'plasteel-microflora-fiber', name: 'Plasteel Microflora Fiber', ticker: 'PMFF', category: 'Commodities' },
+      { id: 'plasteel-plate', name: 'Plasteel Plate', ticker: 'PLSP', category: 'Commodities' },
+      { id: 'ray-amplifier', name: 'Ray Amplifier', ticker: 'RAYA', category: 'Commodities' },
+      { id: 'regis-component', name: 'Regis Component', ticker: 'RGSC', category: 'Commodities' },
+      { id: 'sandtrout-leathers', name: 'Sandtrout Leathers', ticker: 'SDTL', category: 'Commodities' },
+      { id: 'stillsuit-tubing', name: 'Stillsuit Tubing', ticker: 'STLT', category: 'Commodities' },
+      { id: 'thermocore', name: 'Thermocore', ticker: 'THRC', category: 'Commodities' },
+      { id: 'thermoelectric-cooler', name: 'Thermoelectric Cooler', ticker: 'THMC', category: 'Commodities' },
+      { id: 'thermoweave', name: 'Thermoweave', ticker: 'THMW', category: 'Commodities' },
+      { id: 'tri-forged-hydraulic-piston', name: 'Tri-Forged Hydraulic Piston', ticker: 'TFHP', category: 'Commodities' },
 
-      // Newly Scanned Components & Schematic Patterns
-      { id: 'irradiated-core', name: 'Irradiated Core', ticker: 'IRCR' },
-      { id: 'gun-parts', name: 'Gun Parts', ticker: 'GNPT' },
-      { id: 'plasteel-composite-gun-parts', name: 'Plasteel Composite Gun Parts', ticker: 'PCGP' },
-      { id: 'improved-watertube', name: 'Improved Watertube', ticker: 'IMWT' },
-      { id: 'atmospheric-filtered-fabric', name: 'Atmospheric Filtered Fabric', ticker: 'ATFF' },
-      { id: 'schematic-pattern-grade-2', name: 'Schematic Pattern Grade 2', ticker: 'SCP2' },
-      { id: 'schematic-pattern-grade-3', name: 'Schematic Pattern Grade 3', ticker: 'SCP3' },
-      { id: 'schematic-pattern-grade-4', name: 'Schematic Pattern Grade 4', ticker: 'SCP4' },
-      { id: 'schematic-pattern-grade-5', name: 'Schematic Pattern Grade 5', ticker: 'SCP5' }
+      { id: 'irradiated-core', name: 'Irradiated Core', ticker: 'IRCR', category: 'Commodities' },
+      { id: 'gun-parts', name: 'Gun Parts', ticker: 'GNPT', category: 'Commodities' },
+      { id: 'plasteel-composite-gun-parts', name: 'Plasteel Composite Gun Parts', ticker: 'PCGP', category: 'Commodities' },
+      { id: 'improved-watertube', name: 'Improved Watertube', ticker: 'IMWT', category: 'Commodities' },
+      { id: 'atmospheric-filtered-fabric', name: 'Atmospheric Filtered Fabric', ticker: 'ATFF', category: 'Commodities' },
+      { id: 'schematic-pattern-grade-2', name: 'Schematic Pattern Grade 2', ticker: 'SCP2', category: 'Blueprints' },
+      { id: 'schematic-pattern-grade-3', name: 'Schematic Pattern Grade 3', ticker: 'SCP3', category: 'Blueprints' },
+      { id: 'schematic-pattern-grade-4', name: 'Schematic Pattern Grade 4', ticker: 'SCP4', category: 'Blueprints' },
+      { id: 'schematic-pattern-grade-5', name: 'Schematic Pattern Grade 5', ticker: 'SCP5', category: 'Blueprints' }
     ];
 
     let allListings = [];
     let currentUser = null;
     let userProfile = null;
 
-    const itemMap = {};
-    const tickerMap = {};
     ITEMS.forEach(item => {
-      itemMap[item.id] = item.name;
-      tickerMap[item.id] = item.ticker;
-      document.getElementById('filterItem').innerHTML += `<option value="${item.id}">${item.name} (${item.ticker})</option>`;
       document.getElementById('postItem').innerHTML += `<option value="${item.id}">${item.name} (${item.ticker})</option>`;
     });
 
@@ -464,12 +398,6 @@
       } catch {
         return [];
       }
-    }
-
-    function addLocalFlag(listingId) {
-      const ids = new Set(getLocalFlaggedIds());
-      ids.add(String(listingId));
-      localStorage.setItem(LOCAL_FLAGS_KEY, JSON.stringify([...ids]));
     }
 
     function syncWorldSelectWithValue(selectEl, customInputEl, worlds, preferredWorld) {
@@ -561,11 +489,12 @@
     }
 
     function resetFilters() {
-      document.getElementById('filterItem').value = 'ALL';
+      document.getElementById('filterSearch').value = '';
+      document.getElementById('filterCategory').value = 'ALL';
       document.getElementById('filterRegion').value = 'ALL';
-      document.getElementById('filterServer').value = '';
+      document.getElementById('onlyActiveListings').checked = false;
       document.getElementById('hideOwnListings').checked = false;
-      renderListings();
+      renderDirectory();
     }
 
     window.openWorldModal = openWorldModal;
@@ -591,7 +520,7 @@
       currentUser = null;
       userProfile = null;
       renderAuthUI();
-      renderListings();
+      renderDirectory();
     }
 
     window.signInWithDiscord = signInWithDiscord;
@@ -625,27 +554,12 @@
       return Math.round((sorted[mid - 1] + sorted[mid]) / 2);
     }
 
-    function formatRemainingTime(row) {
-      const diffMs = Math.max(0, getExpiresAtMs(row) - Date.now());
-      const totalMinutes = Math.floor(diffMs / 60000);
-      const days = Math.floor(totalMinutes / (60 * 24));
-      const hours = Math.floor((totalMinutes % (60 * 24)) / 60);
-      const mins = totalMinutes % 60;
-      if (days > 0) return `${days}d ${hours}h left`;
-      if (hours > 0) return `${hours}h ${mins}m left`;
-      return `${mins}m left`;
-    }
-
     function getRowRegion(row) {
       return row.region || row.profiles?.region || 'NA';
     }
 
     function getRowWorld(row) {
       return row.world_name || row.profiles?.world_name || 'Unknown World';
-    }
-
-    function formatWorldLabel(row) {
-      return `${getRowRegion(row)} · ${getRowWorld(row)}`;
     }
 
     function renderTicker() {
@@ -729,134 +643,112 @@
         allListings = data;
         updateUserCapBadge();
         renderTicker();
-        renderListings();
+        renderDirectory();
       }
     }
 
-    function updatePriceRange(sortedRows, itemFilter) {
-      const labelEl = document.getElementById('priceRangeLabel');
-      const lowestPriceEl = document.getElementById('lowestPriceText');
-      const lowestServerEl = document.getElementById('lowestServerText');
-      const highestPriceEl = document.getElementById('highestPriceText');
-      const highestServerEl = document.getElementById('highestServerText');
-      const spreadPriceEl = document.getElementById('spreadPriceText');
-      const countEl = document.getElementById('listingCountText');
-
-      labelEl.textContent = itemFilter === 'ALL' ? 'All Commodities' : (itemMap[itemFilter] || itemFilter);
-      countEl.textContent = `${sortedRows.length} active listing${sortedRows.length === 1 ? '' : 's'}`;
-
-      if (!sortedRows.length) {
-        lowestPriceEl.textContent = '—';
-        lowestServerEl.textContent = 'No active listings';
-        highestPriceEl.textContent = '—';
-        highestServerEl.textContent = 'No active listings';
-        spreadPriceEl.textContent = '—';
-        return;
-      }
-
-      const cheapest = sortedRows[0];
-      const priciest = sortedRows[sortedRows.length - 1];
-      const minVal = Number(cheapest.price_solari) || 0;
-      const maxVal = Number(priciest.price_solari) || 0;
-      const medVal = computeMedian(sortedRows.map(r => Number(r.price_solari) || 0));
-
-      lowestPriceEl.textContent = `${minVal.toLocaleString()} Solari`;
-      lowestServerEl.textContent = `${formatWorldLabel(cheapest)} (${formatRemainingTime(cheapest)})`;
-
-      highestPriceEl.textContent = `${maxVal.toLocaleString()} Solari`;
-      highestServerEl.textContent = `${formatWorldLabel(priciest)} (${formatRemainingTime(priciest)})`;
-
-      spreadPriceEl.textContent = `Med ${medVal.toLocaleString()} · Δ ${(maxVal - minVal).toLocaleString()}`;
+    function getBorderClassForCategory(category) {
+      return category === 'Blueprints'
+        ? 'border-sky-500/60 hover:border-sky-400'
+        : 'border-amber-600/50 hover:border-amber-400';
     }
 
-    async function removeListing(listingId) {
-      if (!currentUser) return;
-      const { error } = await sb
-        .from('listings')
-        .update({ is_active: false })
-        .eq('id', listingId)
-        .eq('user_id', currentUser.id);
-      if (error) return alert(error.message);
-      loadListings();
-    }
-
-    async function flagListing(listingId, currentDbFlags) {
-      if (!currentUser) {
-        alert('Sign in with Discord first to flag suspected fake prices.');
-        return signInWithDiscord();
-      }
-      addLocalFlag(listingId);
-      const nextCount = (Number(currentDbFlags) || 0) + 1;
-      await sb
-        .from('listings')
-        .update({ flag_count: nextCount })
-        .eq('id', listingId);
-
-      renderTicker();
-      renderListings();
-    }
-
-    window.removeListing = removeListing;
-    window.flagListing = flagListing;
-
-    function renderListings() {
-      const itemFilter = document.getElementById('filterItem').value;
+    function renderDirectory() {
+      const searchQuery = document.getElementById('filterSearch').value.trim().toLowerCase();
+      const categoryFilter = document.getElementById('filterCategory').value;
       const regionFilter = document.getElementById('filterRegion').value;
-      const searchQuery = document.getElementById('filterServer').value.trim().toLowerCase();
+      const onlyActive = document.getElementById('onlyActiveListings').checked;
       const hideOwn = document.getElementById('hideOwnListings').checked;
-      const tbody = document.getElementById('listingsBody');
+      const grid = document.getElementById('directoryGrid');
+      const countEl = document.getElementById('directoryCount');
 
-      const filtered = allListings
-        .filter(isStillActive)
-        .filter(row => {
-          if (itemFilter !== 'ALL' && row.item_id !== itemFilter) return false;
-          if (regionFilter !== 'ALL' && getRowRegion(row) !== regionFilter) return false;
-          if (hideOwn && currentUser && row.user_id === currentUser.id) return false;
+      const activeRows = allListings.filter(isStillActive);
+
+      const cards = ITEMS
+        .map(item => {
+          const itemRows = activeRows
+            .filter(r => r.item_id === item.id)
+            .filter(r => regionFilter === 'ALL' || getRowRegion(r) === regionFilter)
+            .filter(r => !(hideOwn && currentUser && r.user_id === currentUser.id))
+            .sort((a, b) => Number(a.price_solari) - Number(b.price_solari));
+
+          const prices = itemRows.map(r => Number(r.price_solari) || 0).filter(p => p > 0);
+          const cheapest = prices.length ? prices[0] : null;
+          const median = prices.length ? computeMedian(prices) : null;
+          const totalQty = itemRows.reduce((sum, r) => sum + (Number(r.quantity) || 0), 0);
+          const matchingWorlds = [...new Set(itemRows.map(r => getRowWorld(r)))];
+
+          return {
+            item,
+            rows: itemRows,
+            cheapest,
+            median,
+            totalQty,
+            matchingWorlds
+          };
+        })
+        .filter(entry => {
+          if (categoryFilter !== 'ALL' && (entry.item.category || 'Commodities') !== categoryFilter) {
+            return false;
+          }
+          if (onlyActive && entry.rows.length === 0) {
+            return false;
+          }
           if (searchQuery) {
-            const worldName = getRowWorld(row).toLowerCase();
-            const itemName = (itemMap[row.item_id] || row.item_id || '').toLowerCase();
-            const ticker = (tickerMap[row.item_id] || '').toLowerCase();
-            if (!worldName.includes(searchQuery) && !itemName.includes(searchQuery) && !ticker.includes(searchQuery)) {
-              return false;
-            }
+            const nameMatch = entry.item.name.toLowerCase().includes(searchQuery);
+            const tickerMatch = entry.item.ticker.toLowerCase().includes(searchQuery);
+            const idMatch = entry.item.id.toLowerCase().includes(searchQuery);
+            const worldMatch = entry.matchingWorlds.some(w => w.toLowerCase().includes(searchQuery));
+            if (!nameMatch && !tickerMatch && !idMatch && !worldMatch) return false;
           }
           return true;
-        })
-        .sort((a, b) => Number(a.price_solari) - Number(b.price_solari));
+        });
 
-      updatePriceRange(filtered, itemFilter);
+      countEl.textContent = `${cards.length} item${cards.length === 1 ? '' : 's'}`;
 
-      if (!filtered.length) {
-        tbody.innerHTML = `<tr><td colspan="6" class="px-4 py-8 text-center text-stone-500">No active commodity listings match your filter.</td></tr>`;
+      if (!cards.length) {
+        grid.innerHTML = `<div class="md:col-span-2 bg-stone-900 border border-stone-800 rounded-lg p-8 text-center text-stone-500 text-sm">No commodities or blueprints match your filter.</div>`;
         return;
       }
 
-      tbody.innerHTML = filtered.map(row => {
-        const isOwner = currentUser && currentUser.id === row.user_id;
-        const dbFlags = Number(row.flag_count || 0);
-        const name = itemMap[row.item_id] || row.item_id || 'Unknown Commodity';
-        const ticker = tickerMap[row.item_id] || '';
+      grid.innerHTML = cards.map(({ item, rows, cheapest, median, totalQty }) => {
+        const cat = item.category || 'Commodities';
+        const borderClass = getBorderClassForCategory(cat);
+        const iconHtml = renderItemIcon(item.id, item.name);
+
+        const cheapestText = cheapest !== null ? `${cheapest.toLocaleString()} Solari` : 'No active listings';
+        const medianText = median !== null ? `${median.toLocaleString()} Solari` : '—';
+        const badgeClass = cat === 'Blueprints'
+          ? 'bg-sky-950/80 text-sky-300 border-sky-700/50'
+          : 'bg-amber-950/70 text-amber-300 border-amber-700/40';
+
+        const href = `item.html?item=${encodeURIComponent(item.id)}`;
 
         return `
-          <tr class="hover:bg-stone-800/40">
-            <td class="px-4 py-3 font-medium text-stone-100">
-              ${name}
-              ${ticker ? `<span class="ml-1.5 px-1.5 py-0.5 text-[11px] font-bold rounded bg-stone-800 text-amber-400">${ticker}</span>` : ''}
-            </td>
-            <td class="px-4 py-3 font-bold text-emerald-400 whitespace-nowrap">${Number(row.price_solari).toLocaleString()} Solari</td>
-            <td class="px-4 py-3 text-stone-300">${Number(row.quantity).toLocaleString()}</td>
-            <td class="px-4 py-3 text-xs whitespace-nowrap">
-              <span class="bg-stone-800 px-1.5 py-0.5 rounded font-semibold">${getRowRegion(row)}</span>
-              <span class="text-stone-200 ml-1">${getRowWorld(row)}</span>
-            </td>
-            <td class="px-4 py-3 text-xs font-medium text-stone-300 whitespace-nowrap">${formatRemainingTime(row)}</td>
-            <td class="px-4 py-3 text-right space-x-2 whitespace-nowrap">
-              ${isOwner
-                ? `<button type="button" onclick="removeListing('${row.id}')" class="bg-stone-800 hover:bg-rose-900/60 text-stone-300 hover:text-rose-200 text-xs px-2.5 py-1.5 rounded transition">Remove</button>`
-                : `<button type="button" onclick="flagListing('${row.id}', ${dbFlags})" class="bg-stone-800 hover:bg-amber-950 text-stone-400 hover:text-amber-300 border border-stone-700/70 text-xs px-2 py-1 rounded transition" title="Flag suspected fake price">Flag${dbFlags > 0 ? ` (${dbFlags})` : ''}</button>`
-              }
-            </td>
-          </tr>
+          <a href="${href}" class="group bg-stone-900 border ${borderClass} rounded-lg p-3.5 flex items-center justify-between gap-4 transition">
+            <div class="flex items-center gap-3.5 min-w-0">
+              <div class="p-1 rounded-md bg-stone-950 border ${borderClass} shrink-0">
+                ${iconHtml}
+              </div>
+              <div class="min-w-0">
+                <div class="flex items-center gap-2 flex-wrap">
+                  <span class="font-bold text-stone-100 group-hover:text-amber-400 transition truncate">${item.name}</span>
+                  <span class="px-1.5 py-0.5 text-[10px] font-bold rounded bg-stone-800 text-amber-400">${item.ticker}</span>
+                </div>
+                <div class="flex items-center gap-2 mt-1 text-xs text-stone-400">
+                  <span class="px-1.5 py-0.5 rounded border text-[10px] font-semibold ${badgeClass}">${cat}</span>
+                  <span>${rows.length} listing${rows.length === 1 ? '' : 's'}</span>
+                  <span>·</span>
+                  <span>Qty ${totalQty.toLocaleString()}</span>
+                </div>
+              </div>
+            </div>
+            <div class="text-right shrink-0">
+              <div class="text-[11px] uppercase tracking-wider text-stone-400">Lowest</div>
+              <div class="text-sm font-bold ${cheapest !== null ? 'text-emerald-400' : 'text-stone-500'}">${cheapestText}</div>
+              <div class="text-[11px] text-stone-400 mt-0.5">Med: <span class="text-stone-200 font-medium">${medianText}</span></div>
+            </div>
+          </a>
         `;
       }).join('');
     }
@@ -887,7 +779,7 @@
       userProfile = { ...(userProfile || {}), region, world_name };
       renderAuthUI();
       closeWorldModal();
-      renderListings();
+      renderDirectory();
     }
 
     async function createListing(e) {
@@ -953,7 +845,7 @@
       currentUser = user;
       await loadUserProfile();
       await loadListings();
-      setInterval(renderListings, 60000);
+      setInterval(renderDirectory, 60000);
     }
 
     init();
