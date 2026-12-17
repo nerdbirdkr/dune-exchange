@@ -326,7 +326,68 @@
         <!-- Live Mitigation & EHP Output -->
         <div id="armorDrResult" class="space-y-2 pt-2 border-t border-stone-800/80"></div>
       </div>
+<!-- ===== Armor Loadout & Damage Reduction Meter ===== -->
+      <div id="armorPanel" class="bg-stone-900 border border-emerald-900/50 rounded-lg p-4 space-y-3">
+        <div class="flex items-center justify-between border-b border-stone-800 pb-2">
+          <h3 class="text-xs font-bold uppercase tracking-wider text-emerald-400">Armor &amp; Damage Reduction</h3>
+          <span class="text-[10px] uppercase tracking-wider text-stone-500">5 Slots · Live EHP</span>
+        </div>
 
+        <!-- Base Health / Class Filter -->
+        <div class="grid grid-cols-2 gap-2">
+          <label class="block text-[10px] uppercase tracking-wider text-stone-400">
+            Armor Class Filter
+            <select id="armorClassFilter" class="mt-1 w-full bg-stone-950 text-emerald-300 font-semibold text-xs rounded px-2 py-1.5 border border-stone-700">
+              <option value="all">All Classes</option>
+              <option value="heavy">Heavy Armor</option>
+              <option value="scout">Scout / Light Armor</option>
+              <option value="stillsuit">Stillsuit</option>
+            </select>
+          </label>
+          <label class="block text-[10px] uppercase tracking-wider text-stone-400">
+            Base Max Health
+            <input id="armorBaseHealth" type="number" min="1" step="10" value="100"
+              class="mt-1 w-full bg-stone-950 text-emerald-300 font-semibold text-xs rounded px-2 py-1.5 border border-stone-700" />
+          </label>
+        </div>
+
+        <!-- 5 Equipment Slots (Drag & Drop or Click to Clear) -->
+        <div class="space-y-1.5">
+          <div class="flex items-center justify-between">
+            <span class="text-[10px] uppercase tracking-wider text-stone-400">Equipped Slots</span>
+            <button type="button" onclick="clearAllArmorSlots()"
+              class="text-[10px] uppercase tracking-wider text-stone-500 hover:text-rose-400 transition">Clear All</button>
+          </div>
+          <div id="armorSlotsGrid" class="space-y-1.5"></div>
+        </div>
+
+        <!-- Draggable Armor Piece Picker -->
+        <div class="space-y-1.5 pt-2 border-t border-stone-800/80">
+          <div class="grid grid-cols-2 gap-2">
+            <label class="block text-[10px] uppercase tracking-wider text-stone-400">
+              Slot Filter
+              <select id="armorSlotFilter" class="mt-1 w-full bg-stone-950 text-stone-200 text-xs rounded px-2 py-1 border border-stone-700">
+                <option value="all">All Slots</option>
+                <option value="head">Head</option>
+                <option value="chest">Chest</option>
+                <option value="legs">Legs</option>
+                <option value="feet">Feet</option>
+                <option value="hands">Hands</option>
+              </select>
+            </label>
+            <label class="block text-[10px] uppercase tracking-wider text-stone-400">
+              Quick Equip Set
+              <select id="armorSetQuickSelect" class="mt-1 w-full bg-stone-950 text-stone-200 text-xs rounded px-2 py-1 border border-stone-700">
+                <option value="">— Equip Full Set —</option>
+              </select>
+            </label>
+          </div>
+          <div id="armorPieceChips" class="flex flex-wrap gap-1.5 max-h-36 overflow-y-auto pt-1"></div>
+        </div>
+
+        <!-- Live Mitigation & EHP Output -->
+        <div id="armorDrResult" class="space-y-2 pt-2 border-t border-stone-800/80"></div>
+      </div>
       <!-- Damage & Offensive Bonuses -->
       <div class="bg-stone-900 border border-stone-800 rounded-lg p-4 space-y-3">
         <div class="flex items-center justify-between border-b border-stone-800 pb-2">
@@ -3363,6 +3424,318 @@
 
     initArmorPanel();
     renderArmorPanel();
+    <!-- ===== Armor Loadout & Damage Reduction Calculator ===== -->
+  <script>
+    const ARMOR_SLOTS = [
+      { id: 'head',  label: 'Head' },
+      { id: 'chest', label: 'Chest' },
+      { id: 'legs',  label: 'Legs' },
+      { id: 'feet',  label: 'Feet' },
+      { id: 'hands', label: 'Hands' }
+    ];
+
+    const ARMOR_DAMAGE_TYPES = [
+      { id: 'physical', label: 'Physical / Dart', color: 'text-stone-200', bar: 'bg-stone-400' },
+      { id: 'blade',    label: 'Blade / Melee',   color: 'text-rose-300',  bar: 'bg-rose-500' },
+      { id: 'energy',   label: 'Energy / Shock',  color: 'text-cyan-300',  bar: 'bg-cyan-500' },
+      { id: 'fire',     label: 'Fire / Heat',     color: 'text-orange-300',bar: 'bg-orange-500' },
+      { id: 'poison',   label: 'Poison / Toxin',  color: 'text-lime-300',  bar: 'bg-lime-500' }
+    ];
+
+    // Starter Tier 6 catalog — edit or add sets/pieces with your exact in-game values anytime.
+    const ALL_ARMOR = [
+      // Heavy Armor Set
+      { id: 't6_heavy_head',  set: 'Sardaukar Heavy (T6)',   cls: 'heavy',     slot: 'head',  name: 'Sardaukar Helm',      armor: 145, mit: { physical: 8, blade: 6, energy: 4, fire: 4, poison: 3 } },
+      { id: 't6_heavy_chest', set: 'Sardaukar Heavy (T6)',   cls: 'heavy',     slot: 'chest', name: 'Sardaukar Cuirass',   armor: 260, mit: { physical: 14, blade: 10, energy: 6, fire: 6, poison: 4 } },
+      { id: 't6_heavy_legs',  set: 'Sardaukar Heavy (T6)',   cls: 'heavy',     slot: 'legs',  name: 'Sardaukar Greaves',   armor: 190, mit: { physical: 10, blade: 8, energy: 5, fire: 5, poison: 3 } },
+      { id: 't6_heavy_feet',  set: 'Sardaukar Heavy (T6)',   cls: 'heavy',     slot: 'feet',  name: 'Sardaukar Sabatons',  armor: 120, mit: { physical: 6, blade: 5, energy: 3, fire: 3, poison: 2 } },
+      { id: 't6_heavy_hands', set: 'Sardaukar Heavy (T6)',   cls: 'heavy',     slot: 'hands', name: 'Sardaukar Gauntlets', armor: 115, mit: { physical: 6, blade: 5, energy: 3, fire: 3, poison: 2 } },
+
+      // Scout / Light Armor Set
+      { id: 't6_scout_head',  set: 'Dune Scout Light (T6)',  cls: 'scout',     slot: 'head',  name: 'Scout Hood',          armor: 95,  mit: { physical: 5, blade: 5, energy: 5, fire: 5, poison: 4 } },
+      { id: 't6_scout_chest', set: 'Dune Scout Light (T6)',  cls: 'scout',     slot: 'chest', name: 'Scout Jacket',        armor: 170, mit: { physical: 9, blade: 9, energy: 8, fire: 7, poison: 5 } },
+      { id: 't6_scout_legs',  set: 'Dune Scout Light (T6)',  cls: 'scout',     slot: 'legs',  name: 'Scout Trousers',      armor: 125, mit: { physical: 6, blade: 6, energy: 6, fire: 5, poison: 4 } },
+      { id: 't6_scout_feet',  set: 'Dune Scout Light (T6)',  cls: 'scout',     slot: 'feet',  name: 'Scout Boots',         armor: 80,  mit: { physical: 4, blade: 4, energy: 4, fire: 4, poison: 3 } },
+      { id: 't6_scout_hands', set: 'Dune Scout Light (T6)',  cls: 'scout',     slot: 'hands', name: 'Scout Gloves',        armor: 75,  mit: { physical: 4, blade: 4, energy: 4, fire: 3, poison: 3 } },
+
+      // Stillsuit Set
+      { id: 't6_still_head',  set: 'Fremen Stillsuit (T6)',  cls: 'stillsuit', slot: 'head',  name: 'Stillsuit Mask',      armor: 70,  mit: { physical: 3, blade: 3, energy: 4, fire: 8, poison: 7 } },
+      { id: 't6_still_chest', set: 'Fremen Stillsuit (T6)',  cls: 'stillsuit', slot: 'chest', name: 'Stillsuit Garment',   armor: 130, mit: { physical: 6, blade: 5, energy: 6, fire: 14, poison: 12 } },
+      { id: 't6_still_legs',  set: 'Fremen Stillsuit (T6)',  cls: 'stillsuit', slot: 'legs',  name: 'Stillsuit Catchlegs', armor: 95,  mit: { physical: 4, blade: 4, energy: 5, fire: 10, poison: 8 } },
+      { id: 't6_still_feet',  set: 'Fremen Stillsuit (T6)',  cls: 'stillsuit', slot: 'feet',  name: 'Stillsuit Boots',     armor: 60,  mit: { physical: 3, blade: 3, energy: 3, fire: 6, poison: 5 } },
+      { id: 't6_still_hands', set: 'Fremen Stillsuit (T6)',  cls: 'stillsuit', slot: 'hands', name: 'Stillsuit Gloves',    armor: 55,  mit: { physical: 2, blade: 2, energy: 3, fire: 6, poison: 5 } }
+    ];
+
+    const ARMOR_STORAGE_KEY = 'arrakis_armor_dr_v1';
+    const armorState = {
+      classFilter: 'all',
+      slotFilter: 'all',
+      baseHealth: 100,
+      equipped: { head: null, chest: null, legs: null, feet: null, hands: null }
+    };
+
+    const getArmorPiece = id => ALL_ARMOR.find(a => a.id === id) || null;
+
+    function loadArmorState() {
+      try {
+        const raw = localStorage.getItem(ARMOR_STORAGE_KEY);
+        if (raw) {
+          const parsed = JSON.parse(raw);
+          if (parsed && typeof parsed === 'object') {
+            armorState.classFilter = parsed.classFilter || 'all';
+            armorState.slotFilter = parsed.slotFilter || 'all';
+            armorState.baseHealth = Math.max(1, Number(parsed.baseHealth) || 100);
+            if (parsed.equipped && typeof parsed.equipped === 'object') {
+              ARMOR_SLOTS.forEach(s => {
+                armorState.equipped[s.id] = parsed.equipped[s.id] && getArmorPiece(parsed.equipped[s.id])
+                  ? parsed.equipped[s.id]
+                  : null;
+              });
+            }
+          }
+        }
+      } catch (e) {}
+    }
+
+    function saveArmorState() {
+      try { localStorage.setItem(ARMOR_STORAGE_KEY, JSON.stringify(armorState)); } catch (e) {}
+    }
+
+    function equipArmorPiece(pieceId) {
+      const piece = getArmorPiece(pieceId);
+      if (!piece) return;
+      armorState.equipped[piece.slot] = piece.id;
+      saveArmorState();
+      renderArmorPanel();
+    }
+
+    function clearArmorSlot(slotId) {
+      armorState.equipped[slotId] = null;
+      saveArmorState();
+      renderArmorPanel();
+    }
+
+    function clearAllArmorSlots() {
+      ARMOR_SLOTS.forEach(s => { armorState.equipped[s.id] = null; });
+      saveArmorState();
+      renderArmorPanel();
+    }
+
+    function equipArmorSet(setName) {
+      if (!setName) return;
+      ALL_ARMOR.filter(p => p.set === setName).forEach(p => {
+        armorState.equipped[p.slot] = p.id;
+      });
+      saveArmorState();
+      renderArmorPanel();
+    }
+
+    function getBuildDefenseTotals() {
+      const spec = getSpecializationStats(buildState.specializations);
+      let flatHealth = spec.max_health_flat || 0;
+      let flatArmor = spec.armor_flat || 0;
+      let armorMult = 1;
+      let generalDrPct = spec.damage_reduction_pct || 0;
+      let poisonMitPct = 0;
+      let toxinResistPct = 0;
+
+      getAllNodes().forEach(node => {
+        const rank = buildState.ranks[node.id] || 0;
+        if (!rank || !isNodeEquipped(node)) return;
+        flatHealth += getNodeStatValue(node, 'max_health_flat', rank);
+        flatArmor += getNodeStatValue(node, 'armor_flat', rank);
+        const mult = getNodeStatValue(node, 'armor_multiplier', rank);
+        if (mult > armorMult) armorMult = mult;
+        generalDrPct += getNodeStatValue(node, 'damage_reduction_pct', rank);
+        generalDrPct += getNodeStatValue(node, 'damage_mitigation_pct', rank);
+        poisonMitPct += getNodeStatValue(node, 'poison_mitigation_pct', rank);
+        toxinResistPct += getNodeStatValue(node, 'toxin_resist_pct', rank);
+      });
+
+      return { flatHealth, flatArmor, armorMult, generalDrPct, poisonMitPct, toxinResistPct };
+    }
+
+    function calculateArmorTotals() {
+      const buildDef = getBuildDefenseTotals();
+      let gearArmor = 0;
+      const mit = { physical: 0, blade: 0, energy: 0, fire: 0, poison: 0 };
+
+      ARMOR_SLOTS.forEach(s => {
+        const piece = getArmorPiece(armorState.equipped[s.id]);
+        if (!piece) return;
+        gearArmor += piece.armor || 0;
+        ARMOR_DAMAGE_TYPES.forEach(t => {
+          mit[t.id] += piece.mit?.[t.id] || 0;
+        });
+      });
+
+      const totalArmor = Math.round((gearArmor + buildDef.flatArmor) * buildDef.armorMult);
+      const totalHealth = Math.max(1, (Number(armorState.baseHealth) || 100) + buildDef.flatHealth);
+      const armorDrPct = (totalArmor / (totalArmor + 1000)) * 100;
+
+      const byType = ARMOR_DAMAGE_TYPES.map(t => {
+        let bonus = buildDef.generalDrPct;
+        if (t.id === 'poison') bonus += buildDef.poisonMitPct + buildDef.toxinResistPct;
+        const rawDr = armorDrPct + mit[t.id] + bonus;
+        const cappedDr = Math.max(0, Math.min(90, rawDr));
+        const ehp = totalHealth / (1 - cappedDr / 100);
+        return { ...t, gearMit: mit[t.id], drPct: cappedDr, ehp };
+      });
+
+      return { totalArmor, totalHealth, armorDrPct, armorMult: buildDef.armorMult, byType };
+    }
+
+    function populateArmorSetSelect() {
+      const sel = document.getElementById('armorSetQuickSelect');
+      if (!sel || sel.options.length > 1) return;
+      const sets = [...new Set(ALL_ARMOR.map(p => p.set))];
+      sets.forEach(setName => {
+        const opt = document.createElement('option');
+        opt.value = setName;
+        opt.textContent = setName;
+        sel.appendChild(opt);
+      });
+    }
+
+    function renderArmorPanel() {
+      const slotsGrid = document.getElementById('armorSlotsGrid');
+      const chipsBox = document.getElementById('armorPieceChips');
+      const resultBox = document.getElementById('armorDrResult');
+      if (!slotsGrid || !chipsBox || !resultBox) return;
+
+      populateArmorSetSelect();
+
+      slotsGrid.innerHTML = ARMOR_SLOTS.map(s => {
+        const piece = getArmorPiece(armorState.equipped[s.id]);
+        return `
+          <div
+            data-armor-slot="${s.id}"
+            ondragover="event.preventDefault(); this.classList.add('slot-drop-hover');"
+            ondragleave="this.classList.remove('slot-drop-hover');"
+            ondrop="event.preventDefault(); this.classList.remove('slot-drop-hover'); equipArmorPiece(event.dataTransfer.getData('application/x-armor-id'));"
+            class="flex items-center justify-between gap-2 rounded border ${
+              piece ? 'border-emerald-700/60 bg-stone-950' : 'border-dashed border-stone-700 bg-stone-950/50'
+            } px-2.5 py-1.5 text-xs transition"
+          >
+            <div class="min-w-0">
+              <span class="text-[10px] uppercase tracking-wider text-stone-500 mr-1.5">${s.label}</span>
+              ${
+                piece
+                  ? `<span class="font-semibold text-emerald-300">${piece.name}</span> <span class="text-[10px] text-stone-400">(${piece.armor} armor)</span>`
+                  : `<span class="text-stone-500 italic">Empty</span>`
+              }
+            </div>
+            ${
+              piece
+                ? `<button type="button" onclick="clearArmorSlot('${s.id}')" class="text-[10px] px-1.5 py-0.5 rounded bg-stone-800 hover:bg-rose-950 text-stone-300 border border-stone-700">✕</button>`
+                : ''
+            }
+          </div>
+        `;
+      }).join('');
+
+      const filtered = ALL_ARMOR.filter(p =>
+        (armorState.classFilter === 'all' || p.cls === armorState.classFilter) &&
+        (armorState.slotFilter === 'all' || p.slot === armorState.slotFilter)
+      );
+
+      chipsBox.innerHTML = filtered.map(p => {
+        const isEq = armorState.equipped[p.slot] === p.id;
+        return `
+          <button
+            type="button"
+            draggable="true"
+            ondragstart="event.dataTransfer.setData('application/x-armor-id', '${p.id}')"
+            onclick="equipArmorPiece('${p.id}')"
+            class="px-2 py-0.5 rounded text-[11px] border cursor-grab transition ${
+              isEq
+                ? 'bg-emerald-950/80 border-emerald-500 text-emerald-200'
+                : 'bg-stone-950 hover:bg-stone-800 border-stone-700 text-stone-300'
+            }"
+          >
+            ${p.name} <span class="text-[9px] text-stone-500 uppercase">${p.slot}</span>
+          </button>
+        `;
+      }).join('') || '<span class="text-xs text-stone-500 italic">No armor pieces match the current filter.</span>';
+
+      const totals = calculateArmorTotals();
+      resultBox.innerHTML = `
+        <div class="grid grid-cols-2 gap-2 text-center">
+          <div class="rounded bg-stone-950 border border-emerald-900/40 px-2.5 py-2">
+            <div class="text-[10px] uppercase tracking-wider text-stone-400">Total Armor</div>
+            <div class="text-xl font-extrabold text-emerald-400">${totals.totalArmor}</div>
+            <div class="text-[10px] text-stone-500">${totals.armorMult > 1 ? `${totals.armorMult}× mult · ` : ''}${totals.armorDrPct.toFixed(1)}% base DR</div>
+          </div>
+          <div class="rounded bg-stone-950 border border-emerald-900/40 px-2.5 py-2">
+            <div class="text-[10px] uppercase tracking-wider text-stone-400">Effective Max HP</div>
+            <div class="text-xl font-extrabold text-stone-100">${totals.totalHealth}</div>
+            <div class="text-[10px] text-stone-500">Before mitigation</div>
+          </div>
+        </div>
+        <div class="space-y-1.5 pt-1">
+          ${totals.byType.map(t => `
+            <div class="space-y-0.5">
+              <div class="flex items-center justify-between text-[11px]">
+                <span class="${t.color} font-semibold">${t.label}</span>
+                <span class="text-stone-300 font-bold">${t.drPct.toFixed(1)}% DR <span class="text-stone-500 font-normal">· ${Math.round(t.ehp)} EHP</span></span>
+              </div>
+              <div class="w-full h-1.5 rounded bg-stone-800 overflow-hidden">
+                <div class="h-full ${t.bar}" style="width: ${t.drPct.toFixed(1)}%"></div>
+              </div>
+            </div>
+          `).join('')}
+        </div>
+      `;
+    }
+
+    function initArmorPanel() {
+      loadArmorState();
+      const clsSel = document.getElementById('armorClassFilter');
+      const slotSel = document.getElementById('armorSlotFilter');
+      const setSel = document.getElementById('armorSetQuickSelect');
+      const hpInput = document.getElementById('armorBaseHealth');
+
+      if (clsSel) {
+        clsSel.value = armorState.classFilter;
+        clsSel.addEventListener('change', e => {
+          armorState.classFilter = e.target.value;
+          saveArmorState();
+          renderArmorPanel();
+        });
+      }
+      if (slotSel) {
+        slotSel.value = armorState.slotFilter;
+        slotSel.addEventListener('change', e => {
+          armorState.slotFilter = e.target.value;
+          saveArmorState();
+          renderArmorPanel();
+        });
+      }
+      if (setSel) {
+        setSel.addEventListener('change', e => {
+          equipArmorSet(e.target.value);
+          e.target.value = '';
+        });
+      }
+      if (hpInput) {
+        hpInput.value = armorState.baseHealth;
+        hpInput.addEventListener('input', e => {
+          armorState.baseHealth = Math.max(1, Number(e.target.value) || 100);
+          saveArmorState();
+          renderArmorPanel();
+        });
+      }
+    }
+
+    const prevRenderAllBeforeArmor = renderAll;
+    renderAll = function () {
+      prevRenderAllBeforeArmor();
+      renderArmorPanel();
+    };
+
+    initArmorPanel();
+    renderArmorPanel();
+  </script>
   </script>
 
 </body>
