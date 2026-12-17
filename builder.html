@@ -467,6 +467,24 @@
       crit_dmg_pct:               { group: 'damage',  label: 'Crit / Weakspot Dmg',       suffix: '%',  color: 'text-yellow-300' },
       off_balance_dmg_pct:        { group: 'damage',  label: 'Off-Balance Damage',        suffix: '%',  color: 'text-orange-300' },
 
+      long_blade_dmg_pct:          { group: 'damage',  label: 'Long Blade Damage',          suffix: '%',  color: 'text-rose-300' },
+      next_melee_dmg_pct:          { group: 'damage',  label: 'Next Melee Attack Damage',    suffix: '%',  color: 'text-rose-300' },
+      weapon_dmg_pct:              { group: 'damage',  label: 'Weapon Damage',              suffix: '%',  color: 'text-rose-300' },
+      damage_mitigation_pct:       { group: 'defense', label: 'Damage Mitigation',          suffix: '%',  color: 'text-teal-300' },
+      bleed_tolerance:             { group: 'defense', label: 'Bleed Tolerance',            suffix: '',   color: 'text-rose-300' },
+      deflection_stamina_cost:     { group: 'utility', label: 'Deflection Stamina Cost',    suffix: '',   color: 'text-sky-300' },
+      deflection_cooldown_s:       { group: 'utility', label: 'Deflection Cooldown',       suffix: ' s', color: 'text-sky-300' },
+      knee_charge_damage:          { group: 'damage',  label: 'Knee Charge Damage',         suffix: '',   color: 'text-rose-300' },
+      knee_charge_poise_damage:    { group: 'defense', label: 'Knee Charge Poise Damage',  suffix: '',   color: 'text-teal-300' },
+      healkit_instant_restoration_pct: { group: 'defense', label: 'Healkit Instant Restoration', suffix: '%', color: 'text-emerald-300' },
+      hydrated_stamina_pct:        { group: 'utility', label: 'Hydrated Stamina',           suffix: '%',  color: 'text-sky-300' },
+      crippling_strike_damage:     { group: 'damage',  label: 'Crippling Strike Damage',   suffix: '',   color: 'text-rose-300' },
+      crippling_strike_cooldown_s: { group: 'utility', label: 'Crippling Strike Cooldown', suffix: ' s', color: 'text-sky-300' },
+      stamina_recovery_pct:        { group: 'utility', label: 'Stamina Recovery',           suffix: '%',  color: 'text-sky-300' },
+      inspiration_cooldown_s:      { group: 'utility', label: 'Inspiration Cooldown',      suffix: ' s', color: 'text-sky-300' },
+      inspiration_duration_s:      { group: 'utility', label: 'Inspiration Duration',      suffix: ' s', color: 'text-sky-300' },
+      dehydrated_stamina_limit_pct:{ group: 'utility', label: 'Dehydrated Stamina Limit',  suffix: '%',  color: 'text-sky-300' },
+
       max_health_flat:            { group: 'defense', label: 'Max Health',                suffix: '',   color: 'text-emerald-400' },
       healing_regen_limit_pct:    { group: 'defense', label: 'Healing Regen Limit',      suffix: '%',  color: 'text-emerald-200' },
       healing_effectiveness_pct:  { group: 'defense', label: 'Healing Effectiveness',    suffix: '%',  color: 'text-emerald-300' },
@@ -1566,19 +1584,59 @@
           cols: 6,
           rowsCount: 9,
           nodes: [
-            { id: 'sw_b1', name: 'Blade Flurry', type: 'ability', shape: 'circle', col: 3.5, row: 1.5, maxRank: 3, stats: { melee_dmg_pct: 6 } },
-            { id: 'sw_b2', name: 'Sweeping Arc', type: 'passive', shape: 'diamond', col: 2.0, row: 3.3, maxRank: 3, stats: { melee_dmg_pct: 5 } },
-            { id: 'sw_b3', name: 'Lunge Thrust', type: 'passive', shape: 'diamond', col: 5.0, row: 3.3, maxRank: 3, stats: { crit_dmg_pct: 6 } },
-            { id: 'sw_b4', name: 'Edge Tempo', type: 'passive', shape: 'circle', col: 3.5, row: 5.0, maxRank: 3, stats: { stamina_regen_pct: 5 } },
-            { id: 'sw_b5', name: 'Twin Slash', type: 'passive', shape: 'octagon', col: 2.0, row: 6.7, maxRank: 3, stats: { melee_dmg_pct: 6, dot_dmg_pct: 4 } },
-            { id: 'sw_b6', name: 'Riposte Cut', type: 'passive', shape: 'diamond', col: 5.0, row: 6.7, maxRank: 3, stats: { block_mitigation_pct: 5, melee_dmg_pct: 4 } },
-            { id: 'sw_b7', name: 'Swordmaster Stance', type: 'technique', shape: 'diamond', col: 3.5, row: 8.3, maxRank: 3, stats: { melee_dmg_pct: 8, crit_dmg_pct: 5 } }
+            {
+              id: 'sw_blade_damage', name: 'Blade Damage', type: 'passive', shape: 'circle',
+              col: 3.5, row: 8.4, maxRank: 3, rankCosts: [1, 3, 4],
+              rankStats: { melee_dmg_pct: [3, 6, 9] }, stats: { melee_dmg_pct: 3 },
+              desc: 'Increases damage with bladed weapons. Bonus: +3% / +6% / +9%.'
+            },
+            {
+              id: 'sw_dance_of_blades', name: 'Dance of Blades', type: 'technique', shape: 'diamond',
+              col: 2.0, row: 6.7, maxRank: 3, rankCosts: [2, 3, 4],
+              rankStats: { next_melee_dmg_pct: [10, 15, 20] }, stats: { next_melee_dmg_pct: 10 },
+              desc: 'Defeating an enemy with a melee attack empowers your next melee attack for a brief period. Bonus damage: +10% / +15% / +20%. Technique; must be equipped.'
+            },
+            {
+              id: 'sw_retaliate', name: 'Retaliate', type: 'ability', shape: 'diamond',
+              col: 5.0, row: 6.7, maxRank: 1, pointCost: 2, stats: {},
+              desc: 'When next attacked in melee, parry and counterattack with a savage riposte that bleeds and damages the enemy. Cooldown: 12 s. Stamina: 15. Weapon damage: 120%. Bleed: 4. Ability; equip and activate from the ability bar.'
+            },
+            {
+              id: 'sw_long_blade_damage', name: 'Long Blade Damage', type: 'passive', shape: 'circle',
+              col: 3.5, row: 5.0, maxRank: 3, rankCosts: [1, 3, 4],
+              rankStats: { long_blade_dmg_pct: [5, 10, 15] }, stats: { long_blade_dmg_pct: 5 },
+              desc: 'Increases damage with long blades such as swords and rapiers. Bonus: +5% / +10% / +15%.'
+            },
+            {
+              id: 'sw_eye_of_the_storm', name: 'Eye of the Storm', type: 'ability', shape: 'octagon',
+              col: 2.0, row: 3.3, maxRank: 3, rankCosts: [2, 3, 4],
+              rankStats: { weapon_dmg_pct: [200, 250, 300], stamina_cost: [45, 30, 15] },
+              stats: { weapon_dmg_pct: 200, stamina_cost: 45 },
+              desc: 'Pirouette with your blade, dealing piercing damage around you. Cooldown: 40 s at each rank. Weapon damage: 200% / 250% / 300%. Stamina cost: 45 / 30 / 15. Ability; equip and activate from the ability bar.'
+            },
+            {
+              id: 'sw_foil', name: 'Foil', type: 'ability', shape: 'diamond',
+              col: 5.0, row: 3.3, maxRank: 1, pointCost: 2, stats: {},
+              desc: 'Parry the next melee attack and counter with a precise strike that damages the enemy’s arm and reduces their damage output. Cooldown: 12 s. Stamina: 15. Weapon damage: 120%. Duration: 10 s; enemy damage: -50%. Ability; equip and activate from the ability bar.'
+            },
+            {
+              id: 'sw_precise_parry', name: 'Precise Parry', type: 'passive', shape: 'circle', capstone: true,
+              col: 3.5, row: 1.5, maxRank: 3, rankCosts: [3, 3, 3],
+              rankStats: { damage_mitigation_pct: [10, 15, 20] }, stats: { damage_mitigation_pct: 10 },
+              desc: 'Spice skill; requires Prescience. While your blood is infused with melange, parries reduce enemy damage mitigation by 10% / 15% / 20%. Capstone.'
+            }
           ],
           links: [
-            ['sw_b1', 'sw_b2'], ['sw_b1', 'sw_b3'],
-            ['sw_b2', 'sw_b4'], ['sw_b3', 'sw_b4'],
-            ['sw_b4', 'sw_b5'], ['sw_b4', 'sw_b6'],
-            ['sw_b5', 'sw_b7'], ['sw_b6', 'sw_b7']
+            ['sw_blade_damage', 'sw_dance_of_blades'],
+            ['sw_blade_damage', 'sw_retaliate'],
+            ['sw_dance_of_blades', 'sw_long_blade_damage'],
+            ['sw_retaliate', 'sw_long_blade_damage'],
+            ['sw_long_blade_damage', 'sw_eye_of_the_storm'],
+            ['sw_long_blade_damage', 'sw_foil'],
+            ['sw_retaliate', 'sw_foil'],
+            ['sw_dance_of_blades', 'sw_eye_of_the_storm'],
+            ['sw_eye_of_the_storm', 'sw_precise_parry'],
+            ['sw_foil', 'sw_precise_parry']
           ]
         },
         {
@@ -1586,17 +1644,50 @@
           cols: 6,
           rowsCount: 9,
           nodes: [
-            { id: 'sw_w1', name: 'Unbroken Guard', type: 'ability', shape: 'octagon', col: 3.5, row: 1.5, maxRank: 3, stats: { block_mitigation_pct: 7, armor_flat: 20 } },
-            { id: 'sw_w2', name: 'Iron Resolve', type: 'passive', shape: 'circle', col: 2.0, row: 3.6, maxRank: 3, stats: { armor_flat: 25 } },
-            { id: 'sw_w3', name: 'Steadfast Stance', type: 'passive', shape: 'circle', col: 5.0, row: 3.6, maxRank: 3, stats: { damage_reduction_pct: 4 } },
-            { id: 'sw_w4', name: 'Enduring Spirit', type: 'passive', shape: 'circle', col: 2.0, row: 6.2, maxRank: 3, stats: { stamina_pool_pct: 6 } },
-            { id: 'sw_w5', name: 'Deflect Mastery', type: 'passive', shape: 'octagon', col: 5.0, row: 6.2, maxRank: 3, stats: { block_mitigation_pct: 8 } },
-            { id: 'sw_w6', name: 'Indomitable Will', type: 'technique', shape: 'diamond', col: 3.5, row: 8.1, maxRank: 3, stats: { damage_reduction_pct: 6, block_mitigation_pct: 6 } }
+            {
+              id: 'sw_deflection', name: 'Deflection', type: 'ability', shape: 'diamond',
+              col: 3.5, row: 8.4, maxRank: 3, rankCosts: [1, 2, 3],
+              rankStats: { deflection_stamina_cost: [3, 2, 1], deflection_cooldown_s: [8, 6, 4] },
+              stats: { deflection_stamina_cost: 3, deflection_cooldown_s: 8 },
+              desc: 'Enter a defensive stance that deflects incoming darts for as long as stamina holds. Cooldown: 8 / 6 / 4 s. Stamina cost: 3 / 2 / 1. Ability; equip and activate from the ability bar.'
+            },
+            {
+              id: 'sw_bleed_tolerance', name: 'Bleed Tolerance', type: 'passive', shape: 'circle',
+              col: 2.0, row: 6.7, maxRank: 3, rankCosts: [1, 3, 4],
+              rankStats: { bleed_tolerance: [15, 25, 35] }, stats: { bleed_tolerance: 15 },
+              desc: 'Makes bleeding status take longer to build. Bleed tolerance: +15 / +25 / +35.'
+            },
+            {
+              id: 'sw_reckless_lunge', name: 'Reckless Lunge', type: 'technique', shape: 'circle',
+              col: 5.0, row: 6.7, maxRank: 3, rankCosts: [2, 3, 4],
+              rankStats: { damage_mitigation_pct: [30, 40, 50] }, stats: { damage_mitigation_pct: 30 },
+              desc: 'Sprint attacks provide bonus damage mitigation for a short while after a lunge. Damage mitigation: 30% / 40% / 50%. Technique; must be equipped.'
+            },
+            {
+              id: 'sw_solid_stance', name: 'Solid Stance', type: 'passive', shape: 'circle',
+              col: 2.0, row: 3.3, maxRank: 3, rankCosts: [1, 3, 4],
+              rankStats: { poise_damage_reduction_pct: [3, 6, 9] }, stats: { poise_damage_reduction_pct: 3 },
+              desc: 'Increases the amount of poise damage you can take before being staggered. Poise damage reduction: 3% / 6% / 9%.'
+            },
+            {
+              id: 'sw_confidence', name: 'Confidence', type: 'passive', shape: 'octagon',
+              col: 5.0, row: 3.3, maxRank: 3, rankCosts: [1, 3, 4],
+              rankStats: { damage_mitigation_pct: [15, 20, 25] }, stats: { damage_mitigation_pct: 15 },
+              desc: 'Difficult attacks such as sprint attacks or slow blades grant increased damage mitigation. Damage mitigation: 15% / 20% / 25%.'
+            },
+            {
+              id: 'sw_thrive_on_danger', name: 'Thrive on Danger', type: 'technique', shape: 'diamond', capstone: true,
+              col: 3.5, row: 1.5, maxRank: 1, pointCost: 2, stats: {},
+              desc: 'When low on health, regenerate health faster, receive less poise damage, and reduce all stamina costs for actions. Stamina costs: -30%; poise damage: -34%; health regeneration: +200%; regeneration delay: -75%. Technique; must be equipped. Capstone.'
+            }
           ],
           links: [
-            ['sw_w1', 'sw_w2'], ['sw_w1', 'sw_w3'],
-            ['sw_w2', 'sw_w4'], ['sw_w3', 'sw_w5'],
-            ['sw_w4', 'sw_w6'], ['sw_w5', 'sw_w6']
+            ['sw_deflection', 'sw_bleed_tolerance'],
+            ['sw_deflection', 'sw_reckless_lunge'],
+            ['sw_bleed_tolerance', 'sw_solid_stance'],
+            ['sw_reckless_lunge', 'sw_confidence'],
+            ['sw_solid_stance', 'sw_thrive_on_danger'],
+            ['sw_confidence', 'sw_thrive_on_danger']
           ]
         },
         {
@@ -1604,21 +1695,76 @@
           cols: 6,
           rowsCount: 9,
           nodes: [
-            { id: 'sw_y1', name: 'Way of the Blade', type: 'ability', shape: 'circle', col: 3.5, row: 1.5, maxRank: 3, stats: { melee_dmg_pct: 5, mobility_pct: 4 } },
-            { id: 'sw_y2', name: 'Flowing Footwork', type: 'passive', shape: 'circle', col: 2.0, row: 3.2, maxRank: 3, stats: { mobility_pct: 6 } },
-            { id: 'sw_y3', name: 'Breath Cadence', type: 'passive', shape: 'circle', col: 5.0, row: 3.2, maxRank: 3, stats: { stamina_regen_pct: 6 } },
-            { id: 'sw_y4', name: 'Cleave Strike', type: 'technique', shape: 'diamond', col: 1.2, row: 5.0, maxRank: 3, stats: { melee_dmg_pct: 6, off_balance_dmg_pct: 5 } },
-            { id: 'sw_y5', name: 'Counter Balance', type: 'passive', shape: 'octagon', col: 3.5, row: 5.0, maxRank: 3, stats: { block_mitigation_pct: 5, damage_reduction_pct: 3 } },
-            { id: 'sw_y6', name: 'Severing Edge', type: 'technique', shape: 'diamond', col: 5.6, row: 5.0, maxRank: 3, stats: { dot_dmg_pct: 7, melee_dmg_pct: 4 } },
-            { id: 'sw_y7', name: 'Agile Step', type: 'passive', shape: 'circle', col: 2.0, row: 6.8, maxRank: 3, stats: { mobility_pct: 5 } },
-            { id: 'sw_y8', name: 'Poise Recovery', type: 'passive', shape: 'circle', col: 5.0, row: 6.8, maxRank: 3, stats: { stamina_regen_pct: 5 } },
-            { id: 'sw_y9', name: 'Grandmaster Form', type: 'technique', shape: 'diamond', col: 3.5, row: 8.4, maxRank: 3, stats: { melee_dmg_pct: 9, stamina_regen_pct: 6 } }
+            {
+              id: 'sw_knee_charge', name: 'Knee Charge', type: 'ability', shape: 'diamond',
+              col: 3.5, row: 8.4, maxRank: 3, rankCosts: [1, 2, 3],
+              rankStats: { knee_charge_damage: [50, 160, 325], knee_charge_poise_damage: [120, 140, 160] },
+              stats: { knee_charge_damage: 50, knee_charge_poise_damage: 120 },
+              desc: 'Rush forward with a knee strike that damages and severely staggers the opponent. Cooldown: 15 / 12 / 10 s. Stamina: 15. Damage: 50 / 160 / 325. Poise damage: 120 / 140 / 160. Ability; equip and activate from the ability bar.'
+            },
+            {
+              id: 'sw_field_medicine', name: 'Field Medicine', type: 'passive', shape: 'circle',
+              col: 2.0, row: 6.7, maxRank: 3, rankCosts: [1, 3, 4],
+              rankStats: { healkit_instant_restoration_pct: [10, 15, 20] }, stats: { healkit_instant_restoration_pct: 10 },
+              desc: 'Increases the immediate health restored when using healing kits. Healkit instant restoration: +10% / +15% / +20%.'
+            },
+            {
+              id: 'sw_optimized_hydration', name: 'Optimized Hydration', type: 'passive', shape: 'circle',
+              col: 5.0, row: 6.7, maxRank: 3, rankCosts: [1, 3, 4],
+              rankStats: { hydrated_stamina_pct: [15, 20, 25] }, stats: { hydrated_stamina_pct: 15 },
+              desc: 'Increases stamina reserves while well-hydrated. Hydrated stamina: +15% / +20% / +25%.'
+            },
+            {
+              id: 'sw_crippling_strike', name: 'Crippling Strike', type: 'ability', shape: 'diamond',
+              col: 1.2, row: 5.0, maxRank: 3, rankCosts: [2, 3, 4],
+              rankStats: { crippling_strike_damage: [50, 160, 325], crippling_strike_cooldown_s: [20, 17.5, 15] },
+              stats: { crippling_strike_damage: 50, crippling_strike_cooldown_s: 20 },
+              desc: 'Strike low to slow enemies and increase the stamina cost of their dashes. Cooldown: 20 / 17.5 / 15 s. Stamina: 15. Damage: 50 / 160 / 325. Dash cost multiplier: 3. Duration: 7.5 s. Ability; equip and activate from the ability bar.'
+            },
+            {
+              id: 'sw_disciplined_breathing', name: 'Disciplined Breathing', type: 'technique', shape: 'octagon',
+              col: 3.5, row: 5.0, maxRank: 3, rankCosts: [2, 3, 4],
+              rankStats: { stamina_recovery_pct: [10, 15, 20] }, stats: { stamina_recovery_pct: 10 },
+              desc: 'Improves stamina recovery through focused breathing. Stamina recovery: +10% / +15% / +20%. Technique; must be equipped.'
+            },
+            {
+              id: 'sw_inspiration', name: 'Inspiration', type: 'ability', shape: 'diamond',
+              col: 5.8, row: 5.0, maxRank: 3, rankCosts: [2, 3, 4],
+              rankStats: { melee_dmg_pct: [25, 30, 35], inspiration_cooldown_s: [30, 25, 20], inspiration_duration_s: [14, 18, 23] },
+              stats: { melee_dmg_pct: 25, inspiration_cooldown_s: 30, inspiration_duration_s: 14 },
+              desc: 'Inspires you and companions, increasing melee damage. Cooldown: 30 / 25 / 20 s. Duration: 14 / 18 / 23 s. Stamina: 15. Melee damage: +25% / +30% / +35%. Ability; equip and activate from the ability bar.'
+            },
+            {
+              id: 'sw_general_conditioning', name: 'General Conditioning', type: 'passive', shape: 'circle',
+              col: 2.0, row: 3.3, maxRank: 3, rankCosts: [1, 3, 4],
+              rankStats: { stamina_pool_flat: [15, 20, 25] }, stats: { stamina_pool_flat: 15 },
+              desc: 'Increases maximum stamina by +15 / +20 / +25.'
+            },
+            {
+              id: 'sw_desert_conditioning', name: 'Desert Conditioning', type: 'passive', shape: 'circle',
+              col: 5.0, row: 3.3, maxRank: 3, rankCosts: [1, 3, 4],
+              rankStats: { dehydrated_stamina_limit_pct: [15, 25, 35] }, stats: { dehydrated_stamina_limit_pct: 15 },
+              desc: 'Reduces maximum stamina loss while dehydrated. Dehydrated stamina limit: 15% / 25% / 35%.'
+            },
+            {
+              id: 'sw_prescient_strike', name: 'Prescient Strike', type: 'passive', shape: 'circle', capstone: true,
+              col: 3.5, row: 1.5, maxRank: 1, pointCost: 3, stats: {},
+              desc: 'Spice skill; requires Prescience. After using any Swordmaster ability, your next strike hits twice; the second strike deals 70% of the initial strike’s damage. Capstone.'
+            }
           ],
           links: [
-            ['sw_y1', 'sw_y2'], ['sw_y1', 'sw_y3'],
-            ['sw_y2', 'sw_y4'], ['sw_y2', 'sw_y5'], ['sw_y3', 'sw_y5'], ['sw_y3', 'sw_y6'],
-            ['sw_y4', 'sw_y7'], ['sw_y5', 'sw_y7'], ['sw_y5', 'sw_y8'], ['sw_y6', 'sw_y8'],
-            ['sw_y7', 'sw_y9'], ['sw_y8', 'sw_y9']
+            ['sw_knee_charge', 'sw_field_medicine'],
+            ['sw_knee_charge', 'sw_optimized_hydration'],
+            ['sw_field_medicine', 'sw_crippling_strike'],
+            ['sw_field_medicine', 'sw_disciplined_breathing'],
+            ['sw_optimized_hydration', 'sw_disciplined_breathing'],
+            ['sw_optimized_hydration', 'sw_inspiration'],
+            ['sw_crippling_strike', 'sw_general_conditioning'],
+            ['sw_disciplined_breathing', 'sw_general_conditioning'],
+            ['sw_disciplined_breathing', 'sw_desert_conditioning'],
+            ['sw_inspiration', 'sw_desert_conditioning'],
+            ['sw_general_conditioning', 'sw_prescient_strike'],
+            ['sw_desert_conditioning', 'sw_prescient_strike']
           ]
         }
       ]
