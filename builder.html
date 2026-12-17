@@ -442,11 +442,16 @@
     const STAT_META = {
       all_damage_pct:             { group: 'damage',  label: 'Combat Spec Damage',        suffix: '%',  color: 'text-amber-400' },
       ranged_dmg_pct:             { group: 'damage',  label: 'Ranged Damage',             suffix: '%',  color: 'text-amber-300' },
+      backstab_ranged_dmg_pct:    { group: 'damage',  label: 'Rear Ranged Damage',        suffix: '%',  color: 'text-amber-300' },
       pistol_dmg_pct:             { group: 'damage',  label: 'Pistol Damage',             suffix: '%',  color: 'text-amber-300' },
       rifle_dmg_pct:              { group: 'damage',  label: 'Rifle Damage',              suffix: '%',  color: 'text-amber-300' },
       headshot_dmg_pct:           { group: 'damage',  label: 'Headshot Damage',           suffix: '%',  color: 'text-yellow-300' },
       shield_overcharge_dmg_pct:  { group: 'damage',  label: 'Shield Overcharge Dmg',     suffix: '%',  color: 'text-cyan-300' },
       sentinel_dmg_flat:          { group: 'damage',  label: 'Sentinel Damage',           suffix: '',   color: 'text-amber-400' },
+      poison_capsule_dmg_flat:    { group: 'damage',  label: 'Poison Capsule Damage',     suffix: '',   color: 'text-lime-400' },
+      poison_mine_dmg_flat:       { group: 'damage',  label: 'Poison Mine Damage (9s)',   suffix: '',   color: 'text-lime-300' },
+      poison_tooth_dmg_flat:      { group: 'damage',  label: 'Poison Tooth Mist (9s)',    suffix: '',   color: 'text-lime-300' },
+      hunter_seeker_dmg_flat:     { group: 'damage',  label: 'Hunter Seeker Damage',      suffix: '',   color: 'text-amber-400' },
       explosive_grenade_dmg_flat: { group: 'damage',  label: 'Explosive Grenade Dmg',     suffix: '',   color: 'text-orange-400' },
       assault_seeker_dmg_flat:    { group: 'damage',  label: 'Assault Seeker Damage',     suffix: '',   color: 'text-amber-400' },
       suspended_dmg_pct:          { group: 'damage',  label: 'Suspended Damage',          suffix: '%',  color: 'text-sky-400' },
@@ -472,6 +477,7 @@
       toxin_resist_pct:           { group: 'defense', label: 'Toxin / Gas Resist',        suffix: '%',  color: 'text-purple-400' },
       shock_resist_pct:           { group: 'defense', label: 'Shock / Energy Resist',     suffix: '%',  color: 'text-cyan-400' },
 
+      power_regen_pct:            { group: 'utility', label: 'Power Regeneration',        suffix: '%',  color: 'text-cyan-300' },
       ability_cooldown_red_pct:   { group: 'utility', label: 'Ability Cooldown Red.',     suffix: '%',  color: 'text-amber-300' },
       suspensor_drain_red_pct:    { group: 'utility', label: 'Suspensor Drain Red.',      suffix: '%',  color: 'text-sky-300' },
       gravity_field_drain_pct:    { group: 'utility', label: 'Gravity Field Drain',       suffix: '%',  color: 'text-indigo-300' },
@@ -873,19 +879,106 @@
           cols: 6,
           rowsCount: 9,
           nodes: [
-            { id: 'me_a1', name: 'Silent Strike', type: 'ability', shape: 'diamond', col: 3.5, row: 1.5, maxRank: 3, stats: { melee_dmg_pct: 6, crit_dmg_pct: 5 } },
-            { id: 'me_a2', name: 'Lethal Pressure', type: 'passive', shape: 'octagon', col: 2.0, row: 3.3, maxRank: 3, stats: { dot_dmg_pct: 6 } },
-            { id: 'me_a3', name: 'Shadow Step', type: 'technique', shape: 'diamond', col: 5.0, row: 3.3, maxRank: 3, stats: { mobility_pct: 6 } },
-            { id: 'me_a4', name: 'Vital Strike', type: 'passive', shape: 'circle', col: 3.5, row: 5.0, maxRank: 3, stats: { melee_dmg_pct: 5 } },
-            { id: 'me_a5', name: 'Neurotoxin Edge', type: 'technique', shape: 'diamond', col: 2.0, row: 6.7, maxRank: 3, stats: { dot_dmg_pct: 8, toxin_resist_pct: 5 } },
-            { id: 'me_a6', name: 'Unseen Blade', type: 'passive', shape: 'circle', col: 5.0, row: 6.7, maxRank: 3, stats: { crit_dmg_pct: 6 } },
-            { id: 'me_a7', name: 'Venom Coup', type: 'technique', shape: 'diamond', col: 3.5, row: 8.3, maxRank: 3, stats: { dot_dmg_pct: 10 } }
+            {
+              id: 'me_a_poison_capsule',
+              name: 'Poison Capsule',
+              type: 'ability',
+              shape: 'diamond',
+              col: 3.5,
+              row: 8.4,
+              maxRank: 3,
+              rankCosts: [1, 2, 3],
+              rankStats: { poison_capsule_dmg_flat: [3, 9, 18] },
+              stats: { poison_capsule_dmg_flat: 3 }
+            },
+            {
+              id: 'me_a_poison_mine',
+              name: 'Poison Mine',
+              type: 'ability',
+              shape: 'diamond',
+              col: 1.8,
+              row: 6.7,
+              maxRank: 3,
+              rankCosts: [2, 3, 4],
+              rankStats: { poison_mine_dmg_flat: [3, 9, 18] },
+              stats: { poison_mine_dmg_flat: 3 },
+              desc: 'Poison mine dealing 3 / 9 / 18 damage over a 9-second duration.'
+            },
+            {
+              id: 'me_a_headshot_dmg',
+              name: 'Headshot Damage',
+              type: 'passive',
+              shape: 'circle',
+              col: 5.2,
+              row: 6.7,
+              maxRank: 3,
+              rankCosts: [1, 3, 4],
+              rankStats: { headshot_dmg_pct: [5, 10, 15] },
+              stats: { headshot_dmg_pct: 5 }
+            },
+            {
+              id: 'me_a_assassin_shot',
+              name: 'Assassin Shot',
+              type: 'passive',
+              shape: 'circle',
+              col: 3.5,
+              row: 5.0,
+              maxRank: 3,
+              rankCosts: [1, 3, 4],
+              rankStats: { backstab_ranged_dmg_pct: [5, 10, 15] },
+              stats: { backstab_ranged_dmg_pct: 5 },
+              desc: 'Increases ranged damage when shooting enemies from behind (+5% / +10% / +15%).'
+            },
+            {
+              id: 'me_a_poison_tooth',
+              name: 'Poison Tooth',
+              type: 'technique',
+              shape: 'octagon',
+              col: 1.8,
+              row: 3.3,
+              maxRank: 3,
+              rankCosts: [2, 3, 4],
+              rankStats: { poison_tooth_dmg_flat: [3, 9, 18] },
+              stats: { poison_tooth_dmg_flat: 3 },
+              desc: 'Activates on death in combat, releasing poison mist (3 / 9 / 18 over 9s).'
+            },
+            {
+              id: 'me_a_stunner',
+              name: 'Stunner',
+              type: 'ability',
+              shape: 'diamond',
+              col: 5.2,
+              row: 3.3,
+              maxRank: 3,
+              rankCosts: [2, 3, 4],
+              stats: {},
+              desc: 'Stuns enemies and puts them off balance (cooldown-based).'
+            },
+            {
+              id: 'me_a_hunter_seeker',
+              name: 'Hunter Seeker',
+              type: 'ability',
+              shape: 'diamond',
+              capstone: true,
+              col: 3.5,
+              row: 1.4,
+              maxRank: 1,
+              pointCost: 2,
+              stats: { hunter_seeker_dmg_flat: 1200 },
+              desc: 'Deals 1,200 damage (2 skill points).'
+            }
           ],
           links: [
-            ['me_a1', 'me_a2'], ['me_a1', 'me_a3'],
-            ['me_a2', 'me_a4'], ['me_a3', 'me_a4'],
-            ['me_a4', 'me_a5'], ['me_a4', 'me_a6'],
-            ['me_a5', 'me_a7'], ['me_a6', 'me_a7']
+            ['me_a_poison_capsule', 'me_a_poison_mine'],
+            ['me_a_poison_capsule', 'me_a_headshot_dmg'],
+            ['me_a_poison_mine', 'me_a_poison_tooth'],
+            ['me_a_poison_mine', 'me_a_assassin_shot'],
+            ['me_a_headshot_dmg', 'me_a_assassin_shot'],
+            ['me_a_headshot_dmg', 'me_a_stunner'],
+            ['me_a_assassin_shot', 'me_a_poison_tooth'],
+            ['me_a_assassin_shot', 'me_a_stunner'],
+            ['me_a_poison_tooth', 'me_a_hunter_seeker'],
+            ['me_a_stunner', 'me_a_hunter_seeker']
           ]
         },
         {
@@ -893,17 +986,87 @@
           cols: 6,
           rowsCount: 9,
           nodes: [
-            { id: 'me_t1', name: 'Command Protocol', type: 'ability', shape: 'octagon', col: 3.5, row: 1.5, maxRank: 3, stats: { damage_reduction_pct: 4 } },
-            { id: 'me_t2', name: 'Fortify Position', type: 'passive', shape: 'diamond', col: 2.0, row: 3.6, maxRank: 3, stats: { armor_flat: 30 } },
-            { id: 'me_t3', name: 'Signal Disruption', type: 'passive', shape: 'circle', col: 5.0, row: 3.6, maxRank: 3, stats: { shield_dmg_pct: 5 } },
-            { id: 'me_t4', name: 'Shield Overload', type: 'passive', shape: 'diamond', col: 2.0, row: 6.2, maxRank: 3, stats: { shield_dmg_pct: 7 } },
-            { id: 'me_t5', name: 'Squad Discipline', type: 'passive', shape: 'diamond', col: 5.0, row: 6.2, maxRank: 3, stats: { damage_reduction_pct: 4, armor_flat: 20 } },
-            { id: 'me_t6', name: 'Tactician Mastery', type: 'technique', shape: 'diamond', col: 3.5, row: 8.1, maxRank: 3, stats: { cooldown_red_pct: 6, damage_reduction_pct: 4 } }
+            {
+              id: 'me_t_shield_wall',
+              name: 'Shield Wall',
+              type: 'ability',
+              shape: 'diamond',
+              col: 3.5,
+              row: 8.4,
+              maxRank: 3,
+              rankCosts: [1, 2, 3],
+              stats: {},
+              desc: 'Activatable shield (ranks 1–3 cost 1 / 2 / 3 skill points).'
+            },
+            {
+              id: 'me_t_gravity_mine',
+              name: 'Gravity Mine',
+              type: 'ability',
+              shape: 'diamond',
+              col: 1.8,
+              row: 6.3,
+              maxRank: 1,
+              pointCost: 2,
+              stats: {},
+              desc: 'Gravity Mine (2 skill points).'
+            },
+            {
+              id: 'me_t_solido_decoy',
+              name: 'Solido Decoy',
+              type: 'ability',
+              shape: 'diamond',
+              col: 5.2,
+              row: 6.3,
+              maxRank: 1,
+              pointCost: 2,
+              stats: {},
+              desc: 'Solido Decoy (2 skill points).'
+            },
+            {
+              id: 'me_t_antigrav_mine',
+              name: 'Anti-Gravity Mine',
+              type: 'ability',
+              shape: 'diamond',
+              col: 1.8,
+              row: 3.8,
+              maxRank: 1,
+              pointCost: 2,
+              stats: {},
+              desc: 'Anti-Gravity Mine (2 skill points).'
+            },
+            {
+              id: 'me_t_iron_will',
+              name: 'Iron Will',
+              type: 'technique',
+              shape: 'octagon',
+              col: 5.2,
+              row: 3.8,
+              maxRank: 1,
+              pointCost: 2,
+              stats: {},
+              desc: 'Iron Will tactical/technique (2 skill points).'
+            },
+            {
+              id: 'me_t_source_of_power',
+              name: 'Source of Power',
+              type: 'ability',
+              shape: 'diamond',
+              capstone: true,
+              col: 3.5,
+              row: 1.4,
+              maxRank: 1,
+              pointCost: 2,
+              stats: { power_regen_pct: 30 },
+              desc: 'Grants +30% power regeneration when used (2 skill points).'
+            }
           ],
           links: [
-            ['me_t1', 'me_t2'], ['me_t1', 'me_t3'],
-            ['me_t2', 'me_t4'], ['me_t3', 'me_t5'],
-            ['me_t4', 'me_t6'], ['me_t5', 'me_t6']
+            ['me_t_shield_wall', 'me_t_gravity_mine'],
+            ['me_t_shield_wall', 'me_t_solido_decoy'],
+            ['me_t_gravity_mine', 'me_t_antigrav_mine'],
+            ['me_t_solido_decoy', 'me_t_iron_will'],
+            ['me_t_antigrav_mine', 'me_t_source_of_power'],
+            ['me_t_iron_will', 'me_t_source_of_power']
           ]
         }
       ],
