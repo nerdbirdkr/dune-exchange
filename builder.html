@@ -148,7 +148,7 @@
         <div class="flex flex-wrap items-center justify-between gap-2 border-b border-stone-800 pb-3">
           <div>
             <h2 class="text-base font-bold uppercase tracking-[0.16em] text-amber-400">Specializations (0–100)</h2>
-            <p class="text-xs text-stone-400 mt-0.5">Slide each specialization to your level—Combat adds bonus skill points and combat/health stats automatically.</p>
+            <p class="text-xs text-stone-400 mt-0.5">Slide each specialization to your level—Combat adds bonus skill points, damage, mitigation, and health/stamina stats automatically.</p>
           </div>
           <button
             type="button"
@@ -233,7 +233,7 @@
       {
         id: 'combat',
         name: 'Combat',
-        summary: 'Bonus skill points (up to +54), Max Health/Stamina, Slow Resist & Prescience'
+        summary: '+1% Damage/lvl, +0.5% Damage Reduction/lvl, bonus skill points (up to +54), Max Health/Stamina, Slow Resist & Prescience'
       },
       {
         id: 'crafting',
@@ -295,6 +295,10 @@
 
       const combatLvl = Number(specs.combat || 0);
       if (combatLvl > 0) {
+        // Combat Specialization damage & mitigation scaling (+1% dmg/lvl, +0.5% DR/lvl)
+        add('all_damage_pct', combatLvl * 1);
+        add('damage_reduction_pct', combatLvl * 0.5);
+
         // Confirmed health milestones at levels 7 (+15), 28 (+5), 58 (+5), 80 (+25), 93 (+5)
         const healthMilestones = [
           { lvl: 7, val: 15 }, { lvl: 28, val: 5 }, { lvl: 58, val: 5 },
@@ -342,8 +346,9 @@
     }
 
     const STAT_META = {
-      ranged_dmg_pct:       { group: 'damage',  label: 'Ranged Damage',          suffix: '%',  color: 'text-amber-400' },
-      heavy_dmg_pct:        { group: 'damage',  label: 'Heavy Attack Damage',    suffix: '%',  color: 'text-amber-300' },
+      all_damage_pct:       { group: 'damage',  label: 'Combat Spec Damage',     suffix: '%',  color: 'text-amber-400' },
+      ranged_dmg_pct:       { group: 'damage',  label: 'Ranged Damage',          suffix: '%',  color: 'text-amber-300' },
+      heavy_dmg_pct:        { group: 'damage',  label: 'Heavy Attack Damage',    suffix: '%',  color: 'text-amber-200' },
       melee_dmg_pct:        { group: 'damage',  label: 'Melee / Blade Damage',   suffix: '%',  color: 'text-rose-400' },
       shield_dmg_pct:       { group: 'damage',  label: 'Shield Damage',          suffix: '%',  color: 'text-sky-400' },
       dot_dmg_pct:          { group: 'damage',  label: 'DoT / Bleed / Poison',   suffix: '%',  color: 'text-lime-400' },
