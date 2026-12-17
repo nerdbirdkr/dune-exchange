@@ -56,6 +56,9 @@
       border-color: #fde68a;
       box-shadow: 0 0 6px rgba(251, 191, 36, 0.7);
     }
+    input[type="range"].spec-slider {
+      accent-color: #d97706;
+    }
   </style>
 </head>
 <body class="bg-stone-950 text-stone-100 min-h-screen font-sans">
@@ -65,13 +68,21 @@
     <div class="max-w-7xl mx-auto px-4 py-3 flex flex-wrap items-center justify-between gap-3">
       <div>
         <h1 class="text-xl sm:text-2xl font-bold tracking-wider text-amber-500 uppercase">Skill &amp; Build Planner</h1>
-        <p class="text-xs text-stone-400">Left-click to rank up (unlocks lock) · Right-click to remove rank</p>
+        <p class="text-xs text-stone-400">Left-click skill to rank up · Right-click to remove · Slide Specializations 0–100</p>
       </div>
 
       <div class="flex flex-wrap items-center gap-2.5">
+        <label class="bg-stone-950 border border-stone-800 rounded px-2.5 py-1.5 text-xs flex items-center gap-2">
+          <span class="text-stone-400 uppercase tracking-wider">Base Cap:</span>
+          <select id="basePointCapSelect" onchange="setBaseCap(Number(this.value))" class="bg-stone-900 text-amber-300 font-bold rounded px-1.5 py-0.5 border border-stone-700">
+            <option value="199" selected>199 (Lv.200)</option>
+            <option value="999">Unlimited</option>
+          </select>
+        </label>
         <div class="bg-stone-950 border border-stone-800 rounded px-3 py-1.5 text-xs flex items-center gap-2">
-          <span class="text-stone-400 uppercase tracking-wider">Points Spent:</span>
-          <span id="pointsSpentDisplay" class="font-bold text-amber-400 text-sm">0</span>
+          <span class="text-stone-400 uppercase tracking-wider">Points:</span>
+          <span id="pointsSpentDisplay" class="font-bold text-amber-400 text-sm">0 / 199</span>
+          <span id="bonusSpecPointsBadge" class="text-[10px] font-bold px-1.5 py-0.5 rounded bg-amber-950 text-amber-300 border border-amber-700/50">+0 Spec</span>
         </div>
         <button
           type="button"
@@ -90,7 +101,7 @@
   <!-- Main Workspace -->
   <main class="max-w-7xl mx-auto px-4 py-5 grid grid-cols-1 lg:grid-cols-12 gap-5 items-start">
 
-    <!-- Left 8 Cols: School Switcher + 3-Column Tree Canvas + Abilities/Techniques Bar -->
+    <!-- Left 8 Cols: School Switcher + 3-Column Tree Canvas + Abilities/Techniques + Specialization Sliders -->
     <section class="lg:col-span-8 space-y-4">
 
       <!-- Class / School Tabs -->
@@ -110,7 +121,7 @@
           </span>
         </div>
 
-        <!-- 3 Sub-Trees Side by Side (Matches In-Game Layout) -->
+        <!-- 3 Sub-Trees Side by Side -->
         <div id="subTreesGrid" class="grid grid-cols-1 md:grid-cols-3 gap-6"></div>
 
         <!-- Abilities (Q, X, C) & Techniques Bar -->
@@ -131,9 +142,29 @@
         </div>
 
       </div>
+
+      <!-- Specializations Subsection (0-100 Sliders) -->
+      <div class="bg-stone-900 border border-amber-900/40 rounded-lg p-4 sm:p-5 space-y-4">
+        <div class="flex flex-wrap items-center justify-between gap-2 border-b border-stone-800 pb-3">
+          <div>
+            <h2 class="text-base font-bold uppercase tracking-[0.16em] text-amber-400">Specializations (0–100)</h2>
+            <p class="text-xs text-stone-400 mt-0.5">Slide each specialization to your level—Combat adds bonus skill points and combat/health stats automatically.</p>
+          </div>
+          <button
+            type="button"
+            onclick="resetSpecializations()"
+            class="px-2.5 py-1 rounded text-[11px] font-semibold uppercase tracking-wider bg-stone-800 hover:bg-stone-700 text-stone-300 border border-stone-700 transition"
+          >
+            Reset Sliders
+          </button>
+        </div>
+
+        <div id="specializationsSlidersGrid" class="grid grid-cols-1 md:grid-cols-2 gap-3.5"></div>
+      </div>
+
     </section>
 
-    <!-- Right 4 Cols: Live Bonuses, Defenses & Damage Output -->
+    <!-- Right 4 Cols: Live Bonuses, Defenses & Utility Output -->
     <aside class="lg:col-span-4 space-y-4 lg:sticky lg:top-20">
 
       <!-- Damage & Offensive Bonuses -->
@@ -143,18 +174,18 @@
           <span class="text-[10px] uppercase tracking-wider text-stone-500">Live Output</span>
         </div>
         <div id="damageStatsBox" class="space-y-1.5 text-xs">
-          <p class="text-stone-500 italic">No offensive skill bonuses active yet.</p>
+          <p class="text-stone-500 italic">No offensive bonuses active yet.</p>
         </div>
       </div>
 
-      <!-- Defenses & Resistances -->
+      <!-- Defenses & Mitigation -->
       <div class="bg-stone-900 border border-stone-800 rounded-lg p-4 space-y-3">
         <div class="flex items-center justify-between border-b border-stone-800 pb-2">
           <h3 class="text-xs font-bold uppercase tracking-wider text-emerald-400">Defenses &amp; Mitigation</h3>
           <span class="text-[10px] uppercase tracking-wider text-stone-500">Live Totals</span>
         </div>
         <div id="defenseStatsBox" class="space-y-1.5 text-xs">
-          <p class="text-stone-500 italic">No defensive skill bonuses active yet.</p>
+          <p class="text-stone-500 italic">No defensive bonuses active yet.</p>
         </div>
       </div>
 
@@ -177,9 +208,17 @@
   <script>
     const buildState = {
       activeSchool: 'trooper',
-      ranks: {},      // { [nodeId]: 0..3 }
-      abilities: [null, null, null],   // Q, X, C
-      techniques: [null, null, null]   // 3 technique slots
+      basePointCap: 199,
+      ranks: {},
+      abilities: [null, null, null],
+      techniques: [null, null, null],
+      specializations: {
+        combat: 0,
+        crafting: 0,
+        exploration: 0,
+        gathering: 0,
+        sabotage: 0
+      }
     };
 
     const SCHOOLS = [
@@ -190,31 +229,147 @@
       { id: 'swordmaster', name: 'Swordmaster' }
     ];
 
-    // Stat metadata grouped into Damage, Defense, or Utility
+    const SPECIALIZATIONS_META = [
+      {
+        id: 'combat',
+        name: 'Combat',
+        summary: 'Bonus skill points (up to +54), Max Health/Stamina, Slow Resist & Prescience'
+      },
+      {
+        id: 'crafting',
+        name: 'Crafting',
+        summary: 'Augment limits, Ice Refining efficiency & Blood and Ice tinkering traits'
+      },
+      {
+        id: 'exploration',
+        name: 'Exploration',
+        summary: 'Cold Protection (+5/rank), vehicle deterioration & mobility'
+      },
+      {
+        id: 'gathering',
+        name: 'Gathering',
+        summary: 'Ice Mining yield (+5%/rank), Sandcrawler efficiency & harvest yields'
+      },
+      {
+        id: 'sabotage',
+        name: 'Sabotage',
+        summary: 'Headshot/off-balance/stealth utility, Sub-fief limit & vendor sell price'
+      }
+    ];
+
+    // Confirmed Combat Specialization skill-point milestones (sums to +54 at level 100)
+    const COMBAT_SKILL_POINT_MILESTONES = [
+      { level: 1, pts: 3 },  { level: 5, pts: 1 },  { level: 10, pts: 3 }, { level: 12, pts: 1 },
+      { level: 15, pts: 1 }, { level: 20, pts: 3 }, { level: 22, pts: 1 }, { level: 25, pts: 1 },
+      { level: 30, pts: 3 }, { level: 33, pts: 1 }, { level: 35, pts: 1 }, { level: 40, pts: 3 },
+      { level: 42, pts: 1 }, { level: 45, pts: 1 }, { level: 48, pts: 3 }, { level: 50, pts: 1 },
+      { level: 53, pts: 1 }, { level: 55, pts: 1 }, { level: 60, pts: 3 }, { level: 63, pts: 1 },
+      { level: 65, pts: 1 }, { level: 71, pts: 3 }, { level: 74, pts: 1 }, { level: 77, pts: 1 },
+      { level: 83, pts: 3 }, { level: 85, pts: 1 }, { level: 88, pts: 1 }, { level: 90, pts: 3 },
+      { level: 95, pts: 1 }, { level: 100, pts: 5 }
+    ];
+
+    function getCombatBonusSkillPoints(level) {
+      const lvl = Math.max(0, Math.min(100, Number(level) || 0));
+      return COMBAT_SKILL_POINT_MILESTONES
+        .filter(m => lvl >= m.level)
+        .reduce((sum, m) => sum + m.pts, 0);
+    }
+
+    function getMaxSkillPoints() {
+      if (buildState.basePointCap >= 999) return 9999;
+      return buildState.basePointCap + getCombatBonusSkillPoints(buildState.specializations.combat);
+    }
+
+    function getTotalSpentSkillPoints() {
+      return Object.values(buildState.ranks).reduce((a, b) => a + b, 0);
+    }
+
+    // Derives stat modifiers from slider levels (0-100)
+    function getSpecializationStats(specs) {
+      const stats = {};
+      const add = (key, val) => {
+        if (!val) return;
+        stats[key] = (stats[key] || 0) + val;
+      };
+
+      const combatLvl = Number(specs.combat || 0);
+      if (combatLvl > 0) {
+        // Confirmed health milestones at levels 7 (+15), 28 (+5), 58 (+5), 80 (+25), 93 (+5)
+        const healthMilestones = [
+          { lvl: 7, val: 15 }, { lvl: 28, val: 5 }, { lvl: 58, val: 5 },
+          { lvl: 80, val: 25 }, { lvl: 93, val: 5 }
+        ];
+        add('max_health_flat', healthMilestones.filter(m => combatLvl >= m.lvl).reduce((s, m) => s + m.val, 0));
+
+        // Confirmed stamina milestones at levels 2 (+5), 17 (+20), 38 (+5), 68 (+5), 98 (+20)
+        const stamMilestones = [
+          { lvl: 2, val: 5 }, { lvl: 17, val: 20 }, { lvl: 38, val: 5 },
+          { lvl: 68, val: 5 }, { lvl: 98, val: 20 }
+        ];
+        add('stamina_pool_flat', stamMilestones.filter(m => combatLvl >= m.lvl).reduce((s, m) => s + m.val, 0));
+
+        // Blood & Ice Slow Resistance (+5% at 5, 23, 50, 72, 87)
+        const slowLevels = [5, 23, 50, 72, 87];
+        add('slow_resist_pct', slowLevels.filter(l => combatLvl >= l).length * 5);
+
+        // Blood & Ice Prescience Duration (+100% at 98)
+        if (combatLvl >= 98) add('prescience_duration_pct', 100);
+      }
+
+      const explorationLvl = Number(specs.exploration || 0);
+      if (explorationLvl > 0) {
+        // Blood & Ice Cold Protection (+5 at 4, 21, 61, 86, 99)
+        const coldLevels = [4, 21, 61, 86, 99];
+        add('cold_protection_flat', coldLevels.filter(l => explorationLvl >= l).length * 5);
+      }
+
+      const gatheringLvl = Number(specs.gathering || 0);
+      if (gatheringLvl > 0) {
+        // Blood & Ice Ice Mining Yield (+5% at 6, 19, 51, 69, 88)
+        const iceLevels = [6, 19, 51, 69, 88];
+        add('ice_mining_yield_pct', iceLevels.filter(l => gatheringLvl >= l).length * 5);
+      }
+
+      const sabotageLvl = Number(specs.sabotage || 0);
+      if (sabotageLvl > 0) {
+        // Blood & Ice Vendor Sell Price (+10% at 31, 56, 68, 92, 97)
+        const vendorLevels = [31, 56, 68, 92, 97];
+        add('vendor_sell_pct', vendorLevels.filter(l => sabotageLvl >= l).length * 10);
+      }
+
+      return stats;
+    }
+
     const STAT_META = {
-      ranged_dmg_pct:     { group: 'damage',  label: 'Ranged Damage',        suffix: '%',  color: 'text-amber-400' },
-      heavy_dmg_pct:      { group: 'damage',  label: 'Heavy Attack Damage',  suffix: '%',  color: 'text-amber-300' },
-      melee_dmg_pct:      { group: 'damage',  label: 'Melee / Blade Damage', suffix: '%',  color: 'text-rose-400' },
-      shield_dmg_pct:     { group: 'damage',  label: 'Shield Damage',        suffix: '%',  color: 'text-sky-400' },
-      dot_dmg_pct:        { group: 'damage',  label: 'DoT / Bleed / Poison', suffix: '%',  color: 'text-lime-400' },
-      crit_dmg_pct:       { group: 'damage',  label: 'Crit / Weakspot Dmg',  suffix: '%',  color: 'text-yellow-300' },
+      ranged_dmg_pct:       { group: 'damage',  label: 'Ranged Damage',          suffix: '%',  color: 'text-amber-400' },
+      heavy_dmg_pct:        { group: 'damage',  label: 'Heavy Attack Damage',    suffix: '%',  color: 'text-amber-300' },
+      melee_dmg_pct:        { group: 'damage',  label: 'Melee / Blade Damage',   suffix: '%',  color: 'text-rose-400' },
+      shield_dmg_pct:       { group: 'damage',  label: 'Shield Damage',          suffix: '%',  color: 'text-sky-400' },
+      dot_dmg_pct:          { group: 'damage',  label: 'DoT / Bleed / Poison',   suffix: '%',  color: 'text-lime-400' },
+      crit_dmg_pct:         { group: 'damage',  label: 'Crit / Weakspot Dmg',    suffix: '%',  color: 'text-yellow-300' },
+      off_balance_dmg_pct:  { group: 'damage',  label: 'Off-Balance Damage',     suffix: '%',  color: 'text-orange-300' },
 
-      armor_flat:         { group: 'defense', label: 'Armor Rating',         suffix: '',   color: 'text-emerald-400' },
-      damage_reduction_pct:{ group: 'defense', label: 'Damage Reduction',    suffix: '%',  color: 'text-emerald-300' },
-      block_mitigation_pct:{ group: 'defense', label: 'Block Mitigation',    suffix: '%',  color: 'text-teal-300' },
-      heat_resist_pct:    { group: 'defense', label: 'Heat / Sun Resist',    suffix: '%',  color: 'text-orange-400' },
-      toxin_resist_pct:   { group: 'defense', label: 'Toxin / Gas Resist',   suffix: '%',  color: 'text-purple-400' },
-      shock_resist_pct:   { group: 'defense', label: 'Shock / Energy Resist',suffix: '%',  color: 'text-cyan-400' },
+      max_health_flat:      { group: 'defense', label: 'Max Health',             suffix: '',   color: 'text-emerald-400' },
+      armor_flat:           { group: 'defense', label: 'Armor Rating',           suffix: '',   color: 'text-emerald-300' },
+      damage_reduction_pct: { group: 'defense', label: 'Damage Reduction',       suffix: '%',  color: 'text-emerald-200' },
+      block_mitigation_pct: { group: 'defense', label: 'Block Mitigation',       suffix: '%',  color: 'text-teal-300' },
+      slow_resist_pct:      { group: 'defense', label: 'Slow Resistance',        suffix: '%',  color: 'text-cyan-300' },
+      cold_protection_flat: { group: 'defense', label: 'Cold Protection',        suffix: '',   color: 'text-sky-300' },
+      heat_resist_pct:      { group: 'defense', label: 'Heat / Sun Resist',      suffix: '%',  color: 'text-orange-400' },
+      toxin_resist_pct:     { group: 'defense', label: 'Toxin / Gas Resist',     suffix: '%',  color: 'text-purple-400' },
+      shock_resist_pct:     { group: 'defense', label: 'Shock / Energy Resist',  suffix: '%',  color: 'text-cyan-400' },
 
-      stamina_pool_pct:   { group: 'utility', label: 'Max Stamina',          suffix: '%',  color: 'text-sky-300' },
-      stamina_regen_pct:  { group: 'utility', label: 'Stamina Regen',        suffix: '%',  color: 'text-indigo-300' },
-      cooldown_red_pct:   { group: 'utility', label: 'Cooldown Reduction',   suffix: '%',  color: 'text-amber-200' },
-      mobility_pct:       { group: 'utility', label: 'Suspensor / Movement', suffix: '%',  color: 'text-stone-200' }
+      stamina_pool_pct:     { group: 'utility', label: 'Max Stamina (%)',        suffix: '%',  color: 'text-sky-300' },
+      stamina_pool_flat:    { group: 'utility', label: 'Max Stamina',            suffix: '',   color: 'text-sky-200' },
+      stamina_regen_pct:    { group: 'utility', label: 'Stamina Regen',          suffix: '%',  color: 'text-indigo-300' },
+      cooldown_red_pct:     { group: 'utility', label: 'Cooldown Reduction',     suffix: '%',  color: 'text-amber-200' },
+      mobility_pct:         { group: 'utility', label: 'Suspensor / Movement',   suffix: '%',  color: 'text-stone-200' },
+      prescience_duration_pct:{ group: 'utility', label: 'Prescience Duration',  suffix: '%',  color: 'text-fuchsia-300' },
+      ice_mining_yield_pct: { group: 'utility', label: 'Ice Mining Yield',       suffix: '%',  color: 'text-cyan-200' },
+      vendor_sell_pct:      { group: 'utility', label: 'Vendor Sell Price',      suffix: '%',  color: 'text-amber-300' }
     };
 
-    // Sub-tree layouts matching the screenshot structure for each school
-    // type: 'ability' | 'technique' | 'passive'
-    // shape: 'circle' | 'diamond' | 'octagon'
     const TREE_DATA = {
       trooper: [
         {
@@ -263,7 +418,7 @@
           rows: [
             [{ id: 'tr_t1', name: 'Tactical Deploy', type: 'ability', shape: 'circle', maxRank: 3, stats: { cooldown_red_pct: 5 } }],
             [
-              { id: 'tr_t2', name: 'Concussive Strike', type: 'technique', shape: 'diamond', maxRank: 3, stats: { heavy_dmg_pct: 5, shield_dmg_pct: 4 } },
+              { id: 'tr_t2', name: 'Concussive Strike', type: 'technique', shape: 'diamond', maxRank: 3, stats: { heavy_dmg_pct: 5, shield_dmg_pct: 4, off_balance_dmg_pct: 5 } },
               { id: 'tr_t3', name: 'Deployable Cover', type: 'passive', shape: 'diamond', maxRank: 3, stats: { armor_flat: 25, damage_reduction_pct: 3 } }
             ],
             [
@@ -504,7 +659,7 @@
               { id: 'sw_y3', name: 'Breath Cadence', type: 'passive', shape: 'circle', maxRank: 3, stats: { stamina_regen_pct: 6 } }
             ],
             [
-              { id: 'sw_y4', name: 'Cleave Strike', type: 'technique', shape: 'diamond', maxRank: 3, stats: { melee_dmg_pct: 6 } },
+              { id: 'sw_y4', name: 'Cleave Strike', type: 'technique', shape: 'diamond', maxRank: 3, stats: { melee_dmg_pct: 6, off_balance_dmg_pct: 5 } },
               { id: 'sw_y5', name: 'Counter Balance', type: 'passive', shape: 'octagon', maxRank: 3, stats: { block_mitigation_pct: 5, damage_reduction_pct: 3 } },
               { id: 'sw_y6', name: 'Severing Edge', type: 'technique', shape: 'diamond', maxRank: 3, stats: { dot_dmg_pct: 7, melee_dmg_pct: 4 } }
             ],
@@ -559,11 +714,36 @@
       renderAll();
     }
 
+    function setBaseCap(cap) {
+      buildState.basePointCap = cap;
+      renderAll();
+    }
+
+    function setSpecializationLevel(specId, value) {
+      buildState.specializations[specId] = Math.max(0, Math.min(100, Number(value) || 0));
+      renderAll();
+    }
+
+    function resetSpecializations() {
+      Object.keys(buildState.specializations).forEach(k => {
+        buildState.specializations[k] = 0;
+      });
+      renderAll();
+    }
+
     function adjustRank(nodeId, delta) {
       const node = getAllNodes().find(n => n.id === nodeId);
       if (!node) return;
       const current = buildState.ranks[nodeId] || 0;
       const next = Math.max(0, Math.min(node.maxRank, current + delta));
+      if (next > current) {
+        const added = next - current;
+        if (getTotalSpentSkillPoints() + added > getMaxSkillPoints()) {
+          document.getElementById('hoveredNodeReadout').textContent =
+            `Point cap reached (${getMaxSkillPoints()} pts). Increase Combat Specialization or change Base Cap.`;
+          return;
+        }
+      }
       if (next === 0) {
         delete buildState.ranks[nodeId];
       } else {
@@ -737,9 +917,42 @@
       }).join('');
     }
 
+    function renderSpecializationsSliders() {
+      const container = document.getElementById('specializationsSlidersGrid');
+      container.innerHTML = SPECIALIZATIONS_META.map(spec => {
+        const val = buildState.specializations[spec.id] || 0;
+        const extraTag = spec.id === 'combat'
+          ? `<span class="text-[10px] font-bold text-emerald-400">+${getCombatBonusSkillPoints(val)} Skill Pts</span>`
+          : '';
+
+        return `
+          <div class="bg-stone-950/80 border border-stone-800 rounded-lg p-3 space-y-2">
+            <div class="flex items-center justify-between gap-2">
+              <div class="flex items-center gap-2">
+                <span class="text-xs font-bold uppercase tracking-wider text-stone-100">${spec.name}</span>
+                ${extraTag}
+              </div>
+              <span class="text-xs font-extrabold text-amber-400 bg-stone-900 border border-amber-800/40 px-2 py-0.5 rounded">
+                ${val} / 100
+              </span>
+            </div>
+            <input
+              type="range"
+              min="0"
+              max="100"
+              value="${val}"
+              oninput="setSpecializationLevel('${spec.id}', this.value)"
+              class="spec-slider w-full cursor-pointer"
+            />
+            <p class="text-[11px] text-stone-400 leading-snug">${spec.summary}</p>
+          </div>
+        `;
+      }).join('');
+    }
+
     function renderSidePanel() {
       const allNodes = getAllNodes();
-      const totals = {};
+      const totals = getSpecializationStats(buildState.specializations);
       let totalPoints = 0;
       let unlockedCount = 0;
       const unlockedChips = [];
@@ -765,7 +978,11 @@
         });
       });
 
-      document.getElementById('pointsSpentDisplay').textContent = totalPoints;
+      const bonusPts = getCombatBonusSkillPoints(buildState.specializations.combat);
+      const maxPts = getMaxSkillPoints();
+      document.getElementById('pointsSpentDisplay').textContent =
+        maxPts >= 9999 ? `${totalPoints} / ∞` : `${totalPoints} / ${maxPts}`;
+      document.getElementById('bonusSpecPointsBadge').textContent = `+${bonusPts} Spec`;
       document.getElementById('activeNodeCountBadge').textContent = `${unlockedCount} unlocked`;
       document.getElementById('unlockedSkillsChips').innerHTML = unlockedChips.join('');
 
@@ -774,10 +991,11 @@
           .filter(([key]) => (STAT_META[key]?.group || 'utility') === groupName && totals[key] !== 0)
           .map(([key, val]) => {
             const meta = STAT_META[key] || { label: key, suffix: '', color: 'text-stone-200' };
+            const sign = val > 0 ? '+' : '';
             return `
               <div class="flex items-center justify-between py-1 border-b border-stone-800/60 last:border-0">
                 <span class="text-stone-300">${meta.label}</span>
-                <span class="font-bold ${meta.color}">+${val}${meta.suffix}</span>
+                <span class="font-bold ${meta.color}">${sign}${val}${meta.suffix}</span>
               </div>
             `;
           });
@@ -786,11 +1004,11 @@
 
       document.getElementById('damageStatsBox').innerHTML = buildGroupRows(
         'damage',
-        'No offensive skill bonuses active yet.'
+        'No offensive bonuses active yet.'
       );
       document.getElementById('defenseStatsBox').innerHTML = buildGroupRows(
         'defense',
-        'No defensive skill bonuses active yet.'
+        'No defensive bonuses active yet.'
       );
       document.getElementById('utilityStatsBox').innerHTML = buildGroupRows(
         'utility',
@@ -802,6 +1020,7 @@
       renderSchoolTabs();
       renderSubTrees();
       renderEquippedBar();
+      renderSpecializationsSliders();
       renderSidePanel();
     }
 
