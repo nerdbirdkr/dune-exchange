@@ -70,6 +70,10 @@
     .capstone-unlocked::after {
       border-color: rgba(251, 191, 36, 0.65);
     }
+    .slot-drop-hover {
+      outline: 2px dashed #fbbf24;
+      outline-offset: 4px;
+    }
     input[type="range"].spec-slider {
       accent-color: #d97706;
     }
@@ -82,7 +86,7 @@
     <div class="max-w-7xl mx-auto px-4 py-3 flex flex-wrap items-center justify-between gap-3">
       <div>
         <h1 class="text-xl sm:text-2xl font-bold tracking-wider text-amber-500 uppercase">Skill &amp; Build Planner</h1>
-        <p class="text-xs text-stone-400">Left-click skill to rank up · Right-click to remove · Slide Specializations 0–100</p>
+        <p class="text-xs text-stone-400">Left-click skill to rank up · Right-click to remove · Drag/click triangles &amp; octagons into bottom 3 slots</p>
       </div>
 
       <div class="flex flex-wrap items-center gap-2.5">
@@ -138,18 +142,18 @@
         <!-- 3 Sub-Trees Side by Side -->
         <div id="subTreesGrid" class="grid grid-cols-1 md:grid-cols-3 gap-5"></div>
 
-        <!-- Abilities (Q, X, C) & Techniques Bar -->
+        <!-- Abilities (Triangles/Diamonds: 3 slots) & Techniques (Octagons: 3 slots) Bar -->
         <div class="pt-4 border-t border-amber-900/30 grid grid-cols-1 sm:grid-cols-2 gap-6 text-center">
           <div class="space-y-2">
             <div class="text-[11px] font-bold uppercase tracking-[0.22em] text-amber-400/90 border-b border-amber-800/30 pb-1">
-              Abilities
+              Skills / Triangles (Max 3)
             </div>
             <div id="equippedAbilitiesRow" class="flex items-center justify-center gap-4 pt-1"></div>
           </div>
 
           <div class="space-y-2">
             <div class="text-[11px] font-bold uppercase tracking-[0.22em] text-amber-400/90 border-b border-amber-800/30 pb-1">
-              Techniques
+              Techniques / Octagons (Max 3)
             </div>
             <div id="equippedTechniquesRow" class="flex items-center justify-center gap-4 pt-1"></div>
           </div>
@@ -224,6 +228,7 @@
       activeSchool: 'trooper',
       basePointCap: 199,
       ranks: {},
+      // 3 slots for triangle/diamond skills; 3 slots for octagon techniques
       abilities: [null, null, null],
       techniques: [null, null, null],
       specializations: {
@@ -422,6 +427,78 @@
         return node.rankStats[statKey][rank - 1] ?? 0;
       }
       return (node.stats?.[statKey] || 0) * rank;
+    }
+
+    function isNodeEquipped(node) {
+      if (node.shape === 'circle') return true;
+      if (node.shape === 'diamond') return buildState.abilities.includes(node.id);
+      if (node.shape === 'octagon') return buildState.techniques.includes(node.id);
+      return false;
+    }
+
+    function pruneEquippedIfLocked() {
+      buildState.abilities = buildState.abilities.map(id => (id && (buildState.ranks[id] || 0) > 0 ? id : null));
+      buildState.techniques = buildState.techniques.map(id => (id && (buildState.ranks[id] || 0) > 0 ? id : null));
+    }
+
+    function toggleEquipNode(nodeId, targetSlotIndex = null) {
+      const node = getAllNodes().find(n => n.id === nodeId);
+      if (!node || node.shape === 'circle') return;
+      if ((buildState.ranks[nodeId] || 0) <= 0) {
+        document.getElementById('hoveredNodeReadout').textContent =
+          `Unlock at least 1 rank in ${node.name} before equipping it into a slot.`;
+        return;
+      }
+
+      const pool = node.shape === 'diamond' ? buildState.abilities : buildState.techniques;
+      const existingIdx = pool.indexOf(nodeId);
+
+      if (targetSlotIndex !== null) {
+        if (existingIdx !== -1) pool[existingIdx] = null;
+        pool[targetSlotIndex] = nodeId;
+      } else if (existingIdx !== -1) {
+        pool[existingIdx] = null;
+      } else {
+        const openIdx = pool.findIndex(v => v === null);
+        if (openIdx === -1) {
+          document.getElementById('hoveredNodeReadout').textContent =
+            `All 3 ${node.shape === 'diamond' ? 'skill' : 'technique'} slots are full. Click a slotted badge to unequip one first.`;
+          return;
+        }
+        pool[openIdx] = nodeId;
+      }
+
+      renderAll();
+    }
+
+    function clearSlot(poolName, slotIndex) {
+      const pool = poolName === 'abilities' ? buildState.abilities : buildState.techniques;
+      pool[slotIndex] = null;
+      renderAll();
+    }
+
+    function handleNodeDragStart(event, nodeId) {
+      const node = getAllNodes().find(n => n.id === nodeId);
+      if (!node || node.shape === 'circle' || (buildState.ranks[nodeId] || 0) <= 0) {
+        event.preventDefault();
+        return;
+      }
+      event.dataTransfer.setData('text/plain', nodeId);
+      event.dataTransfer.effectAllowed = 'move';
+    }
+
+    function handleSlotDrop(event, expectedShape, slotIndex) {
+      event.preventDefault();
+      event.currentTarget.classList.remove('slot-drop-hover');
+      const nodeId = event.dataTransfer.getData('text/plain');
+      const node = getAllNodes().find(n => n.id === nodeId);
+      if (!node) return;
+      if (node.shape !== expectedShape) {
+        document.getElementById('hoveredNodeReadout').textContent =
+          `${node.name} (${node.shape}) can only go into a matching ${node.shape === 'diamond' ? 'skill' : 'technique'} slot.`;
+        return;
+      }
+      toggleEquipNode(nodeId, slotIndex);
     }
 
     const TREE_DATA = {
@@ -853,26 +930,6 @@
       return out;
     }
 
-    function syncEquippedSlots(changedNode, newRank) {
-      if (changedNode.type === 'ability') {
-        const idx = buildState.abilities.indexOf(changedNode.id);
-        if (newRank > 0 && idx === -1) {
-          const emptyIdx = buildState.abilities.findIndex(v => v === null);
-          if (emptyIdx !== -1) buildState.abilities[emptyIdx] = changedNode.id;
-        } else if (newRank === 0 && idx !== -1) {
-          buildState.abilities[idx] = null;
-        }
-      } else if (changedNode.type === 'technique') {
-        const idx = buildState.techniques.indexOf(changedNode.id);
-        if (newRank > 0 && idx === -1) {
-          const emptyIdx = buildState.techniques.findIndex(v => v === null);
-          if (emptyIdx !== -1) buildState.techniques[emptyIdx] = changedNode.id;
-        } else if (newRank === 0 && idx !== -1) {
-          buildState.techniques[idx] = null;
-        }
-      }
-    }
-
     function setSchool(schoolId) {
       buildState.activeSchool = schoolId;
       renderAll();
@@ -893,6 +950,20 @@
         buildState.specializations[k] = 0;
       });
       renderAll();
+    }
+
+    function handleNodeLeftClick(nodeId) {
+      const node = getAllNodes().find(n => n.id === nodeId);
+      if (!node) return;
+      const current = buildState.ranks[nodeId] || 0;
+
+      // If node is already at max rank and is a triangle/octagon, clicking toggles its slot
+      if (current >= node.maxRank && node.shape !== 'circle') {
+        toggleEquipNode(nodeId);
+        return;
+      }
+
+      adjustRank(nodeId, 1);
     }
 
     function adjustRank(nodeId, delta) {
@@ -916,7 +987,7 @@
       } else {
         buildState.ranks[nodeId] = next;
       }
-      syncEquippedSlots(node, next);
+      pruneEquippedIfLocked();
       updateHoverReadout(node, next);
       renderAll();
     }
@@ -946,9 +1017,15 @@
         .join(' · ');
       const nextCost = rank < node.maxRank ? getRankStepCost(node, rank + 1) : null;
       const costInfo = nextCost !== null ? `Next rank cost: ${nextCost} pt${nextCost === 1 ? '' : 's'}` : 'Max rank';
+      const slotStatus =
+        node.shape === 'circle'
+          ? 'Circle Passive (always active when ranked)'
+          : isNodeEquipped(node)
+            ? 'Slotted & Active (click to unequip or drag)'
+            : 'Unslotted (drag or click at rank 1+ to equip into one of 3 slots)';
       const descInfo = node.desc ? ` — ${node.desc}` : '';
       document.getElementById('hoveredNodeReadout').textContent =
-        `${node.name} [${rank}/${node.maxRank}] (${costInfo}) — ${statText || 'Active / Utility'}${descInfo}`;
+        `${node.name} [${rank}/${node.maxRank}] (${costInfo}) · ${slotStatus} — ${statText || 'Active / Utility'}${descInfo}`;
     }
 
     function renderSchoolTabs() {
@@ -1013,23 +1090,29 @@
       const nodesHtml = (sub.nodes || []).map(node => {
         const rank = buildState.ranks[node.id] || 0;
         const unlocked = rank > 0;
+        const equipped = isNodeEquipped(node);
         const { xPct, yPct } = nodePercentPos(node, sub);
+        const canDrag = unlocked && node.shape !== 'circle';
 
         const shapeClass =
           node.shape === 'diamond' ? 'shape-diamond' :
           node.shape === 'octagon' ? 'shape-octagon' :
           'shape-circle';
 
-        const borderAndBg = unlocked
+        const borderAndBg = equipped && unlocked
           ? 'bg-amber-950/85 border-2 border-amber-400 shadow-[0_0_14px_rgba(251,191,36,0.4)] text-amber-200'
-          : 'bg-stone-950/95 border border-stone-700 hover:border-amber-600/70 text-stone-300';
+          : unlocked
+            ? 'bg-stone-900/95 border-2 border-amber-700/80 text-amber-300/85'
+            : 'bg-stone-950/95 border border-stone-700 hover:border-amber-600/70 text-stone-300';
 
         const shapeMarkup = `
           <button
             type="button"
+            draggable="${canDrag}"
+            ondragstart="handleNodeDragStart(event, '${node.id}')"
             title="${node.name} (${rank}/${node.maxRank})"
             onmouseenter="updateHoverReadout(getAllNodes().find(x => x.id === '${node.id}'), ${rank})"
-            onclick="adjustRank('${node.id}', 1)"
+            onclick="handleNodeLeftClick('${node.id}')"
             oncontextmenu="event.preventDefault(); adjustRank('${node.id}', -1);"
             class="node-shell ${shapeClass} ${borderAndBg} cursor-pointer"
           >
@@ -1052,12 +1135,12 @@
           >
             ${node.capstone ? `<div class="capstone-halo ${unlocked ? 'capstone-unlocked' : ''}">${shapeMarkup}</div>` : shapeMarkup}
             <span class="px-1.5 py-0.5 rounded text-[10px] font-bold bg-stone-950/95 border ${
-              unlocked ? 'border-amber-500/70 text-amber-300' : 'border-stone-800 text-stone-300'
+              equipped && unlocked ? 'border-amber-500/70 text-amber-300' : unlocked ? 'border-amber-800/60 text-amber-400/75' : 'border-stone-800 text-stone-300'
             }">
               ${rank}/${node.maxRank}
             </span>
             <span class="text-[9px] text-center max-w-[82px] leading-tight ${
-              unlocked ? 'text-amber-200 font-semibold' : 'text-stone-400'
+              equipped && unlocked ? 'text-amber-200 font-semibold' : unlocked ? 'text-stone-300' : 'text-stone-400'
             }">
               ${node.name}
             </span>
@@ -1096,12 +1179,19 @@
 
     function renderEquippedBar() {
       const allNodes = getAllNodes();
-      const keys = ['Q', 'X', 'C'];
+      const keys = ['1', '2', '3'];
 
       document.getElementById('equippedAbilitiesRow').innerHTML = buildState.abilities.map((nodeId, idx) => {
         const node = nodeId ? allNodes.find(n => n.id === nodeId) : null;
         return `
-          <div class="flex flex-col items-center gap-1">
+          <div
+            ondragover="event.preventDefault(); this.classList.add('slot-drop-hover');"
+            ondragleave="this.classList.remove('slot-drop-hover');"
+            ondrop="handleSlotDrop(event, 'diamond', ${idx})"
+            onclick="${node ? `clearSlot('abilities', ${idx})` : ''}"
+            title="${node ? `${node.name} (click to unequip)` : 'Drop or click an unlocked triangle/diamond skill'}"
+            class="flex flex-col items-center gap-1 rounded p-1 transition ${node ? 'cursor-pointer' : ''}"
+          >
             <div class="w-11 h-11 rotate-45 rounded border flex items-center justify-center ${
               node
                 ? 'bg-amber-950/80 border-amber-400 text-amber-300 shadow-[0_0_10px_rgba(251,191,36,0.3)]'
@@ -1112,14 +1202,24 @@
             <span class="mt-2 px-1.5 py-0.5 rounded text-[10px] font-bold bg-amber-500/20 text-amber-300 border border-amber-500/40">
               ${keys[idx]}
             </span>
+            <span class="text-[10px] text-stone-400 truncate max-w-[74px]">
+              ${node ? node.name : 'Empty'}
+            </span>
           </div>
         `;
       }).join('');
 
-      document.getElementById('equippedTechniquesRow').innerHTML = buildState.techniques.map(nodeId => {
+      document.getElementById('equippedTechniquesRow').innerHTML = buildState.techniques.map((nodeId, idx) => {
         const node = nodeId ? allNodes.find(n => n.id === nodeId) : null;
         return `
-          <div class="flex flex-col items-center gap-1">
+          <div
+            ondragover="event.preventDefault(); this.classList.add('slot-drop-hover');"
+            ondragleave="this.classList.remove('slot-drop-hover');"
+            ondrop="handleSlotDrop(event, 'octagon', ${idx})"
+            onclick="${node ? `clearSlot('techniques', ${idx})` : ''}"
+            title="${node ? `${node.name} (click to unequip)` : 'Drop or click an unlocked octagon technique'}"
+            class="flex flex-col items-center gap-1 rounded p-1 transition ${node ? 'cursor-pointer' : ''}"
+          >
             <div
               class="w-12 h-12 flex items-center justify-center text-xs font-bold ${
                 node
@@ -1130,8 +1230,11 @@
             >
               ${node ? node.name.slice(0, 2).toUpperCase() : '+'}
             </div>
-            <span class="mt-1 text-[10px] text-stone-400 truncate max-w-[70px]">
-              ${node ? node.name : 'Open'}
+            <span class="mt-1 px-1.5 py-0.5 rounded text-[10px] font-bold bg-stone-800 text-stone-300 border border-stone-700">
+              ${keys[idx]}
+            </span>
+            <span class="text-[10px] text-stone-400 truncate max-w-[74px]">
+              ${node ? node.name : 'Empty'}
             </span>
           </div>
         `;
@@ -1176,6 +1279,7 @@
       const totals = getSpecializationStats(buildState.specializations);
       let totalPoints = 0;
       let unlockedCount = 0;
+      let activeStatNodeCount = 0;
       const unlockedChips = [];
 
       allNodes.forEach(node => {
@@ -1183,16 +1287,24 @@
         if (!rank) return;
         totalPoints += getNodeSpentPoints(node, rank);
         unlockedCount += 1;
+        const equipped = isNodeEquipped(node);
+
         unlockedChips.push(`
           <button
             type="button"
             onclick="adjustRank('${node.id}', -1)"
             title="Click to remove 1 rank"
-            class="px-2 py-0.5 rounded text-[11px] bg-stone-950 hover:bg-rose-950/60 border border-amber-700/50 hover:border-rose-600/60 text-amber-200 transition"
+            class="px-2 py-0.5 rounded text-[11px] bg-stone-950 hover:bg-rose-950/60 border ${
+              equipped ? 'border-amber-700/50 text-amber-200' : 'border-stone-700 text-stone-400'
+            } hover:border-rose-600/60 transition"
           >
-            ${node.name} <span class="text-amber-400 font-bold">${rank}/${node.maxRank}</span>
+            ${node.name} <span class="text-amber-400 font-bold">${rank}/${node.maxRank}</span>${!equipped ? ' <span class="text-[9px] text-stone-500">(unslotted)</span>' : ''}
           </button>
         `);
+
+        // Only circles (passives) or slotted diamonds/octagons contribute to live totals
+        if (!equipped) return;
+        activeStatNodeCount += 1;
 
         const statKeys = new Set([
           ...Object.keys(node.stats || {}),
@@ -1208,7 +1320,7 @@
       document.getElementById('pointsSpentDisplay').textContent =
         maxPts >= 9999 ? `${totalPoints} / ∞` : `${totalPoints} / ${maxPts}`;
       document.getElementById('bonusSpecPointsBadge').textContent = `+${bonusPts} Spec`;
-      document.getElementById('activeNodeCountBadge').textContent = `${unlockedCount} unlocked`;
+      document.getElementById('activeNodeCountBadge').textContent = `${unlockedCount} ranked (${activeStatNodeCount} active)`;
       document.getElementById('unlockedSkillsChips').innerHTML = unlockedChips.join('');
 
       const buildGroupRows = (groupName, emptyMessage) => {
