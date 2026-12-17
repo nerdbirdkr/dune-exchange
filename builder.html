@@ -188,7 +188,80 @@
     </section>
 
     <!-- Right 4 Cols: Live Bonuses, Defenses & Utility Output -->
-    <aside class="lg:col-span-4 space-y-4 lg:sticky lg:top-20">
+    <aside class="lg:col-span-4 space-y-4 lg:sticky lg:top-20 lg:max-h-[calc(100vh-6rem)] lg:overflow-y-auto">
+
+      <!-- ===== Weapon Loadout & Estimated DPS (added) ===== -->
+      <div id="weaponPanel" class="bg-stone-900 border border-rose-900/50 rounded-lg p-4 space-y-3">
+        <div class="flex items-center justify-between border-b border-stone-800 pb-2">
+          <h3 class="text-xs font-bold uppercase tracking-wider text-rose-400">Weapon &amp; Estimated DPS</h3>
+          <span class="text-[10px] uppercase tracking-wider text-stone-500">Tier 6 · Unique</span>
+        </div>
+
+        <div class="grid grid-cols-2 gap-2">
+          <label class="block text-[10px] uppercase tracking-wider text-stone-400">
+            1. Category
+            <select id="weaponCategory" class="mt-1 w-full bg-stone-950 text-amber-300 font-semibold text-xs rounded px-2 py-1.5 border border-stone-700"></select>
+          </label>
+          <label class="block text-[10px] uppercase tracking-wider text-stone-400">
+            2. Weapon
+            <select id="weaponSelect" class="mt-1 w-full bg-stone-950 text-amber-300 font-semibold text-xs rounded px-2 py-1.5 border border-stone-700"></select>
+          </label>
+        </div>
+
+        <div>
+          <div class="text-[10px] uppercase tracking-wider text-stone-400 mb-1">Weapon slot <span class="normal-case text-stone-500">(drag a weapon here, or click a chip)</span></div>
+          <div id="weaponSlot" class="min-h-[64px] rounded-lg border-2 border-dashed border-stone-700 bg-stone-950/60 px-3 py-2 flex items-center justify-between gap-2 transition"></div>
+        </div>
+
+        <div id="weaponChips" class="flex flex-wrap gap-1.5"></div>
+
+        <div id="weaponDpsResult" class="space-y-2"></div>
+
+        <details class="rounded border border-stone-800 bg-stone-950/50">
+          <summary class="cursor-pointer select-none px-3 py-1.5 text-[11px] font-bold uppercase tracking-wider text-stone-300">Assumptions &amp; toggles</summary>
+          <div class="px-3 pb-3 pt-2 space-y-2.5 text-xs">
+            <div class="grid grid-cols-2 gap-2">
+              <label class="col-span-2 text-[10px] uppercase tracking-wider text-stone-400">Ranged DPS basis
+                <select id="wsRangedBasis" class="mt-1 w-full bg-stone-900 text-stone-100 rounded px-1.5 py-1 border border-stone-700 text-xs normal-case">
+                  <option value="sustained">Sustained — includes reload time (site's "Effective DPS")</option>
+                  <option value="burst">Burst — continuous fire, no reload (site's "DPS")</option>
+                </select>
+              </label>
+              <label class="text-[10px] uppercase tracking-wider text-stone-400">Melee attack pattern
+                <select id="wsMode" class="mt-1 w-full bg-stone-900 text-stone-100 rounded px-1.5 py-1 border border-stone-700 text-xs normal-case">
+                  <option value="light">Light attacks</option>
+                  <option value="heavy">Heavy attacks</option>
+                </select>
+              </label>
+              <label class="text-[10px] uppercase tracking-wider text-stone-400">Bonus stacking
+                <select id="wsStacking" class="mt-1 w-full bg-stone-900 text-stone-100 rounded px-1.5 py-1 border border-stone-700 text-xs normal-case">
+                  <option value="additive">Additive (sum %)</option>
+                  <option value="multiplicative">Multiplicative</option>
+                </select>
+              </label>
+              <label class="text-[10px] uppercase tracking-wider text-stone-400">Base swing time (s) @ speed 100
+                <input id="wsBaseSwing" type="number" min="0.1" step="0.05" class="mt-1 w-full bg-stone-900 text-stone-100 rounded px-1.5 py-1 border border-stone-700 text-xs" />
+              </label>
+              <label class="text-[10px] uppercase tracking-wider text-stone-400">Heavy swing = × light time
+                <input id="wsHeavyMult" type="number" min="0.5" step="0.1" class="mt-1 w-full bg-stone-900 text-stone-100 rounded px-1.5 py-1 border border-stone-700 text-xs" />
+              </label>
+              <label class="text-[10px] uppercase tracking-wider text-stone-400">DoT damage per tick
+                <input id="wsDotTick" type="number" min="0" step="0.5" class="mt-1 w-full bg-stone-900 text-stone-100 rounded px-1.5 py-1 border border-stone-700 text-xs" />
+              </label>
+              <label class="text-[10px] uppercase tracking-wider text-stone-400">DoT tick interval (s)
+                <input id="wsDotInterval" type="number" min="0.1" step="0.1" class="mt-1 w-full bg-stone-900 text-stone-100 rounded px-1.5 py-1 border border-stone-700 text-xs" />
+              </label>
+            </div>
+            <div class="space-y-1.5 pt-1 border-t border-stone-800">
+              <label class="flex items-center gap-2 text-stone-300"><input id="wsShielded" type="checkbox" class="accent-rose-500" /> Target has shield up (heavy attacks use the shielded value)</label>
+              <label class="flex items-center gap-2 text-stone-300"><input id="wsOffBalance" type="checkbox" class="accent-rose-500" /> Target is off-balance / unstable</label>
+              <label class="flex items-center gap-2 text-stone-300"><input id="wsInspiration" type="checkbox" class="accent-rose-500" /> Inspiration buff active (only counts if slotted)</label>
+              <label class="flex items-center gap-2 text-stone-300"><input id="wsDance" type="checkbox" class="accent-rose-500" /> Dance of Blades on every hit (upper bound; only counts if slotted)</label>
+            </div>
+            <p class="text-[10px] text-stone-500 leading-snug">Attack speed units, heavy swing time and DoT tick values are not confirmed game data. Treat the result as a relative comparison until those are verified. Enemy armor and mitigation are not modelled.</p>
+          </div>
+        </details>
+      </div>
 
       <!-- Damage & Offensive Bonuses -->
       <div class="bg-stone-900 border border-stone-800 rounded-lg p-4 space-y-3">
@@ -2301,6 +2374,594 @@
     loadRadioState();
     renderRadioUI();
     renderAll();
+  </script>
+
+  <!-- ===== Weapon Loadout & DPS Calculator (added; reads buildState, never writes it) ===== -->
+  <script>
+    // ---------------------------------------------------------------------------------
+    // WEAPON CATALOG  (Tier 6 · Unique only)
+    // Names / item IDs come from dune.gaming.tools. A weapon with no stat fields is listed
+    // in the menus but shows "stats not loaded yet" until its numbers are filled in.
+    //
+    // Melee stat fields:  dmg, speed, heavyS, heavyU, shieldDmg, atkStam, blockStam, dmgType
+    // To add stats later, just append the fields to that weapon's line.
+    // ---------------------------------------------------------------------------------
+    const RAPIER = { family: 'Rapier', dmg: 138.5, speed: 139, heavyS: 831.1, heavyU: 415.6, shieldDmg: 14.6, atkStam: 5, blockStam: 7.8, dmgType: 0 };
+    const SWORD  = { family: 'Sword',  dmg: 152.4, speed: 105, heavyS: 914.2, heavyU: 457.1, shieldDmg: 14.6, atkStam: 5, blockStam: 7.8, dmgType: 0 };
+
+    // Short blades: single blades (dirk / kindjal) and dual blades share speed but differ in damage and attack stamina.
+    const DIRK = { family: 'Single blade', dmg: 138.5, speed: 139, heavyS: 831.1, heavyU: 415.6, shieldDmg: 14.6, atkStam: 5, blockStam: 7.8, dmgType: 0 };
+    const DUAL = { family: 'Dual blades',  dmg: 137.2, speed: 139, heavyS: 822.9, heavyU: 411.4, shieldDmg: 14.6, atkStam: 2, blockStam: 7.8, dmgType: 0 };
+
+    const WEAPON_CATEGORIES = [
+      { id: 'heavy_weapons', label: 'Heavy Weapons', kind: 'ranged', bonusKeys: ['ranged_dmg_pct', 'heavy_weapon_dmg_pct'] },
+      { id: 'long_blades',   label: 'Long Blades',   kind: 'melee',  bonusKeys: ['melee_dmg_pct', 'long_blade_dmg_pct'],
+        excludeNodes: ['bg_ww_short_blade_damage'] },   // short-blade skill shares the generic melee key
+      { id: 'rifles',        label: 'Rifles',        kind: 'ranged', bonusKeys: ['ranged_dmg_pct', 'rifle_dmg_pct'] },
+      { id: 'scatterguns',   label: 'Scatterguns',   kind: 'ranged', bonusKeys: ['ranged_dmg_pct', 'scattergun_dmg_pct'] },
+      { id: 'short_blades',  label: 'Short Blades',  kind: 'melee',  bonusKeys: ['melee_dmg_pct'] },
+      { id: 'sidearms',      label: 'Sidearms',      kind: 'ranged', bonusKeys: ['ranged_dmg_pct', 'pistol_dmg_pct'] }
+    ];
+
+    const ALL_WEAPONS = [
+      // ---- Long Blades (full stats) ----
+      { cat: 'long_blades', id: 'uniquerapier_power_06',       name: "Static Needle",       ...RAPIER,
+        effect: 'Drains an extra 25 Power (shield) on hit.', dot: null, dotOnHit: false },
+      { cat: 'long_blades', id: 'b1c4_unique_rapier2',         name: "Prescient Edge",      ...RAPIER,
+        effect: 'Causes Bleed on the opponent with every successful parry.', dot: 'Bleed', dotOnHit: false },
+      { cat: 'long_blades', id: 'b1c4_unique_rapier1',         name: "Hawat's Counter",     ...RAPIER,
+        effect: 'Effect not found in the sources checked.', dot: null, dotOnHit: false },
+      { cat: 'long_blades', id: 'uniquerapier_03',             name: "Halleck's Pick",      ...RAPIER,
+        effect: 'Toxin nodules deliver poison damage over time with each strike.', dot: 'Poison', dotOnHit: true },
+      { cat: 'long_blades', id: 'uniquesword_05',              name: "Replica Pulse-sword", ...SWORD,
+        effect: 'Small stamina boost on parry; sword parries trigger an AoE stagger.', dot: null, dotOnHit: false },
+      { cat: 'long_blades', id: 'unique_sword_bleedyblocky_6', name: "Spike Hilt Sword",    ...SWORD, blockStam: 4,
+        effect: 'Lower block/parry stamina cost; applies Bleed on a successful block.', dot: 'Bleed', dotOnHit: false },
+      { cat: 'long_blades', id: 'b1c4_unique_sword1',          name: "Quietus",             ...SWORD, blockStam: 4,
+        effect: 'Doubly brittle on hit; also applies Brittleness when blocking or parrying.', dot: null, dotOnHit: false },
+      { cat: 'long_blades', id: 'b1c4_unique_sword2',          name: "Branding Blade",      ...SWORD, blockStam: 4,
+        effect: 'Builds up Burn with every hit.', dot: 'Burn', dotOnHit: true },
+
+      // ---- Heavy Weapons (names only so far) ----
+      { cat: 'heavy_weapons', id: 'b1c6_unique_lmg2',          name: "Avalanche" },
+      { cat: 'heavy_weapons', id: 'lmg_unique_rapidfire_06',   name: "Bashar's Command" },
+      { cat: 'heavy_weapons', id: 'choamlg2',                  name: "Black Market K-28 Lasgun" },
+      { cat: 'heavy_weapons', id: 'b1c4_unique_lmg1',          name: "Borderspitter" },
+      { cat: 'heavy_weapons', id: 'flamethrower_prototype_2',  name: "Glasser" },
+
+      // ---- Rifles (names only so far) ----
+      { cat: 'rifles', id: 'b1c4_unique_harkar1',              name: "Bewt's Retinue" },
+      { cat: 'rifles', id: 'b1c4_unique_smugdmr1',             name: "Blind Fury" },
+      { cat: 'rifles', id: 'b1c6_unique_smugdmr1',             name: "Clean Harvest" },
+      { cat: 'rifles', id: 'b1c6_unique_harkar1',              name: "Consequence" },
+      { cat: 'rifles', id: 'longrifle_unique_poison_06',       name: "Dunewatcher" },
+      { cat: 'rifles', id: 'uniquear6_electric',               name: "Experimental Lightning Gun" },
+      { cat: 'rifles', id: 'uniquear_burst_06',                name: "Indara's Lullaby" },
+
+      // ---- Scatterguns (full stats) ----
+      // Ranged fields: dmg = damage per shot, shieldDmg = shield damage per shot, clip (ammo units), reload (s),
+      // rof (rounds per minute), dps / effDps = the site's listed DPS and Effective DPS (effDps includes reload),
+      // range (effective, m), accuracy, stability, power (power consumption). null = blank in the source table.
+      { cat: 'scatterguns', id: 'shotgun_unique_largemag_06',  name: "Ambition",
+        dmgType: 0, fireMode: 0, dmg: 154.5, shieldDmg: null, clip: 4,    reload: 3,   rof: 72,  dps: 186.1,  effDps: 97.8,  range: 68, accuracy: 0.3, stability: 3.2, power: null },
+      { cat: 'scatterguns', id: 'b1c6_unique_scattergun2',     name: "Bjondax Hunter",
+        dmgType: 0, fireMode: 0, dmg: 328.8, shieldDmg: 64,   clip: 12,   reload: 2.3, rof: 117, dps: 644.7,  effDps: 257.5, range: 8,  accuracy: 1.4, stability: 2.3, power: null },
+      { cat: 'scatterguns', id: 'b1c6_unique_shotgun1',        name: "Cairn's Due",
+        dmgType: 0, fireMode: 0, dmg: 503.4, shieldDmg: null, clip: 1,    reload: 3.2, rof: 60,  dps: 503.4,  effDps: 119.9, range: 66, accuracy: 0.3, stability: 12,  power: null },
+      { cat: 'scatterguns', id: 'b1c4_unique_scattergun1',     name: "Nunatak Doorwarden",
+        dmgType: 0, fireMode: 0, dmg: 384.6, shieldDmg: 42,   clip: null, reload: null, rof: 90, dps: 582.7,  effDps: null,  range: 11, accuracy: 0.3, stability: 1,   power: 120 },
+      { cat: 'scatterguns', id: 'b1c4_unique_shotgun1',        name: "Ordos's Auger",
+        dmgType: 0, fireMode: 0, dmg: 140.2, shieldDmg: null, clip: null, reload: null, rof: 92, dps: 215.7,  effDps: null,  range: 66, accuracy: 0.3, stability: 2.3, power: 150 },
+      { cat: 'scatterguns', id: 'b1c6_unique_scattergun1',     name: "Paid in Full",
+        dmgType: 0, fireMode: 0, dmg: 888,   shieldDmg: 176,  clip: 16,   reload: 2.5, rof: 88,  dps: 1305.9, effDps: 279.2, range: 8,  accuracy: 0.3, stability: 2.4, power: null },
+      { cat: 'scatterguns', id: 'shotgun_unique_blood_06',     name: "Penetrator",
+        dmgType: 0, fireMode: 0, dmg: 154.5, shieldDmg: null, clip: 2,    reload: 3,   rof: 72,  dps: 186.1,  effDps: 66.3,  range: 66, accuracy: 0.3, stability: 3.2, power: null },
+      { cat: 'scatterguns', id: 'uniquescattergun5',           name: "Perforator",
+        dmgType: 0, fireMode: 0, dmg: 538.8, shieldDmg: 48,   clip: 48,   reload: 2.4, rof: 89,  dps: 804.2,  effDps: 423.4, range: 8,  accuracy: 1.1, stability: 2.2, power: null },
+      { cat: 'scatterguns', id: 'shotgun_unique_explosive_06', name: "Regis Burst Drillshot",
+        dmgType: 0, fireMode: 0, dmg: 115,   shieldDmg: null, clip: 4,    reload: 2.8, rof: 68,  dps: 130.7,  effDps: 73.4,  range: 54, accuracy: 0.3, stability: 2.2, power: null },
+      { cat: 'scatterguns', id: 'uniquescattergun_fire_06',    name: "Shellburster",
+        dmgType: 0, fireMode: 0, dmg: 446.4, shieldDmg: 54,   clip: 36,   reload: 1.6, rof: 76,  dps: 572.3,  effDps: 423.8, range: 8,  accuracy: 0.4, stability: 2.4, power: null },
+
+      // ---- Short Blades (full stats) ----
+      { cat: 'short_blades', id: 'uniquedualblades_6',         name: "Burning Blades",      ...DUAL, shieldDmg: 12.1,
+        effect: 'Effect not confirmed in the sources checked.', dot: null, dotOnHit: false },
+      { cat: 'short_blades', id: 'uniquedirk_04',              name: "Cauterizer",          ...DIRK,
+        effect: 'Fire damage over time that ignores shields.', dot: 'Fire', dotOnHit: true },
+      { cat: 'short_blades', id: 'b1c4_unique_dirk2',          name: "Eel's Tooth",         ...DIRK,
+        effect: 'Restores 5 Power per hit.', dot: null, dotOnHit: false },
+      { cat: 'short_blades', id: 'kindjal_unique_blood_06',    name: "Feyd's Drinker",      ...DIRK,
+        effect: 'Steals 750ml of blood from an enemy on each successful hit.', dot: null, dotOnHit: false },
+      { cat: 'short_blades', id: 'b1c4_unique_dualblades2',    name: "Idaho's Lesson",      ...DUAL,
+        effect: 'Applies Brittleness and Bleed buildup on hit.', dot: 'Bleed', dotOnHit: true },
+      { cat: 'short_blades', id: 'b1c4_unique_dualblades1',    name: "Leech's Maw",         ...DUAL,
+        effect: "Drains the target's power pack on hit (a minor effect).", dot: null, dotOnHit: false },
+      { cat: 'short_blades', id: 'kindjal_unique_stamina_06',  name: "Replica Pulse-knife", ...DIRK,
+        effect: 'Gives a minor stamina boost on each successful hit.', dot: null, dotOnHit: false },
+      { cat: 'short_blades', id: 'b1c4_unique_kindjal2',       name: "Serpent's Fang",      ...DIRK,
+        effect: 'Effect not confirmed in the sources checked.', dot: null, dotOnHit: false },
+      { cat: 'short_blades', id: 'b1c4_unique_dirk1',          name: "The Beast's Tithe",   ...DIRK,
+        effect: 'Applies Brittleness buildup on hit and restores 34 health on kill.', dot: null, dotOnHit: false },
+      { cat: 'short_blades', id: 'b1c4_unique_kindjal1',       name: "The Na-Baron's Choice", ...DIRK,
+        effect: 'Applies Brittleness buildup and restores a little health on each hit.', dot: null, dotOnHit: false },
+
+      // ---- Sidearms (full stats) ----
+      { cat: 'sidearms', id: 'smg_unique_largemag_06',         name: "A Dart for Every Man",
+        dmgType: 0, fireMode: 0, dmg: 42.8,  shieldDmg: 25,  clip: 48,   reload: 1.5,  rof: 600, dps: 428,   effDps: 326.1, range: 10, accuracy: 0.5, stability: 0.3, power: null },
+      { cat: 'sidearms', id: 'b1c4_unique_sda1',               name: "Breath of the Gloom",
+        dmgType: 0, fireMode: 0, dmg: 113.2, shieldDmg: 21,  clip: null, reload: null, rof: 413, dps: 780.7, effDps: null,  range: 39, accuracy: 0.8, stability: 1.8, power: 48 },
+      { cat: 'sidearms', id: 'b1c6_unique_sda1',               name: "Broken Chain",
+        dmgType: 0, fireMode: 0, dmg: 137.3, shieldDmg: 31,  clip: 12,   reload: 1.8,  rof: 272, dps: 624.1, effDps: 371.1, range: 39, accuracy: 0.8, stability: 1.8, power: null },
+      { cat: 'sidearms', id: 'b1c4_unique_smg1',               name: "Calibrant",
+        dmgType: 0, fireMode: 0, dmg: 58.1,  shieldDmg: 24,  clip: null, reload: 1.5,  rof: 600, dps: 581,   effDps: null,  range: 10, accuracy: 0.5, stability: 0.3, power: 35 },
+      { cat: 'sidearms', id: 'b1c6_unique_heavypistol1',       name: "Firedamp",
+        dmgType: 0, fireMode: 0, dmg: 377.5, shieldDmg: 136, clip: 6,    reload: 1.8,  rof: 70,  dps: 444.1, effDps: 328.3, range: 63, accuracy: 0.4, stability: 3.5, power: null },
+      { cat: 'sidearms', id: 'b1c4_unique_heavypistol2',       name: "Hell-Fury Pistol",
+        dmgType: 0, fireMode: 0, dmg: 371.1, shieldDmg: 121, clip: 6,    reload: 1.8,  rof: 70,  dps: 436.6, effDps: 322.7, range: 63, accuracy: 0.4, stability: 3.5, power: null },
+      { cat: 'sidearms', id: 'sidearm_orleks_tab',             name: "Orlek's Tab",
+        dmgType: 0, fireMode: 0, dmg: 361.4, shieldDmg: 114, clip: 12,   reload: 1.8,  rof: 73,  dps: 440.7, effDps: 322.7, range: 63, accuracy: 0.4, stability: 3.5, power: null },
+      { cat: 'sidearms', id: 'sidearm_regis_disruptor_pistol', name: "Regis Disruptor Pistol",
+        dmgType: 0, fireMode: 0, dmg: 450.4, shieldDmg: 363, clip: 4,    reload: 1.8,  rof: 64,  dps: 484.3, effDps: 328.2, range: 30, accuracy: 0.4, stability: 7.2, power: null },
+      { cat: 'sidearms', id: 'sidearm_rondos_partner',         name: "Rondo's Partner",
+        dmgType: 0, fireMode: 0, dmg: 53.1,  shieldDmg: 31,  clip: 40,   reload: 1.6,  rof: 500, dps: 442.5, effDps: 331.9, range: 15, accuracy: 0.3, stability: 0.2, power: null },
+      { cat: 'sidearms', id: 'sidearm_sardaukar_intimidator',  name: "Sardaukar Intimidator",
+        dmgType: 0, fireMode: 0, dmg: 61.4,  shieldDmg: 34,  clip: 52,   reload: 1.5,  rof: 461, dps: 472.3, effDps: 325.8, range: 10, accuracy: 0.4, stability: 0.6, power: null },
+      { cat: 'sidearms', id: 'sidearm_seethe',                 name: "Seethe",
+        dmgType: 0, fireMode: 0, dmg: 404.1, shieldDmg: 99,  clip: 3,    reload: 2.8,  rof: 83,  dps: 561.2, effDps: 244.4, range: 65, accuracy: 0.1, stability: 5.2, power: null },
+      { cat: 'sidearms', id: 'sidearm_shishaklis_bite',        name: "Shishakli's Bite",
+        dmgType: 0, fireMode: 0, dmg: 79.6,  shieldDmg: 16,  clip: 24,   reload: 1.2,  rof: 260, dps: 346.1, effDps: 243.3, range: 40, accuracy: 0.4, stability: 1.3, power: null },
+      { cat: 'sidearms', id: 'sidearm_spitting_cobra',         name: "Spitting Cobra",
+        dmgType: 0, fireMode: 0, dmg: 61.6,  shieldDmg: 24,  clip: 36,   reload: 1.5,  rof: 600, dps: 616,   effDps: 434.8, range: 10, accuracy: 0.5, stability: 0.3, power: null },
+      { cat: 'sidearms', id: 'sidearm_way_of_the_misr',        name: "Way of the Misr",
+        dmgType: 0, fireMode: 0, dmg: 69.6,  shieldDmg: 24,  clip: 24,   reload: 1.2,  rof: 363, dps: 421.8, effDps: 325.8, range: 38, accuracy: 0.4, stability: 3.1, power: null },
+      { cat: 'sidearms', id: 'sidearm_whiteout',               name: "Whiteout",
+        dmgType: 0, fireMode: 0, dmg: 30.7,  shieldDmg: 17,  clip: 72,   reload: 1.8,  rof: 857, dps: 438.6, effDps: 323.2, range: 10, accuracy: 0.8, stability: 0.1, power: null }
+    ];
+
+    const getCategory = id => WEAPON_CATEGORIES.find(c => c.id === id) || null;
+    const getWeapon = id => ALL_WEAPONS.find(w => w.id === id) || null;
+    const weaponsInCategory = catId => ALL_WEAPONS.filter(w => w.cat === catId).sort((a, b) => a.name.localeCompare(b.name));
+    const hasMeleeStats = w => !!w && typeof w.dmg === 'number' && typeof w.speed === 'number';
+    const hasRangedStats = w => !!w && typeof w.dmg === 'number' && typeof w.rof === 'number';
+    const hasStats = w => hasMeleeStats(w) || hasRangedStats(w);
+
+    const WEAPON_STORAGE_KEY = 'arrakis_weapon_dps_v2';
+    const weaponState = {
+      category: 'long_blades',
+      weaponId: '',
+      mode: 'light',
+      stacking: 'additive',
+      rangedBasis: 'sustained',
+      baseSwing: 1.0,
+      heavyMult: 2.0,
+      dotTick: 0,
+      dotInterval: 1.0,
+      shielded: false,
+      offBalance: false,
+      inspiration: true,
+      dance: false
+    };
+
+    function loadWeaponState() {
+      try {
+        const raw = localStorage.getItem(WEAPON_STORAGE_KEY);
+        if (raw) Object.assign(weaponState, JSON.parse(raw));
+      } catch (e) { /* storage unavailable: defaults are fine */ }
+      if (!getCategory(weaponState.category)) weaponState.category = WEAPON_CATEGORIES[0].id;
+      const w = getWeapon(weaponState.weaponId);
+      if (!w) weaponState.weaponId = '';
+      else weaponState.category = w.cat;
+    }
+    function saveWeaponState() {
+      try { localStorage.setItem(WEAPON_STORAGE_KEY, JSON.stringify(weaponState)); } catch (e) { /* ignore */ }
+    }
+
+    const fmtNum = (n, d = 1) => Number(n).toLocaleString(undefined, { maximumFractionDigits: d });
+
+    // Collect every % bonus from the current build that applies to this weapon's category.
+    function collectWeaponBonuses(cat, isHeavy) {
+      const sources = [];
+      let dotPct = 0;
+      const isMelee = cat.kind === 'melee';
+
+      const spec = getSpecializationStats(buildState.specializations);
+      if (spec.all_damage_pct) sources.push({ label: 'Combat specialization', pct: spec.all_damage_pct });
+
+      getAllNodes().forEach(node => {
+        const rank = buildState.ranks[node.id] || 0;
+        if (!rank || !isNodeEquipped(node)) return;
+        if ((cat.excludeNodes || []).includes(node.id)) return;
+
+        const val = key => getNodeStatValue(node, key, rank);
+        const add = (key, label, gate = true) => {
+          const v = val(key);
+          if (v && gate) sources.push({ label: `${label} (${node.name})`, pct: v });
+        };
+
+        cat.bonusKeys.forEach(key => {
+          const label = (STAT_META[key]?.label || key).replace(/ Damage$/, '');
+          // Inspiration's melee bonus is a timed buff; gate it behind its toggle.
+          const gate = (node.id === 'sw_inspiration' && key === 'melee_dmg_pct') ? weaponState.inspiration : true;
+          add(key, label, gate);
+        });
+        if (isMelee) add('next_melee_dmg_pct', 'Next melee hit', weaponState.dance);
+        add('off_balance_dmg_pct', 'Off-balance', weaponState.offBalance);
+        if (isMelee) add('heavy_dmg_pct', 'Heavy attack', isHeavy);
+        dotPct += val('dot_dmg_pct');
+      });
+
+      return { sources, dotPct };
+    }
+
+    function combineBonuses(sources) {
+      const sum = sources.reduce((s, x) => s + x.pct, 0);
+      const mult = weaponState.stacking === 'additive'
+        ? 1 + sum / 100
+        : sources.reduce((m, x) => m * (1 + x.pct / 100), 1);
+      return { sum, mult };
+    }
+
+    // Melee DPS (long & short blades). Returns null when the weapon has no stats yet.
+    function calcMeleeDps(w) {
+      if (!hasMeleeStats(w)) return null;
+      const cat = getCategory(w.cat);
+      const speedFactor = Math.max(w.speed, 1) / 100;
+      const lightSwingTime = Math.max(weaponState.baseSwing, 0.05) / speedFactor;
+      const heavySwingTime = lightSwingTime * Math.max(weaponState.heavyMult, 0.1);
+
+      const lightB = collectWeaponBonuses(cat, false);
+      const heavyB = collectWeaponBonuses(cat, true);
+      const lightM = combineBonuses(lightB.sources);
+      const heavyM = combineBonuses(heavyB.sources);
+
+      const lightHit = w.dmg * lightM.mult;
+      const heavyBase = weaponState.shielded ? w.heavyS : w.heavyU;
+      const heavyHit = (typeof heavyBase === 'number' ? heavyBase : w.dmg * 3) * heavyM.mult;
+
+      const lightDps = lightHit / lightSwingTime;
+      const heavyDps = heavyHit / heavySwingTime;
+
+      const dotPerSec = (weaponState.dotTick > 0 && weaponState.dotInterval > 0)
+        ? (weaponState.dotTick * (1 + lightB.dotPct / 100)) / weaponState.dotInterval
+        : 0;
+
+      const isHeavy = weaponState.mode === 'heavy';
+      return {
+        isHeavy,
+        lightHit, heavyHit, lightDps, heavyDps, lightSwingTime, heavySwingTime,
+        sources: isHeavy ? heavyB.sources : lightB.sources,
+        sumPct: isHeavy ? heavyM.sum : lightM.sum,
+        mult: isHeavy ? heavyM.mult : lightM.mult,
+        dotPerSec,
+        staminaPerSec: (w.atkStam || 0) / (isHeavy ? heavySwingTime : lightSwingTime),
+        total: (isHeavy ? heavyDps : lightDps) + dotPerSec
+      };
+    }
+
+    // Ranged DPS (rifles, scatterguns, sidearms, heavy weapons). Scales the site's listed DPS /
+    // Effective DPS by the build's damage multiplier (both are linear in damage).
+    function calcRangedDps(w) {
+      if (!hasRangedStats(w)) return null;
+      const cat = getCategory(w.cat);
+      const b = collectWeaponBonuses(cat, false);
+      const m = combineBonuses(b.sources);
+
+      const burstBase = typeof w.dps === 'number' ? w.dps : (w.dmg * w.rof) / 60;
+      const sustainedBase = typeof w.effDps === 'number' ? w.effDps : null;   // null = no reload listed (power-fed)
+      const burst = burstBase * m.mult;
+      const sustained = sustainedBase === null ? null : sustainedBase * m.mult;
+
+      const dotPerSec = (weaponState.dotTick > 0 && weaponState.dotInterval > 0)
+        ? (weaponState.dotTick * (1 + b.dotPct / 100)) / weaponState.dotInterval
+        : 0;
+
+      const useSustained = weaponState.rangedBasis === 'sustained' && sustained !== null;
+      return {
+        perShot: w.dmg * m.mult,
+        shotsPerSec: w.rof / 60,
+        burst, sustained, useSustained,
+        sources: b.sources, sumPct: m.sum, mult: m.mult,
+        dotPerSec,
+        total: (useSustained ? sustained : burst) + dotPerSec
+      };
+    }
+
+    function equipWeapon(id) {
+      const w = getWeapon(id);
+      weaponState.weaponId = w ? w.id : '';
+      if (w) weaponState.category = w.cat;
+      saveWeaponState();
+      renderWeaponPanel();
+    }
+
+    function setWeaponCategory(catId) {
+      if (!getCategory(catId)) return;
+      weaponState.category = catId;
+      const current = getWeapon(weaponState.weaponId);
+      if (!current || current.cat !== catId) weaponState.weaponId = '';
+      saveWeaponState();
+      renderWeaponPanel();
+    }
+
+    // ---- UI builders -------------------------------------------------------------
+    let renderedCategory = null;
+
+    function rebuildWeaponChoices() {
+      const catSelect = document.getElementById('weaponCategory');
+      if (!catSelect.options.length) {
+        WEAPON_CATEGORIES.forEach(c => {
+          const opt = document.createElement('option');
+          opt.value = c.id;
+          opt.textContent = `${c.label} (${weaponsInCategory(c.id).length})`;
+          catSelect.appendChild(opt);
+        });
+      }
+      catSelect.value = weaponState.category;
+
+      if (renderedCategory !== weaponState.category) {
+        renderedCategory = weaponState.category;
+        const list = weaponsInCategory(weaponState.category);
+
+        const select = document.getElementById('weaponSelect');
+        select.innerHTML = '<option value="">— None —</option>';
+        list.forEach(w => {
+          const opt = document.createElement('option');
+          opt.value = w.id;
+          opt.textContent = hasStats(w) ? w.name : `${w.name} (no stats yet)`;
+          select.appendChild(opt);
+        });
+
+        const chips = document.getElementById('weaponChips');
+        chips.innerHTML = '';
+        list.forEach(w => {
+          const chip = document.createElement('button');
+          chip.type = 'button';
+          chip.draggable = true;
+          chip.dataset.weaponId = w.id;
+          chip.textContent = w.name;
+          chip.className = 'px-2 py-0.5 rounded text-[11px] bg-stone-950 hover:bg-stone-800 border border-stone-700 text-stone-300 cursor-grab transition';
+          chip.addEventListener('click', () => equipWeapon(w.id));
+          chip.addEventListener('dragstart', e => {
+            e.dataTransfer.setData('application/x-weapon-id', w.id);
+            e.dataTransfer.effectAllowed = 'copy';
+          });
+          chips.appendChild(chip);
+        });
+      }
+      document.getElementById('weaponSelect').value = weaponState.weaponId;
+    }
+
+    function renderWeaponSlot() {
+      const slot = document.getElementById('weaponSlot');
+      const w = getWeapon(weaponState.weaponId);
+      if (!w) {
+        slot.innerHTML = '<span class="text-xs text-stone-500 italic">Empty — drop a weapon here</span>';
+        return;
+      }
+      const cat = getCategory(w.cat);
+      const sub = hasMeleeStats(w)
+        ? `${w.family || cat.label} · ${fmtNum(w.dmg)} dmg · speed ${w.speed} · block stam ${w.blockStam}`
+        : hasRangedStats(w)
+          ? `${cat.label} · ${fmtNum(w.dmg)}/shot · ${w.rof} RPM · ${w.range} m`
+          : `${cat.label} · stats not loaded yet`;
+      slot.innerHTML = `
+        <div class="min-w-0">
+          <div class="text-sm font-bold text-rose-300 truncate">${w.name}</div>
+          <div class="text-[11px] text-stone-400">${sub}</div>
+        </div>
+        <button type="button" id="weaponClearBtn" title="Remove weapon"
+          class="shrink-0 px-2 py-0.5 rounded text-[11px] bg-stone-800 hover:bg-rose-950 border border-stone-700 text-stone-300 transition">✕</button>`;
+      document.getElementById('weaponClearBtn').addEventListener('click', () => equipWeapon(''));
+    }
+
+    function bonusBreakdownHtml(sources) {
+      return sources.length
+        ? sources.map(s => `
+            <div class="flex items-center justify-between py-0.5">
+              <span class="text-stone-400">${s.label}</span>
+              <span class="font-bold text-rose-300">+${fmtNum(s.pct)}%</span>
+            </div>`).join('')
+        : '<p class="text-stone-500 italic">No damage bonuses from the current build.</p>';
+    }
+
+    function renderWeaponResult() {
+      const box = document.getElementById('weaponDpsResult');
+      const w = getWeapon(weaponState.weaponId);
+      if (!w) {
+        box.innerHTML = '<p class="text-xs text-stone-500 italic">Pick a category, then a weapon, to see estimated DPS with your current skills and specializations.</p>';
+        return;
+      }
+
+      // Ranged weapon with stats.
+      if (hasRangedStats(w)) {
+        const r = calcRangedDps(w);
+        const basisLabel = r.useSustained ? 'Sustained (with reload)' : 'Burst (no reload)';
+        const noReloadNote = r.sustained === null
+          ? `<p class="text-[10px] text-amber-300/80 leading-snug">No clip or reload is listed for this weapon, so only burst DPS is shown.${typeof w.power === 'number' ? ` It draws ${w.power} power, which will limit real sustained fire.` : ''}</p>`
+          : '';
+        box.innerHTML = `
+          <div class="rounded-lg bg-stone-950 border border-rose-900/40 px-3 py-2.5 text-center">
+            <div class="text-[10px] uppercase tracking-[0.2em] text-stone-400">Estimated DPS · ${basisLabel}</div>
+            <div class="text-3xl font-extrabold text-rose-400 leading-tight">${fmtNum(r.total)}</div>
+            <div class="text-[11px] text-stone-500">${fmtNum(r.mult, 3)}× damage multiplier (${r.sumPct >= 0 ? '+' : ''}${fmtNum(r.sumPct)}% total)</div>
+          </div>
+          ${noReloadNote}
+          <div class="grid grid-cols-2 gap-2 text-xs">
+            <div class="rounded bg-stone-950/70 border border-stone-800 px-2.5 py-1.5">
+              <div class="text-[10px] uppercase tracking-wider text-stone-500">Burst</div>
+              <div class="font-bold text-amber-300">${fmtNum(r.burst)} <span class="text-[10px] text-stone-500 font-normal">dps</span></div>
+              <div class="text-[10px] text-stone-500">${fmtNum(r.perShot)} per shot · ${fmtNum(r.shotsPerSec, 2)}/s</div>
+            </div>
+            <div class="rounded bg-stone-950/70 border border-stone-800 px-2.5 py-1.5">
+              <div class="text-[10px] uppercase tracking-wider text-stone-500">Sustained</div>
+              <div class="font-bold text-amber-300">${r.sustained === null ? 'n/a' : fmtNum(r.sustained)} <span class="text-[10px] text-stone-500 font-normal">${r.sustained === null ? '' : 'dps'}</span></div>
+              <div class="text-[10px] text-stone-500">${typeof w.clip === 'number' ? `clip ${w.clip} · reload ${w.reload}s` : 'no reload'}</div>
+            </div>
+            <div class="rounded bg-stone-950/70 border border-stone-800 px-2.5 py-1.5">
+              <div class="text-[10px] uppercase tracking-wider text-stone-500">Range · Accuracy</div>
+              <div class="font-bold text-sky-300">${w.range} m <span class="text-[10px] text-stone-500 font-normal">· ${w.accuracy}</span></div>
+              <div class="text-[10px] text-stone-500">stability ${w.stability}</div>
+            </div>
+            <div class="rounded bg-stone-950/70 border border-stone-800 px-2.5 py-1.5">
+              <div class="text-[10px] uppercase tracking-wider text-stone-500">Shield dmg / shot</div>
+              <div class="font-bold text-cyan-300">${typeof w.shieldDmg === 'number' ? fmtNum(w.shieldDmg) : 'n/a'}</div>
+              <div class="text-[10px] text-stone-500">${r.dotPerSec > 0 ? `DoT +${fmtNum(r.dotPerSec)} dps` : 'no DoT entered'}</div>
+            </div>
+          </div>
+          <div class="text-xs rounded bg-stone-950/50 border border-stone-800 px-2.5 py-1.5">
+            <div class="text-[10px] uppercase tracking-wider text-stone-500 mb-0.5">Bonus sources</div>
+            ${bonusBreakdownHtml(r.sources)}
+          </div>`;
+        return;
+      }
+
+      // Weapon is listed but its numbers haven't been added yet.
+      if (!hasMeleeStats(w)) {
+        const cat = getCategory(w.cat);
+        const b = collectWeaponBonuses(cat, false);
+        const m = combineBonuses(b.sources);
+        const need = cat.kind === 'melee'
+          ? 'damage per hit, attack speed, heavy attack values, stamina costs'
+          : 'damage per shot, rate of fire, clip size, reload time';
+        box.innerHTML = `
+          <div class="rounded-lg bg-stone-950 border border-amber-900/40 px-3 py-2.5 text-xs text-stone-300 leading-snug">
+            <div class="font-bold text-amber-300 mb-0.5">Stats not loaded yet</div>
+            DPS can't be calculated until this weapon's numbers are added (${need}).
+          </div>
+          <div class="text-xs rounded bg-stone-950/50 border border-stone-800 px-2.5 py-1.5">
+            <div class="flex items-center justify-between mb-0.5">
+              <span class="text-[10px] uppercase tracking-wider text-stone-500">Build bonuses that will apply</span>
+              <span class="font-bold text-rose-300">${fmtNum(m.mult, 3)}×</span>
+            </div>
+            ${bonusBreakdownHtml(b.sources)}
+          </div>`;
+        return;
+      }
+
+      const r = calcMeleeDps(w);
+      const dotNote = w.dot
+        ? (w.dotOnHit
+            ? `${w.dot} is applied by this weapon's attacks, so a tick value counts toward DPS.`
+            : `${w.dot} only triggers on block/parry, so it usually won't add to attack DPS.`)
+        : 'This weapon has no damage-over-time effect.';
+
+      box.innerHTML = `
+        <div class="rounded-lg bg-stone-950 border border-rose-900/40 px-3 py-2.5 text-center">
+          <div class="text-[10px] uppercase tracking-[0.2em] text-stone-400">Estimated DPS · ${r.isHeavy ? 'Heavy' : 'Light'} attacks</div>
+          <div class="text-3xl font-extrabold text-rose-400 leading-tight">${fmtNum(r.total)}</div>
+          <div class="text-[11px] text-stone-500">${fmtNum(r.mult, 3)}× damage multiplier (${r.sumPct >= 0 ? '+' : ''}${fmtNum(r.sumPct)}% total)</div>
+        </div>
+        <div class="grid grid-cols-2 gap-2 text-xs">
+          <div class="rounded bg-stone-950/70 border border-stone-800 px-2.5 py-1.5">
+            <div class="text-[10px] uppercase tracking-wider text-stone-500">Light</div>
+            <div class="font-bold text-amber-300">${fmtNum(r.lightDps)} <span class="text-[10px] text-stone-500 font-normal">dps</span></div>
+            <div class="text-[10px] text-stone-500">${fmtNum(r.lightHit)} per hit · ${fmtNum(1 / r.lightSwingTime, 2)}/s</div>
+          </div>
+          <div class="rounded bg-stone-950/70 border border-stone-800 px-2.5 py-1.5">
+            <div class="text-[10px] uppercase tracking-wider text-stone-500">Heavy ${weaponState.shielded ? '(shielded)' : '(unshielded)'}</div>
+            <div class="font-bold text-amber-300">${fmtNum(r.heavyDps)} <span class="text-[10px] text-stone-500 font-normal">dps</span></div>
+            <div class="text-[10px] text-stone-500">${fmtNum(r.heavyHit)} per hit · ${fmtNum(1 / r.heavySwingTime, 2)}/s</div>
+          </div>
+          <div class="rounded bg-stone-950/70 border border-stone-800 px-2.5 py-1.5">
+            <div class="text-[10px] uppercase tracking-wider text-stone-500">DoT</div>
+            <div class="font-bold text-lime-300">${fmtNum(r.dotPerSec)} <span class="text-[10px] text-stone-500 font-normal">dps</span></div>
+          </div>
+          <div class="rounded bg-stone-950/70 border border-stone-800 px-2.5 py-1.5">
+            <div class="text-[10px] uppercase tracking-wider text-stone-500">Stamina use</div>
+            <div class="font-bold text-sky-300">${fmtNum(r.staminaPerSec)} <span class="text-[10px] text-stone-500 font-normal">/s</span></div>
+          </div>
+        </div>
+        <div class="text-xs rounded bg-stone-950/50 border border-stone-800 px-2.5 py-1.5">
+          <div class="text-[10px] uppercase tracking-wider text-stone-500 mb-0.5">Bonus sources</div>
+          ${bonusBreakdownHtml(r.sources)}
+        </div>
+        ${w.effect ? `<div class="text-[11px] text-stone-400 leading-snug">
+          <span class="font-semibold text-stone-300">Effect:</span> ${w.effect}<br />
+          <span class="text-stone-500">${dotNote}</span>
+        </div>` : ''}`;
+    }
+
+    function renderWeaponPanel() {
+      rebuildWeaponChoices();
+      document.querySelectorAll('#weaponChips [data-weapon-id]').forEach(chip => {
+        const active = chip.dataset.weaponId === weaponState.weaponId;
+        chip.classList.toggle('border-rose-500', active);
+        chip.classList.toggle('text-rose-300', active);
+      });
+      renderWeaponSlot();
+      renderWeaponResult();
+    }
+
+    function readWeaponSettingsFromInputs() {
+      const num = (id, fallback) => {
+        const v = parseFloat(document.getElementById(id).value);
+        return Number.isFinite(v) ? v : fallback;
+      };
+      weaponState.mode = document.getElementById('wsMode').value;
+      weaponState.stacking = document.getElementById('wsStacking').value;
+      weaponState.rangedBasis = document.getElementById('wsRangedBasis').value;
+      weaponState.baseSwing = num('wsBaseSwing', 1);
+      weaponState.heavyMult = num('wsHeavyMult', 2);
+      weaponState.dotTick = num('wsDotTick', 0);
+      weaponState.dotInterval = num('wsDotInterval', 1);
+      weaponState.shielded = document.getElementById('wsShielded').checked;
+      weaponState.offBalance = document.getElementById('wsOffBalance').checked;
+      weaponState.inspiration = document.getElementById('wsInspiration').checked;
+      weaponState.dance = document.getElementById('wsDance').checked;
+      saveWeaponState();
+      renderWeaponPanel();
+    }
+
+    function writeWeaponSettingsToInputs() {
+      document.getElementById('wsMode').value = weaponState.mode;
+      document.getElementById('wsStacking').value = weaponState.stacking;
+      document.getElementById('wsRangedBasis').value = weaponState.rangedBasis;
+      document.getElementById('wsBaseSwing').value = weaponState.baseSwing;
+      document.getElementById('wsHeavyMult').value = weaponState.heavyMult;
+      document.getElementById('wsDotTick').value = weaponState.dotTick;
+      document.getElementById('wsDotInterval').value = weaponState.dotInterval;
+      document.getElementById('wsShielded').checked = weaponState.shielded;
+      document.getElementById('wsOffBalance').checked = weaponState.offBalance;
+      document.getElementById('wsInspiration').checked = weaponState.inspiration;
+      document.getElementById('wsDance').checked = weaponState.dance;
+    }
+
+    function initWeaponPanel() {
+      loadWeaponState();
+
+      document.getElementById('weaponCategory').addEventListener('change', e => setWeaponCategory(e.target.value));
+      document.getElementById('weaponSelect').addEventListener('change', e => equipWeapon(e.target.value));
+
+      const slot = document.getElementById('weaponSlot');
+      slot.addEventListener('dragover', e => {
+        if (!e.dataTransfer.types.includes('application/x-weapon-id')) return;
+        e.preventDefault();
+        slot.classList.add('slot-drop-hover');
+      });
+      slot.addEventListener('dragleave', () => slot.classList.remove('slot-drop-hover'));
+      slot.addEventListener('drop', e => {
+        e.preventDefault();
+        slot.classList.remove('slot-drop-hover');
+        equipWeapon(e.dataTransfer.getData('application/x-weapon-id'));
+      });
+
+      writeWeaponSettingsToInputs();
+      ['wsMode', 'wsStacking', 'wsRangedBasis', 'wsBaseSwing', 'wsHeavyMult', 'wsDotTick', 'wsDotInterval',
+       'wsShielded', 'wsOffBalance', 'wsInspiration', 'wsDance'].forEach(id => {
+        const el = document.getElementById(id);
+        el.addEventListener(el.type === 'checkbox' || el.tagName === 'SELECT' ? 'change' : 'input', readWeaponSettingsFromInputs);
+      });
+    }
+
+    // Recalculate whenever the existing builder re-renders (skills, slots, specializations, reset...).
+    const originalRenderAll = renderAll;
+    renderAll = function () {
+      originalRenderAll();
+      renderWeaponPanel();
+    };
+
+    initWeaponPanel();
+    renderWeaponPanel();
   </script>
 </body>
 </html>
