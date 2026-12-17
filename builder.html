@@ -257,7 +257,6 @@
       }
     ];
 
-    // Confirmed Combat Specialization skill-point milestones (sums to +54 at level 100)
     const COMBAT_SKILL_POINT_MILESTONES = [
       { level: 1, pts: 3 },  { level: 5, pts: 1 },  { level: 10, pts: 3 }, { level: 12, pts: 1 },
       { level: 15, pts: 1 }, { level: 20, pts: 3 }, { level: 22, pts: 1 }, { level: 25, pts: 1 },
@@ -285,7 +284,6 @@
       return Object.values(buildState.ranks).reduce((a, b) => a + b, 0);
     }
 
-    // Derives stat modifiers from slider levels (0-100)
     function getSpecializationStats(specs) {
       const stats = {};
       const add = (key, val) => {
@@ -295,49 +293,41 @@
 
       const combatLvl = Number(specs.combat || 0);
       if (combatLvl > 0) {
-        // Combat Specialization damage & mitigation scaling (+1% dmg/lvl, +0.5% DR/lvl)
         add('all_damage_pct', combatLvl * 1);
         add('damage_reduction_pct', combatLvl * 0.5);
 
-        // Confirmed health milestones at levels 7 (+15), 28 (+5), 58 (+5), 80 (+25), 93 (+5)
         const healthMilestones = [
           { lvl: 7, val: 15 }, { lvl: 28, val: 5 }, { lvl: 58, val: 5 },
           { lvl: 80, val: 25 }, { lvl: 93, val: 5 }
         ];
         add('max_health_flat', healthMilestones.filter(m => combatLvl >= m.lvl).reduce((s, m) => s + m.val, 0));
 
-        // Confirmed stamina milestones at levels 2 (+5), 17 (+20), 38 (+5), 68 (+5), 98 (+20)
         const stamMilestones = [
           { lvl: 2, val: 5 }, { lvl: 17, val: 20 }, { lvl: 38, val: 5 },
           { lvl: 68, val: 5 }, { lvl: 98, val: 20 }
         ];
         add('stamina_pool_flat', stamMilestones.filter(m => combatLvl >= m.lvl).reduce((s, m) => s + m.val, 0));
 
-        // Blood & Ice Slow Resistance (+5% at 5, 23, 50, 72, 87)
         const slowLevels = [5, 23, 50, 72, 87];
         add('slow_resist_pct', slowLevels.filter(l => combatLvl >= l).length * 5);
 
-        // Blood & Ice Prescience Duration (+100% at 98)
         if (combatLvl >= 98) add('prescience_duration_pct', 100);
       }
 
       const explorationLvl = Number(specs.exploration || 0);
       if (explorationLvl > 0) {
-        // Blood & Ice Cold Protection (+5 at 4, 21, 61, 86, 99)
         const coldLevels = [4, 21, 61, 86, 99];
         add('cold_protection_flat', coldLevels.filter(l => explorationLvl >= l).length * 5);
       }
 
       const gatheringLvl = Number(specs.gathering || 0);
       if (gatheringLvl > 0) {
-        // Blood & Ice Ice Mining Yield (+5% at 6, 19, 51, 69, 88)
         const iceLevels = [6, 19, 51, 69, 88];
         add('ice_mining_yield_pct', iceLevels.filter(l => gatheringLvl >= l).length * 5);
       }
 
       const sabotageLvl = Number(specs.sabotage || 0);
       if (sabotageLvl > 0) {
-        // Blood & Ice Vendor Sell Price (+10% at 31, 56, 68, 92, 97)
         const vendorLevels = [31, 56, 68, 92, 97];
         add('vendor_sell_pct', vendorLevels.filter(l => sabotageLvl >= l).length * 10);
       }
@@ -346,33 +336,41 @@
     }
 
     const STAT_META = {
-      all_damage_pct:       { group: 'damage',  label: 'Combat Spec Damage',     suffix: '%',  color: 'text-amber-400' },
-      ranged_dmg_pct:       { group: 'damage',  label: 'Ranged Damage',          suffix: '%',  color: 'text-amber-300' },
-      heavy_dmg_pct:        { group: 'damage',  label: 'Heavy Attack Damage',    suffix: '%',  color: 'text-amber-200' },
-      melee_dmg_pct:        { group: 'damage',  label: 'Melee / Blade Damage',   suffix: '%',  color: 'text-rose-400' },
-      shield_dmg_pct:       { group: 'damage',  label: 'Shield Damage',          suffix: '%',  color: 'text-sky-400' },
-      dot_dmg_pct:          { group: 'damage',  label: 'DoT / Bleed / Poison',   suffix: '%',  color: 'text-lime-400' },
-      crit_dmg_pct:         { group: 'damage',  label: 'Crit / Weakspot Dmg',    suffix: '%',  color: 'text-yellow-300' },
-      off_balance_dmg_pct:  { group: 'damage',  label: 'Off-Balance Damage',     suffix: '%',  color: 'text-orange-300' },
+      all_damage_pct:            { group: 'damage',  label: 'Combat Spec Damage',       suffix: '%',  color: 'text-amber-400' },
+      ranged_dmg_pct:            { group: 'damage',  label: 'Ranged Damage',            suffix: '%',  color: 'text-amber-300' },
+      disruptor_dmg_pct:         { group: 'damage',  label: 'Disruptor Damage',         suffix: '%',  color: 'text-cyan-400' },
+      body_dmg_pct:              { group: 'damage',  label: 'Body Damage',              suffix: '%',  color: 'text-amber-200' },
+      headshot_dmg_pct:          { group: 'damage',  label: 'Headshot Damage',          suffix: '%',  color: 'text-yellow-300' },
+      scattergun_dmg_pct:        { group: 'damage',  label: 'Scatter Gun Damage',       suffix: '%',  color: 'text-orange-400' },
+      heavy_weapon_dmg_pct:      { group: 'damage',  label: 'Heavy Weapon Damage',      suffix: '%',  color: 'text-amber-300' },
+      heavy_dmg_pct:             { group: 'damage',  label: 'Heavy Attack Damage',      suffix: '%',  color: 'text-amber-200' },
+      melee_dmg_pct:             { group: 'damage',  label: 'Melee / Blade Damage',     suffix: '%',  color: 'text-rose-400' },
+      shield_dmg_pct:            { group: 'damage',  label: 'Shield Damage',            suffix: '%',  color: 'text-sky-400' },
+      dot_dmg_pct:               { group: 'damage',  label: 'DoT / Bleed / Poison',     suffix: '%',  color: 'text-lime-400' },
+      crit_dmg_pct:              { group: 'damage',  label: 'Crit / Weakspot Dmg',      suffix: '%',  color: 'text-yellow-300' },
+      off_balance_dmg_pct:       { group: 'damage',  label: 'Off-Balance Damage',       suffix: '%',  color: 'text-orange-300' },
 
-      max_health_flat:      { group: 'defense', label: 'Max Health',             suffix: '',   color: 'text-emerald-400' },
-      armor_flat:           { group: 'defense', label: 'Armor Rating',           suffix: '',   color: 'text-emerald-300' },
-      damage_reduction_pct: { group: 'defense', label: 'Damage Reduction',       suffix: '%',  color: 'text-emerald-200' },
-      block_mitigation_pct: { group: 'defense', label: 'Block Mitigation',       suffix: '%',  color: 'text-teal-300' },
-      slow_resist_pct:      { group: 'defense', label: 'Slow Resistance',        suffix: '%',  color: 'text-cyan-300' },
-      cold_protection_flat: { group: 'defense', label: 'Cold Protection',        suffix: '',   color: 'text-sky-300' },
-      heat_resist_pct:      { group: 'defense', label: 'Heat / Sun Resist',      suffix: '%',  color: 'text-orange-400' },
-      toxin_resist_pct:     { group: 'defense', label: 'Toxin / Gas Resist',     suffix: '%',  color: 'text-purple-400' },
-      shock_resist_pct:     { group: 'defense', label: 'Shock / Energy Resist',  suffix: '%',  color: 'text-cyan-400' },
+      max_health_flat:           { group: 'defense', label: 'Max Health',               suffix: '',   color: 'text-emerald-400' },
+      armor_flat:                { group: 'defense', label: 'Armor Rating',             suffix: '',   color: 'text-emerald-300' },
+      damage_reduction_pct:      { group: 'defense', label: 'Damage Reduction',         suffix: '%',  color: 'text-emerald-200' },
+      block_mitigation_pct:      { group: 'defense', label: 'Block Mitigation',         suffix: '%',  color: 'text-teal-300' },
+      slow_resist_pct:           { group: 'defense', label: 'Slow Resistance',          suffix: '%',  color: 'text-cyan-300' },
+      cold_protection_flat:      { group: 'defense', label: 'Cold Protection',          suffix: '',   color: 'text-sky-300' },
+      heat_resist_pct:           { group: 'defense', label: 'Heat / Sun Resist',        suffix: '%',  color: 'text-orange-400' },
+      toxin_resist_pct:          { group: 'defense', label: 'Toxin / Gas Resist',       suffix: '%',  color: 'text-purple-400' },
+      shock_resist_pct:          { group: 'defense', label: 'Shock / Energy Resist',    suffix: '%',  color: 'text-cyan-400' },
 
-      stamina_pool_pct:     { group: 'utility', label: 'Max Stamina (%)',        suffix: '%',  color: 'text-sky-300' },
-      stamina_pool_flat:    { group: 'utility', label: 'Max Stamina',            suffix: '',   color: 'text-sky-200' },
-      stamina_regen_pct:    { group: 'utility', label: 'Stamina Regen',          suffix: '%',  color: 'text-indigo-300' },
-      cooldown_red_pct:     { group: 'utility', label: 'Cooldown Reduction',     suffix: '%',  color: 'text-amber-200' },
-      mobility_pct:         { group: 'utility', label: 'Suspensor / Movement',   suffix: '%',  color: 'text-stone-200' },
-      prescience_duration_pct:{ group: 'utility', label: 'Prescience Duration',  suffix: '%',  color: 'text-fuchsia-300' },
-      ice_mining_yield_pct: { group: 'utility', label: 'Ice Mining Yield',       suffix: '%',  color: 'text-cyan-200' },
-      vendor_sell_pct:      { group: 'utility', label: 'Vendor Sell Price',      suffix: '%',  color: 'text-amber-300' }
+      heavy_move_penalty_red_pct:{ group: 'utility', label: 'Heavy Move Penalty Red.',  suffix: '%',  color: 'text-amber-300' },
+      durability_loss_red_pct:   { group: 'utility', label: 'Weapon Durability Loss Red.',suffix: '%',color: 'text-emerald-300' },
+      repair_max_dur_loss_red_pct:{ group: 'utility', label: 'Repair Max Dur. Loss Red.',suffix: '%',color: 'text-teal-300' },
+      stamina_pool_pct:          { group: 'utility', label: 'Max Stamina (%)',          suffix: '%',  color: 'text-sky-300' },
+      stamina_pool_flat:         { group: 'utility', label: 'Max Stamina',              suffix: '',   color: 'text-sky-200' },
+      stamina_regen_pct:         { group: 'utility', label: 'Stamina Regen',            suffix: '%',  color: 'text-indigo-300' },
+      cooldown_red_pct:          { group: 'utility', label: 'Cooldown Reduction',       suffix: '%',  color: 'text-amber-200' },
+      mobility_pct:              { group: 'utility', label: 'Suspensor / Movement',     suffix: '%',  color: 'text-stone-200' },
+      prescience_duration_pct:   { group: 'utility', label: 'Prescience Duration',    suffix: '%',  color: 'text-fuchsia-300' },
+      ice_mining_yield_pct:      { group: 'utility', label: 'Ice Mining Yield',         suffix: '%',  color: 'text-cyan-200' },
+      vendor_sell_pct:           { group: 'utility', label: 'Vendor Sell Price',        suffix: '%',  color: 'text-amber-300' }
     };
 
     const TREE_DATA = {
@@ -380,21 +378,28 @@
         {
           title: 'Gunnery',
           rows: [
-            [{ id: 'tr_g1', name: 'Gunnery Core Ability', type: 'ability', shape: 'octagon', maxRank: 3, stats: { ranged_dmg_pct: 5 } }],
+            // Top / Capstone node
+            [{ id: 'tr_g_top', name: 'Gunnery Capstone (TBD)', type: 'passive', shape: 'octagon', maxRank: 3, stats: {} }],
+            // Up-left & right upper tier
             [
-              { id: 'tr_g2', name: 'Ranged Handling', type: 'passive', shape: 'circle', maxRank: 3, stats: { ranged_dmg_pct: 4 } },
-              { id: 'tr_g3', name: 'Shield Breaker Rounds', type: 'passive', shape: 'circle', maxRank: 3, stats: { shield_dmg_pct: 6 } }
+              { id: 'tr_g_energy_capsule', name: 'Energy Capsule', type: 'passive', shape: 'circle', maxRank: 3, stats: { ranged_dmg_pct: 35 } },
+              { id: 'tr_g_gunsmith', name: 'Gunsmith', type: 'passive', shape: 'circle', maxRank: 3, stats: { repair_max_dur_loss_red_pct: 15 } }
             ],
+            // Left-up, middle, right tier
             [
-              { id: 'tr_g4', name: 'Ballistic Technique', type: 'technique', shape: 'octagon', maxRank: 3, stats: { ranged_dmg_pct: 5, cooldown_red_pct: 4 } },
-              { id: 'tr_g5', name: 'Steady Aim', type: 'passive', shape: 'circle', maxRank: 3, stats: { crit_dmg_pct: 5 } },
-              { id: 'tr_g6', name: 'Heavy Ordinance', type: 'passive', shape: 'circle', maxRank: 3, stats: { heavy_dmg_pct: 6 } }
+              { id: 'tr_g_heavy_weapon_dmg', name: 'Heavy Weapon Damage', type: 'passive', shape: 'circle', maxRank: 3, stats: { heavy_weapon_dmg_pct: 5 } },
+              { id: 'tr_g_field_maint', name: 'Field Maintenance', type: 'passive', shape: 'circle', maxRank: 3, stats: { durability_loss_red_pct: 5 } },
+              { id: 'tr_g_scattergun_dmg', name: 'Scatter Gun Damage', type: 'passive', shape: 'circle', maxRank: 3, stats: { scattergun_dmg_pct: 5 } }
             ],
+            // Lower-middle tier (left-up, right-up, right)
             [
-              { id: 'tr_g7', name: 'Armor Piercing', type: 'passive', shape: 'circle', maxRank: 3, stats: { shield_dmg_pct: 5, armor_flat: 15 } }
+              { id: 'tr_g_disruptor_dmg', name: 'Disruptor Damage', type: 'passive', shape: 'circle', maxRank: 3, stats: { disruptor_dmg_pct: 5 } },
+              { id: 'tr_g_center_of_mass', name: 'Center of Mass', type: 'passive', shape: 'circle', maxRank: 3, stats: { body_dmg_pct: 10, headshot_dmg_pct: -25, melee_dmg_pct: 10, shield_dmg_pct: 10 } },
+              { id: 'tr_g_heavy_agility', name: 'Heavy Weapon Agility', type: 'passive', shape: 'circle', maxRank: 3, stats: { heavy_move_penalty_red_pct: 60 } }
             ],
+            // Very bottom node
             [
-              { id: 'tr_g8', name: 'Gunnery Capstone', type: 'passive', shape: 'diamond', maxRank: 3, stats: { ranged_dmg_pct: 7, heavy_dmg_pct: 5 } }
+              { id: 'tr_g_ranged_dmg', name: 'Ranged Damage', type: 'passive', shape: 'circle', maxRank: 3, stats: { ranged_dmg_pct: 3 } }
             ]
           ]
         },
@@ -772,11 +777,12 @@
         .map(([k, v]) => {
           const meta = STAT_META[k];
           const total = v * Math.max(1, rank);
-          return `+${total}${meta ? meta.suffix : ''} ${meta ? meta.label : k}`;
+          const sign = total > 0 ? '+' : '';
+          return `${sign}${total}${meta ? meta.suffix : ''} ${meta ? meta.label : k}`;
         })
         .join(' · ');
       document.getElementById('hoveredNodeReadout').textContent =
-        `${node.name} [${rank}/${node.maxRank}] — ${rank > 0 ? 'Unlocked' : 'Locked'}: ${statText}`;
+        `${node.name} [${rank}/${node.maxRank}] — ${rank > 0 ? 'Unlocked' : 'Locked'}: ${statText || 'No stats assigned yet'}`;
     }
 
     function renderSchoolTabs() {
