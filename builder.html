@@ -3,7 +3,7 @@
 <head>
   <meta charset="UTF-8" />
   <meta name="viewport" content="width=device-width, initial-scale=1.0" />
-  <title>Loadout Builder — Weapons &amp; Armor</title>
+  <title>Loadout Builder v2 — Mixed Armor &amp; Damage Reduction</title>
   <style>
     :root {
       --bg: #0f131a;
@@ -36,7 +36,7 @@
     }
 
     .page-header {
-      max-width: 1280px;
+      max-width: 1320px;
       margin: 0 auto 20px;
       display: flex;
       flex-wrap: wrap;
@@ -51,15 +51,15 @@
     }
 
     .layout {
-      max-width: 1280px;
+      max-width: 1320px;
       margin: 0 auto;
       display: grid;
-      grid-template-columns: 1.4fr 1fr;
+      grid-template-columns: 1.35fr 1fr;
       gap: 20px;
       align-items: start;
     }
 
-    @media (max-width: 960px) {
+    @media (max-width: 980px) {
       .layout {
         grid-template-columns: 1fr;
       }
@@ -92,12 +92,12 @@
       display: flex;
       flex-wrap: wrap;
       gap: 10px;
-      align-items: center;
+      align-items: flex-end;
       margin-bottom: 14px;
     }
 
     label {
-      font-size: 0.85rem;
+      font-size: 0.82rem;
       color: var(--muted);
       display: flex;
       flex-direction: column;
@@ -110,7 +110,7 @@
       border: 1px solid var(--border);
       border-radius: 8px;
       padding: 7px 10px;
-      font-size: 0.9rem;
+      font-size: 0.88rem;
     }
 
     button {
@@ -130,7 +130,7 @@
 
     .weapon-grid, .catalog-grid {
       display: grid;
-      grid-template-columns: repeat(auto-fill, minmax(210px, 1fr));
+      grid-template-columns: repeat(auto-fill, minmax(215px, 1fr));
       gap: 10px;
     }
 
@@ -160,12 +160,12 @@
 
     .item-title {
       font-weight: 600;
-      font-size: 0.95rem;
+      font-size: 0.93rem;
     }
 
     .item-meta {
       color: var(--muted);
-      font-size: 0.8rem;
+      font-size: 0.78rem;
       margin-top: 3px;
     }
 
@@ -177,14 +177,20 @@
 
     .armor-slot {
       display: grid;
-      grid-template-columns: 95px 1fr auto;
-      gap: 10px;
+      grid-template-columns: 82px minmax(150px, 1.2fr) minmax(130px, 1fr) auto;
+      gap: 8px;
       align-items: center;
       background: var(--panel-2);
       border: 1px dashed var(--border);
       border-radius: 10px;
-      padding: 9px 12px;
+      padding: 9px 11px;
       transition: border-color 0.15s ease, background 0.15s ease;
+    }
+
+    @media (max-width: 640px) {
+      .armor-slot {
+        grid-template-columns: 1fr;
+      }
     }
 
     .armor-slot.drag-over {
@@ -194,8 +200,8 @@
     }
 
     .slot-label {
-      font-size: 0.82rem;
-      font-weight: 600;
+      font-size: 0.8rem;
+      font-weight: 700;
       color: var(--muted);
       text-transform: uppercase;
       letter-spacing: 0.04em;
@@ -207,12 +213,18 @@
 
     .slot-equipped {
       font-weight: 600;
-      font-size: 0.92rem;
+      font-size: 0.9rem;
     }
 
     .slot-sub {
-      font-size: 0.78rem;
+      font-size: 0.76rem;
       color: var(--muted);
+    }
+
+    .slot-select {
+      width: 100%;
+      font-size: 0.82rem;
+      padding: 6px 8px;
     }
 
     .stats-box {
@@ -224,6 +236,12 @@
       gap: 10px;
     }
 
+    @media (max-width: 640px) {
+      .stats-box {
+        grid-template-columns: 1fr;
+      }
+    }
+
     .stat-card {
       background: var(--panel-2);
       border: 1px solid var(--border);
@@ -232,7 +250,7 @@
     }
 
     .stat-label {
-      font-size: 0.76rem;
+      font-size: 0.75rem;
       color: var(--muted);
       text-transform: uppercase;
     }
@@ -245,18 +263,32 @@
     }
 
     .stat-sub {
-      font-size: 0.76rem;
+      font-size: 0.75rem;
       color: var(--muted);
       margin-top: 2px;
     }
 
-    .summary-out {
+    .test-bar {
       margin-top: 12px;
+      padding: 10px 12px;
+      background: var(--panel-2);
+      border: 1px solid var(--border);
+      border-radius: 10px;
+      display: flex;
+      flex-wrap: wrap;
+      justify-content: space-between;
+      align-items: center;
+      gap: 8px;
+      font-size: 0.82rem;
+    }
+
+    .summary-out {
+      margin-top: 10px;
       background: var(--panel-2);
       border: 1px solid var(--border);
       border-radius: 8px;
       padding: 10px 12px;
-      font-size: 0.85rem;
+      font-size: 0.84rem;
       color: var(--text);
       white-space: pre-wrap;
     }
@@ -266,7 +298,7 @@
   <header class="page-header">
     <div>
       <h1>Character Loadout Builder</h1>
-      <p>Select a weapon on the left and equip armor slots on the right by clicking or dragging.</p>
+      <p>Mix and match any armor types across slots, test combinations side-by-side, and calculate Damage Reduction &amp; EHP.</p>
     </div>
     <div class="controls-row" style="margin-bottom: 0;">
       <button type="button" id="copySummaryBtn">Copy Loadout Summary</button>
@@ -286,8 +318,8 @@
 
       <div class="card" id="armorCatalogPanel">
         <div class="card-header">
-          <h2>Armor Catalog</h2>
-          <span class="slot-sub">Click a piece or drag onto a matching slot</span>
+          <h2>Armor Catalog (Mix &amp; Match)</h2>
+          <span class="slot-sub">Click or drag any piece into its slot</span>
         </div>
         <div class="controls-row">
           <label>
@@ -301,27 +333,38 @@
               <option value="feet">Feet</option>
             </select>
           </label>
+          <label>
+            Armor Type Filter
+            <select id="armorTypeFilter">
+              <option value="all">All Types</option>
+              <option value="Light">Light</option>
+              <option value="Medium">Medium</option>
+              <option value="Heavy">Heavy</option>
+              <option value="Steel Suit">Steel Suit</option>
+            </select>
+          </label>
         </div>
         <div class="catalog-grid" id="armorCatalogList"></div>
       </div>
     </section>
 
-    <!-- Right Column: Single Armor Loadout & Damage Reduction Card -->
+    <!-- Right Column: Single Armor & Damage Reduction Card -->
     <aside>
       <div class="card" id="armorPanel">
         <div class="card-header">
           <h2>Armor &amp; Damage Reduction</h2>
-          <button type="button" class="btn-small" id="clearArmorBtn">Clear All</button>
+          <button type="button" class="btn-small" id="clearArmorBtn">Clear All Slots</button>
         </div>
 
         <div class="controls-row">
           <label>
-            Quick Equip Set
+            Optional Full-Set Preset
             <select id="armorPresetSelect">
-              <option value="">-- Choose Preset --</option>
-              <option value="scout">Scout Set (Light)</option>
-              <option value="warden">Warden Set (Medium)</option>
-              <option value="juggernaut">Juggernaut Set (Heavy)</option>
+              <option value="">Custom Mix (Manual Slots)</option>
+              <option value="scout">Full Scout (Light)</option>
+              <option value="warden">Full Warden (Medium)</option>
+              <option value="juggernaut">Full Juggernaut (Heavy)</option>
+              <option value="steel">Full Steel Suit</option>
             </select>
           </label>
           <label>
@@ -336,7 +379,7 @@
           <div class="stat-card">
             <div class="stat-label">Total Armor</div>
             <div class="stat-value" id="totalArmorValue">0</div>
-            <div class="stat-sub" id="armorWeightBreakdown">0 Light · 0 Med · 0 Heavy</div>
+            <div class="stat-sub" id="armorWeightBreakdown">0L · 0M · 0H · 0 Steel</div>
           </div>
           <div class="stat-card">
             <div class="stat-label">Damage Reduction</div>
@@ -347,6 +390,17 @@
             <div class="stat-label">Effective HP</div>
             <div class="stat-value" id="ehpValue">1,000</div>
             <div class="stat-sub" id="ehpMultiplierText">1.00x survivability</div>
+          </div>
+        </div>
+
+        <div class="test-bar">
+          <div>
+            <strong>Test Slot B:</strong>
+            <span id="savedTestSummary" class="slot-sub">No saved test loadout yet</span>
+          </div>
+          <div style="display: flex; gap: 6px;">
+            <button type="button" class="btn-small" id="saveTestBtn">Save to Test B</button>
+            <button type="button" class="btn-small" id="swapTestBtn" disabled>Swap A / B</button>
           </div>
         </div>
 
@@ -430,26 +484,33 @@
       ];
 
       const ALL_ARMOR = [
-        // Scout (Light)
+        // Light (Scout)
         { id: "scout-helm", name: "Scout Recon Hood", slot: "head", weight: "Light", armor: 45 },
         { id: "scout-vest", name: "Scout Drifter Vest", slot: "chest", weight: "Light", armor: 85 },
         { id: "scout-gloves", name: "Scout Flex Gloves", slot: "hands", weight: "Light", armor: 40 },
         { id: "scout-greaves", name: "Scout Strider Pants", slot: "legs", weight: "Light", armor: 65 },
         { id: "scout-boots", name: "Scout Dune Boots", slot: "feet", weight: "Light", armor: 45 },
 
-        // Warden (Medium)
+        // Medium (Warden)
         { id: "warden-helm", name: "Warden Visor Helm", slot: "head", weight: "Medium", armor: 80 },
         { id: "warden-chest", name: "Warden Plate Rig", slot: "chest", weight: "Medium", armor: 145 },
         { id: "warden-gloves", name: "Warden Gauntlets", slot: "hands", weight: "Medium", armor: 75 },
         { id: "warden-legs", name: "Warden Greaves", slot: "legs", weight: "Medium", armor: 115 },
         { id: "warden-boots", name: "Warden Sabatons", slot: "feet", weight: "Medium", armor: 80 },
 
-        // Juggernaut (Heavy)
+        // Heavy (Juggernaut)
         { id: "jugg-helm", name: "Juggernaut Bastion Helm", slot: "head", weight: "Heavy", armor: 125 },
         { id: "jugg-chest", name: "Juggernaut Citadel Cuirass", slot: "chest", weight: "Heavy", armor: 220 },
         { id: "jugg-gloves", name: "Juggernaut Crush Gauntlets", slot: "hands", weight: "Heavy", armor: 115 },
         { id: "jugg-legs", name: "Juggernaut Siege Tassets", slot: "legs", weight: "Heavy", armor: 175 },
-        { id: "jugg-boots", name: "Juggernaut Ironclad Boots", slot: "feet", weight: "Heavy", armor: 125 }
+        { id: "jugg-boots", name: "Juggernaut Ironclad Boots", slot: "feet", weight: "Heavy", armor: 125 },
+
+        // Steel Suit
+        { id: "steel-helm", name: "Steel Suit Mk.IV Helm", slot: "head", weight: "Steel Suit", armor: 105 },
+        { id: "steel-chest", name: "Steel Suit Mk.IV Frame", slot: "chest", weight: "Steel Suit", armor: 190 },
+        { id: "steel-gloves", name: "Steel Suit Mk.IV Servo Gauntlets", slot: "hands", weight: "Steel Suit", armor: 95 },
+        { id: "steel-legs", name: "Steel Suit Mk.IV Greaves", slot: "legs", weight: "Steel Suit", armor: 150 },
+        { id: "steel-boots", name: "Steel Suit Mk.IV Treads", slot: "feet", weight: "Steel Suit", armor: 105 }
       ];
 
       const PRESETS = {
@@ -473,24 +534,35 @@
           hands: "jugg-gloves",
           legs: "jugg-legs",
           feet: "jugg-boots"
+        },
+        steel: {
+          head: "steel-helm",
+          chest: "steel-chest",
+          hands: "steel-gloves",
+          legs: "steel-legs",
+          feet: "steel-boots"
         }
       };
 
       const armorState = {
+        // Default mixed starter loadout so users immediately see mixed types working
         equipped: {
-          head: "warden-helm",
-          chest: "warden-chest",
-          hands: null,
-          legs: null,
-          feet: null
+          head: "scout-helm",
+          chest: "steel-chest",
+          hands: "warden-gloves",
+          legs: "jugg-legs",
+          feet: "warden-boots"
         },
+        testSlotB: null,
         baseHealth: 1000,
         slotFilter: "all",
+        typeFilter: "all",
         draggedArmorId: null
       };
 
       const armorCatalogListEl = document.getElementById("armorCatalogList");
       const armorSlotFilterEl = document.getElementById("armorSlotFilter");
+      const armorTypeFilterEl = document.getElementById("armorTypeFilter");
       const armorSlotsListEl = document.getElementById("armorSlotsList");
       const armorPresetSelectEl = document.getElementById("armorPresetSelect");
       const baseHealthInputEl = document.getElementById("baseHealthInput");
@@ -500,11 +572,24 @@
       const drPercentValueEl = document.getElementById("drPercentValue");
       const ehpValueEl = document.getElementById("ehpValue");
       const ehpMultiplierTextEl = document.getElementById("ehpMultiplierText");
+      const savedTestSummaryEl = document.getElementById("savedTestSummary");
+      const saveTestBtnEl = document.getElementById("saveTestBtn");
+      const swapTestBtnEl = document.getElementById("swapTestBtn");
       const loadoutSummaryBoxEl = document.getElementById("loadoutSummaryBox");
       const copySummaryBtnEl = document.getElementById("copySummaryBtn");
 
       function findArmorById(id) {
         return ALL_ARMOR.find((item) => item.id === id) || null;
+      }
+
+      function getItemsForSlot(slotKey) {
+        return ALL_ARMOR.filter((item) => item.slot === slotKey);
+      }
+
+      function setSlotPiece(slotKey, armorIdOrNull) {
+        armorState.equipped[slotKey] = armorIdOrNull || null;
+        armorPresetSelectEl.value = "";
+        renderArmorPanel();
       }
 
       function equipArmorPiece(armorId) {
@@ -521,25 +606,27 @@
         renderArmorPanel();
       }
 
-      function computeDefenseStats() {
+      function computeDefenseStats(equippedMap = armorState.equipped, baseHealthVal = armorState.baseHealth) {
         let totalArmor = 0;
         let lightCount = 0;
         let medCount = 0;
         let heavyCount = 0;
+        let steelCount = 0;
 
         for (const slot of ARMOR_SLOTS) {
-          const piece = findArmorById(armorState.equipped[slot.key]);
+          const piece = findArmorById(equippedMap[slot.key]);
           if (piece) {
             totalArmor += piece.armor;
             if (piece.weight === "Light") lightCount += 1;
             else if (piece.weight === "Medium") medCount += 1;
             else if (piece.weight === "Heavy") heavyCount += 1;
+            else if (piece.weight === "Steel Suit") steelCount += 1;
           }
         }
 
         const drRatio = totalArmor > 0 ? totalArmor / (totalArmor + 500) : 0;
         const drPercent = drRatio * 100;
-        const baseHp = Math.max(1, Number(armorState.baseHealth) || 1000);
+        const baseHp = Math.max(1, Number(baseHealthVal) || 1000);
         const remainingDamageFactor = Math.max(0.01, 1 - drRatio);
         const ehp = baseHp / remainingDamageFactor;
         const multiplier = ehp / baseHp;
@@ -549,6 +636,7 @@
           lightCount,
           medCount,
           heavyCount,
+          steelCount,
           drPercent,
           baseHp,
           ehp,
@@ -558,9 +646,11 @@
 
       function renderArmorCatalog() {
         armorCatalogListEl.innerHTML = "";
-        const filtered = ALL_ARMOR.filter(
-          (item) => armorState.slotFilter === "all" || item.slot === armorState.slotFilter
-        );
+        const filtered = ALL_ARMOR.filter((item) => {
+          const matchesSlot = armorState.slotFilter === "all" || item.slot === armorState.slotFilter;
+          const matchesType = armorState.typeFilter === "all" || item.weight === armorState.typeFilter;
+          return matchesSlot && matchesType;
+        });
 
         filtered.forEach((item) => {
           const isEquipped = armorState.equipped[item.slot] === item.id;
@@ -595,7 +685,8 @@
         armorSlotsListEl.innerHTML = "";
 
         ARMOR_SLOTS.forEach((slot) => {
-          const piece = findArmorById(armorState.equipped[slot.key]);
+          const currentId = armorState.equipped[slot.key];
+          const piece = findArmorById(currentId);
           const row = document.createElement("div");
           row.className = "armor-slot";
           row.dataset.slot = slot.key;
@@ -614,16 +705,40 @@
           } else {
             bodyDiv.innerHTML = `
               <div class="slot-equipped" style="color: var(--muted);">Empty Slot</div>
-              <div class="slot-sub">Drop ${slot.label} armor here or select from catalog</div>
+              <div class="slot-sub">Pick any ${slot.label} piece or drop from catalog</div>
             `;
           }
+
+          // Direct per-slot dropdown so any armor type can be chosen freely per slot
+          const selectEl = document.createElement("select");
+          selectEl.className = "slot-select";
+          selectEl.setAttribute("aria-label", `${slot.label} armor selection`);
+
+          const emptyOpt = document.createElement("option");
+          emptyOpt.value = "";
+          emptyOpt.textContent = `-- Empty ${slot.label} --`;
+          selectEl.appendChild(emptyOpt);
+
+          getItemsForSlot(slot.key).forEach((candidate) => {
+            const opt = document.createElement("option");
+            opt.value = candidate.id;
+            opt.textContent = `[${candidate.weight}] ${candidate.name} (+${candidate.armor})`;
+            if (candidate.id === currentId) {
+              opt.selected = true;
+            }
+            selectEl.appendChild(opt);
+          });
+
+          selectEl.addEventListener("change", (e) => {
+            setSlotPiece(slot.key, e.target.value);
+          });
 
           const actionDiv = document.createElement("div");
           if (piece) {
             const removeBtn = document.createElement("button");
             removeBtn.type = "button";
             removeBtn.className = "btn-small";
-            removeBtn.textContent = "Remove";
+            removeBtn.textContent = "Clear";
             removeBtn.addEventListener("click", () => unequipSlot(slot.key));
             actionDiv.appendChild(removeBtn);
           }
@@ -650,9 +765,21 @@
             equipArmorPiece(pieceToEquip.id);
           });
 
-          row.append(labelDiv, bodyDiv, actionDiv);
+          row.append(labelDiv, bodyDiv, selectEl, actionDiv);
           armorSlotsListEl.appendChild(row);
         });
+      }
+
+      function renderTestSlotInfo() {
+        if (!armorState.testSlotB) {
+          savedTestSummaryEl.textContent = "No saved test loadout yet";
+          swapTestBtnEl.disabled = true;
+          return;
+        }
+        const bStats = computeDefenseStats(armorState.testSlotB);
+        savedTestSummaryEl.textContent =
+          `${bStats.totalArmor} Armor (${bStats.drPercent.toFixed(1)}% DR · ${Math.round(bStats.ehp).toLocaleString()} EHP)`;
+        swapTestBtnEl.disabled = false;
       }
 
       function updateStatsAndSummary() {
@@ -660,24 +787,27 @@
 
         totalArmorValueEl.textContent = stats.totalArmor.toLocaleString();
         armorWeightBreakdownEl.textContent =
-          `${stats.lightCount} Light · ${stats.medCount} Med · ${stats.heavyCount} Heavy`;
+          `${stats.lightCount}L · ${stats.medCount}M · ${stats.heavyCount}H · ${stats.steelCount} Steel`;
         drPercentValueEl.textContent = `${stats.drPercent.toFixed(1)}%`;
         ehpValueEl.textContent = Math.round(stats.ehp).toLocaleString();
         ehpMultiplierTextEl.textContent = `${stats.multiplier.toFixed(2)}x survivability`;
+
+        renderTestSlotInfo();
 
         const weapon =
           typeof window.getSelectedWeaponInfo === "function" ? window.getSelectedWeaponInfo() : null;
 
         const equippedLines = ARMOR_SLOTS.map((s) => {
           const item = findArmorById(armorState.equipped[s.key]);
-          return `${s.label}: ${item ? `${item.name} (+${item.armor})` : "Empty"}`;
+          return `${s.label}: ${item ? `${item.name} [${item.weight}, +${item.armor}]` : "Empty"}`;
         });
 
         loadoutSummaryBoxEl.textContent = [
           `Weapon: ${weapon ? `${weapon.name} (${weapon.damage} DMG)` : "None"}`,
-          `Armor: ${equippedLines.join(" | ")}`,
+          `Mixed Armor: ${equippedLines.join(" | ")}`,
           `Totals: ${stats.totalArmor} Armor | ${stats.drPercent.toFixed(1)}% DR | ${Math.round(stats.ehp).toLocaleString()} EHP (Base HP: ${stats.baseHp.toLocaleString()})`
-        ].join("\n");
+        ].join("
+");
       }
 
       function renderArmorPanel() {
@@ -688,6 +818,11 @@
 
       armorSlotFilterEl.addEventListener("change", (e) => {
         armorState.slotFilter = e.target.value;
+        renderArmorCatalog();
+      });
+
+      armorTypeFilterEl.addEventListener("change", (e) => {
+        armorState.typeFilter = e.target.value;
         renderArmorCatalog();
       });
 
@@ -712,6 +847,20 @@
           legs: null,
           feet: null
         };
+        armorPresetSelectEl.value = "";
+        renderArmorPanel();
+      });
+
+      saveTestBtnEl.addEventListener("click", () => {
+        armorState.testSlotB = { ...armorState.equipped };
+        renderTestSlotInfo();
+      });
+
+      swapTestBtnEl.addEventListener("click", () => {
+        if (!armorState.testSlotB) return;
+        const temp = { ...armorState.equipped };
+        armorState.equipped = { ...armorState.testSlotB };
+        armorState.testSlotB = temp;
         armorPresetSelectEl.value = "";
         renderArmorPanel();
       });
