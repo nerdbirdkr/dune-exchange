@@ -478,6 +478,8 @@
       shock_resist_pct:           { group: 'defense', label: 'Shock / Energy Resist',     suffix: '%',  color: 'text-cyan-400' },
 
       power_regen_pct:            { group: 'utility', label: 'Power Regeneration',        suffix: '%',  color: 'text-cyan-300' },
+      max_power_flat:             { group: 'utility', label: 'Maximum Power',             suffix: '',   color: 'text-cyan-200' },
+      power_usage_red_pct:        { group: 'utility', label: 'Power Usage Reduction',     suffix: '%',  color: 'text-emerald-300' },
       ability_cooldown_red_pct:   { group: 'utility', label: 'Ability Cooldown Red.',     suffix: '%',  color: 'text-amber-300' },
       suspensor_drain_red_pct:    { group: 'utility', label: 'Suspensor Drain Red.',      suffix: '%',  color: 'text-sky-300' },
       gravity_field_drain_pct:    { group: 'utility', label: 'Gravity Field Drain',       suffix: '%',  color: 'text-indigo-300' },
@@ -491,11 +493,7 @@
       mobility_pct:               { group: 'utility', label: 'Suspensor / Movement',      suffix: '%',  color: 'text-stone-200' },
       prescience_duration_pct:    { group: 'utility', label: 'Prescience Duration',     suffix: '%',  color: 'text-fuchsia-300' },
       ice_mining_yield_pct:       { group: 'utility', label: 'Ice Mining Yield',          suffix: '%',  color: 'text-cyan-200' },
-      vendor_sell_pct:            { group: 'utility', label: 'Vendor Sell Price',         suffix: '%',  color: 'text-amber-300' },
-      climbing_stamina_red_pct:   { group: 'utility', label: 'Climbing Stamina Red.',     suffix: '%',  color: 'text-emerald-300' },
-      detection_radius_red_pct:   { group: 'utility', label: 'Detection Radius Red.',     suffix: '%',  color: 'text-sky-300' },
-      fuel_usage_red_pct:         { group: 'utility', label: 'Vehicle Fuel Usage Red.',   suffix: '%',  color: 'text-amber-300' },
-      heat_generation_red_pct:    { group: 'utility', label: 'Heat Generation Red.',      suffix: '%',  color: 'text-orange-300' }
+      vendor_sell_pct:            { group: 'utility', label: 'Vendor Sell Price',         suffix: '%',  color: 'text-amber-300' }
     };
 
     function getNodeStatValue(node, statKey, rank) {
@@ -1080,119 +1078,9 @@
           cols: 6,
           rowsCount: 9,
           nodes: [
-            { id: 'pl_s1', name: 'Field Analysis', type: 'ability', shape: 'octagon', col: 3.5, row: 1.5, maxRank: 3, stats: { dot_dmg_pct: 5 } },
-            { id: 'pl_s2', name: 'Sample Extraction', type: 'passive', shape: 'circle', col: 2.0, row: 3.3, maxRank: 3, stats: { stamina_pool_pct: 5 } },
-            { id: 'pl_s3', name: 'Compound Synthesis', type: 'passive', shape: 'circle', col: 5.0, row: 3.3, maxRank: 3, stats: { toxin_resist_pct: 6 } },
-            { id: 'pl_s4', name: 'Thermal Assay', type: 'passive', shape: 'circle', col: 3.5, row: 5.0, maxRank: 3, stats: { heat_resist_pct: 6 } },
-            { id: 'pl_s5', name: 'Catalyst Reaction', type: 'passive', shape: 'circle', col: 2.0, row: 6.7, maxRank: 3, stats: { dot_dmg_pct: 6 } },
-            { id: 'pl_s6', name: 'Elemental Buffer', type: 'passive', shape: 'circle', col: 5.0, row: 6.7, maxRank: 3, stats: { shock_resist_pct: 6 } },
-            { id: 'pl_s7', name: 'Planetologist Surge', type: 'technique', shape: 'diamond', col: 3.5, row: 8.3, maxRank: 3, stats: { heat_resist_pct: 7, toxin_resist_pct: 7 } }
-          ],
-          links: [
-            ['pl_s1', 'pl_s2'], ['pl_s1', 'pl_s3'],
-            ['pl_s2', 'pl_s4'], ['pl_s3', 'pl_s4'],
-            ['pl_s4', 'pl_s5'], ['pl_s4', 'pl_s6'],
-            ['pl_s5', 'pl_s7'], ['pl_s6', 'pl_s7']
-          ]
-        },
-        {
-          title: 'Explorer',
-          cols: 6,
-          rowsCount: 9,
-          nodes: [
             {
-              id: 'pl_e_suspensor_pad',
-              name: 'Suspensor Pad',
-              type: 'ability',
-              shape: 'diamond',
-              col: 3.5,
-              row: 8.4,
-              maxRank: 1,
-              pointCost: 1,
-              stats: {},
-              desc: 'Bottom Explorer node (1 skill point).'
-            },
-            {
-              id: 'pl_e_cartographer',
-              name: 'Cartographer',
-              type: 'passive',
-              shape: 'circle',
-              col: 2.0,
-              row: 6.4,
-              maxRank: 1,
-              pointCost: 1,
-              stats: {},
-              desc: 'Cartography / mapping exploration node (1 skill point).'
-            },
-            {
-              id: 'pl_e_mountaineer',
-              name: 'Mountaineer',
-              type: 'passive',
-              shape: 'circle',
-              col: 5.0,
-              row: 6.4,
-              maxRank: 3,
-              rankCosts: [1, 3, 4],
-              rankStats: { climbing_stamina_red_pct: [15, 20, 25] },
-              stats: { climbing_stamina_red_pct: 15 },
-              desc: 'Reduces climbing stamina drain by 15% / 20% / 25%.'
-            },
-            {
-              id: 'pl_e_scanner_mastery',
-              name: 'Scanner Mastery',
-              type: 'passive',
-              shape: 'circle',
-              col: 2.0,
-              row: 3.8,
-              maxRank: 3,
-              rankCosts: [1, 3, 4],
-              rankStats: { detection_radius_red_pct: [15, 20, 25] },
-              stats: { detection_radius_red_pct: 15 },
-              desc: 'Reduces detection radius by 15% / 20% / 25%.'
-            },
-            {
-              id: 'pl_e_still_suit_seals',
-              name: 'Still Suit Seals',
-              type: 'passive',
-              shape: 'circle',
-              col: 5.0,
-              row: 3.8,
-              maxRank: 3,
-              rankCosts: [1, 3, 4],
-              stats: {},
-              desc: 'Increases hydration capture across ranks 1–3.'
-            },
-            {
-              id: 'pl_e_spy_surveyor',
-              name: 'Spy Surveyor',
-              type: 'passive',
-              shape: 'circle',
-              capstone: true,
-              col: 3.5,
-              row: 1.5,
-              maxRank: 1,
-              pointCost: 2,
-              stats: {},
-              desc: 'Explorer capstone node (2 skill points).'
-            }
-          ],
-          links: [
-            ['pl_e_suspensor_pad', 'pl_e_cartographer'],
-            ['pl_e_suspensor_pad', 'pl_e_mountaineer'],
-            ['pl_e_cartographer', 'pl_e_scanner_mastery'],
-            ['pl_e_mountaineer', 'pl_e_still_suit_seals'],
-            ['pl_e_scanner_mastery', 'pl_e_spy_surveyor'],
-            ['pl_e_still_suit_seals', 'pl_e_spy_surveyor']
-          ]
-        },
-        {
-          title: 'Mechanic',
-          cols: 6,
-          rowsCount: 9,
-          nodes: [
-            {
-              id: 'pl_m_vehicle_repair',
-              name: 'Vehicle Repair',
+              id: 'pl_s_cutter_array_mining',
+              name: 'Cutter Array Mining',
               type: 'passive',
               shape: 'circle',
               col: 3.5,
@@ -1200,36 +1088,36 @@
               maxRank: 3,
               rankCosts: [1, 3, 4],
               stats: {},
-              desc: 'Reduced durability loss for vehicles (ranks 1–3 cost 1 / 3 / 4 skill points).'
+              desc: 'Cutter Array Mining (ranks 1–3 cost 1 / 3 / 4 skill points).'
             },
             {
-              id: 'pl_m_fuel_efficient_driver',
-              name: 'Fuel Efficient Driver',
+              id: 'pl_s_dew_gathering',
+              name: 'Dew Gathering',
               type: 'passive',
               shape: 'circle',
               col: 2.0,
               row: 6.7,
               maxRank: 3,
               rankCosts: [1, 3, 4],
-              rankStats: { fuel_usage_red_pct: [15, 20, 25] },
-              stats: { fuel_usage_red_pct: 15 },
-              desc: 'Reduces vehicle fuel usage by 15% / 20% / 25%.'
+              stats: {},
+              desc: 'Dew Gathering (ranks 1–3 cost 1 / 3 / 4 skill points).'
             },
             {
-              id: 'pl_m_vehicle_mining',
-              name: 'Vehicle Mining',
+              id: 'pl_s_rerouting',
+              name: 'Rerouting',
               type: 'passive',
               shape: 'circle',
               col: 5.0,
               row: 6.7,
               maxRank: 3,
               rankCosts: [1, 3, 4],
-              stats: {},
-              desc: 'Vehicle mining skill (ranks 1–3 cost 1 / 3 / 4 skill points).'
+              rankStats: { power_regen_pct: [3, 6, 10] },
+              stats: { power_regen_pct: 3 },
+              desc: 'Power regeneration +3% / +6% / +10% (ranks 1–3 cost 1 / 3 / 4 skill points).'
             },
             {
-              id: 'pl_m_vehicle_scanning',
-              name: 'Vehicle Scanning',
+              id: 'pl_s_deep_analysis',
+              name: 'Deep Analysis',
               type: 'passive',
               shape: 'circle',
               col: 3.5,
@@ -1237,11 +1125,11 @@
               maxRank: 3,
               rankCosts: [1, 3, 4],
               stats: {},
-              desc: 'Vehicle scanning skill (ranks 1–3 cost 1 / 3 / 4 skill points).'
+              desc: 'Deep Analysis (ranks 1–3 cost 1 / 3 / 4 skill points).'
             },
             {
-              id: 'pl_m_fuel_efficient_pilot',
-              name: 'Fuel Efficient Pilot',
+              id: 'pl_s_compaction',
+              name: 'Compaction',
               type: 'passive',
               shape: 'circle',
               col: 2.0,
@@ -1249,45 +1137,85 @@
               maxRank: 3,
               rankCosts: [1, 3, 4],
               stats: {},
-              desc: 'Pilot fuel efficiency (ranks 1–3 cost 1 / 3 / 4 skill points).'
+              desc: 'Compaction (ranks 1–3 cost 1 / 3 / 4 skill points).'
             },
             {
-              id: 'pl_m_sand_crawler_yield',
-              name: 'Sand Crawler Yield',
+              id: 'pl_s_overcharge',
+              name: 'Overcharge',
               type: 'passive',
               shape: 'circle',
               col: 5.0,
               row: 3.3,
               maxRank: 3,
               rankCosts: [1, 3, 4],
-              stats: {},
-              desc: 'Increases Sandcrawler harvest yield (ranks 1–3 cost 1 / 3 / 4 skill points).'
+              rankStats: { max_power_flat: [20, 30, 40] },
+              stats: { max_power_flat: 20 },
+              desc: 'Maximum power +20 / +30 / +40 (ranks 1–3 cost 1 / 3 / 4 skill points).'
             },
             {
-              id: 'pl_m_heat_management',
-              name: 'Heat Management',
-              type: 'passive',
-              shape: 'circle',
+              id: 'pl_s_conservation_of_energy',
+              name: 'Conservation of Energy',
+              type: 'technique',
+              shape: 'octagon',
               capstone: true,
               col: 3.5,
               row: 1.5,
-              maxRank: 1,
-              pointCost: 3,
-              stats: { heat_generation_red_pct: 20 },
-              desc: 'Mechanic capstone (3 skill points): -20% heat generation.'
+              maxRank: 3,
+              rankCosts: [2, 3, 4],
+              rankStats: { power_usage_red_pct: [3, 6, 9] },
+              stats: { power_usage_red_pct: 3 },
+              desc: 'Capstone: -3% / -6% / -9% power usage (ranks 1–3 cost 2 / 3 / 4 skill points).'
             }
           ],
           links: [
-            ['pl_m_vehicle_repair', 'pl_m_fuel_efficient_driver'],
-            ['pl_m_vehicle_repair', 'pl_m_vehicle_mining'],
-            ['pl_m_fuel_efficient_driver', 'pl_m_vehicle_scanning'],
-            ['pl_m_fuel_efficient_driver', 'pl_m_fuel_efficient_pilot'],
-            ['pl_m_vehicle_mining', 'pl_m_vehicle_scanning'],
-            ['pl_m_vehicle_mining', 'pl_m_sand_crawler_yield'],
-            ['pl_m_vehicle_scanning', 'pl_m_fuel_efficient_pilot'],
-            ['pl_m_vehicle_scanning', 'pl_m_sand_crawler_yield'],
-            ['pl_m_fuel_efficient_pilot', 'pl_m_heat_management'],
-            ['pl_m_sand_crawler_yield', 'pl_m_heat_management']
+            ['pl_s_cutter_array_mining', 'pl_s_dew_gathering'],
+            ['pl_s_cutter_array_mining', 'pl_s_rerouting'],
+            ['pl_s_dew_gathering', 'pl_s_deep_analysis'],
+            ['pl_s_dew_gathering', 'pl_s_compaction'],
+            ['pl_s_rerouting', 'pl_s_deep_analysis'],
+            ['pl_s_rerouting', 'pl_s_overcharge'],
+            ['pl_s_deep_analysis', 'pl_s_compaction'],
+            ['pl_s_deep_analysis', 'pl_s_overcharge'],
+            ['pl_s_compaction', 'pl_s_conservation_of_energy'],
+            ['pl_s_overcharge', 'pl_s_conservation_of_energy']
+          ]
+        },
+        {
+          title: 'Explorer',
+          cols: 6,
+          rowsCount: 9,
+          nodes: [
+            { id: 'pl_e1', name: 'Deep Desert Recon', type: 'ability', shape: 'circle', col: 3.5, row: 1.6, maxRank: 3, stats: { mobility_pct: 5 } },
+            { id: 'pl_e2', name: 'Dune Strider', type: 'passive', shape: 'circle', col: 2.0, row: 3.6, maxRank: 3, stats: { mobility_pct: 5, stamina_pool_pct: 4 } },
+            { id: 'pl_e3', name: 'Sun Shielding', type: 'passive', shape: 'circle', col: 5.0, row: 3.6, maxRank: 3, stats: { heat_resist_pct: 7 } },
+            { id: 'pl_e4', name: 'Endurance Pace', type: 'passive', shape: 'circle', col: 2.0, row: 6.2, maxRank: 3, stats: { stamina_regen_pct: 6 } },
+            { id: 'pl_e5', name: 'Sand Tolerance', type: 'passive', shape: 'circle', col: 5.0, row: 6.2, maxRank: 3, stats: { heat_resist_pct: 5, damage_reduction_pct: 3 } },
+            { id: 'pl_e6', name: 'Wasteland Mastery', type: 'technique', shape: 'diamond', col: 3.5, row: 8.1, maxRank: 3, stats: { mobility_pct: 8, heat_resist_pct: 6 } }
+          ],
+          links: [
+            ['pl_e1', 'pl_e2'], ['pl_e1', 'pl_e3'],
+            ['pl_e2', 'pl_e4'], ['pl_e3', 'pl_e5'],
+            ['pl_e4', 'pl_e6'], ['pl_e5', 'pl_e6']
+          ]
+        },
+        {
+          title: 'Mechanic',
+          cols: 6,
+          rowsCount: 9,
+          nodes: [
+            { id: 'pl_m1', name: 'Rig Overdrive', type: 'ability', shape: 'circle', col: 3.5, row: 1.5, maxRank: 3, stats: { armor_flat: 20 } },
+            { id: 'pl_m2', name: 'Plating Reinforcement', type: 'passive', shape: 'circle', col: 2.0, row: 3.3, maxRank: 3, stats: { armor_flat: 25 } },
+            { id: 'pl_m3', name: 'Capacitor Tuning', type: 'passive', shape: 'circle', col: 5.0, row: 3.3, maxRank: 3, stats: { shock_resist_pct: 6 } },
+            { id: 'pl_m4', name: 'Hydraulic Brace', type: 'passive', shape: 'circle', col: 3.5, row: 5.0, maxRank: 3, stats: { block_mitigation_pct: 6 } },
+            { id: 'pl_m5', name: 'Field Repair', type: 'passive', shape: 'circle', col: 2.0, row: 6.7, maxRank: 3, stats: { armor_flat: 20, damage_reduction_pct: 3 } },
+            { id: 'pl_m6', name: 'Circuit Breaker', type: 'passive', shape: 'circle', col: 5.0, row: 6.7, maxRank: 3, stats: { shield_dmg_pct: 5 } },
+            { id: 'pl_m7', name: 'Master Artificer', type: 'technique', shape: 'diamond', col: 3.5, row: 8.3, maxRank: 3, stats: { armor_flat: 35, damage_reduction_pct: 4 } }
+          ],
+          links: [
+            ['pl_m1', 'pl_m2'], ['pl_m1', 'pl_m3'],
+            ['pl_m2', 'pl_m4'], ['pl_m3', 'pl_m4'],
+            ['pl_m4', 'pl_m5'], ['pl_m4', 'pl_m6'],
+            ['pl_m5', 'pl_m7'], ['pl_m6', 'pl_m7']
           ]
         }
       ],
