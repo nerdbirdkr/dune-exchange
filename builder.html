@@ -1490,6 +1490,7 @@
               rankStats: { healing_regen_limit_pct: [10, 15, 20] }, stats: { healing_regen_limit_pct: 10 },
               desc: 'Healing regeneration limit: 10% / 15% / 20%. Rank costs: 1 / 3 / 4 skill points.'
             },
+            // Next level, left to right
             {
               id: 'bg_bc_trauma_recovery', name: 'Trauma Recovery', type: 'passive', shape: 'octagon',
               col: 2.0, row: 6.8, maxRank: 3, rankCosts: [2, 3, 4],
@@ -1497,22 +1498,23 @@
               desc: 'Healing regeneration limit: 20% / 25% / 30%. Rank costs: 2 / 3 / 4 skill points.'
             },
             {
-              id: 'bg_bc_metabolize_poison', name: 'Metabolize Poison', type: 'passive', shape: 'circle',
-              col: 5.0, row: 6.8, maxRank: 1, pointCost: 2,
-              stats: { poison_mitigation_pct: 20 },
-              desc: 'Poison mitigation: 20%. Cost: 2 skill points.'
-            },
-            {
-              id: 'bg_bc_sun_tolerance', name: 'Sun Tolerance', type: 'passive', shape: 'circle',
-              col: 1.2, row: 5.0, maxRank: 3, rankCosts: [1, 3, 4],
+              id: 'bg_bc_sun_tolerance', name: 'Sun Tolerance', type: 'passive', shape: 'octagon',
+              col: 5.0, row: 6.8, maxRank: 3, rankCosts: [1, 3, 4],
               stats: {},
               desc: 'Sun tolerance. Rank costs: 1 / 3 / 4 skill points.'
             },
+            // Next level, left to right
             {
               id: 'bg_bc_vitality', name: 'Vitality', type: 'passive', shape: 'circle',
-              col: 3.5, row: 5.0, maxRank: 3, rankCosts: [1, 3, 4],
+              col: 1.2, row: 5.0, maxRank: 3, rankCosts: [1, 3, 4],
               rankStats: { max_health_flat: [25, 40, 55] }, stats: { max_health_flat: 25 },
               desc: 'Maximum health: 25 / 40 / 55. Rank costs: 1 / 3 / 4 skill points.'
+            },
+            {
+              id: 'bg_bc_self_healing', name: 'Self-Healing', type: 'passive', shape: 'circle',
+              col: 3.5, row: 5.0, maxRank: 3, rankCosts: [1, 3, 4],
+              rankStats: { healing_effectiveness_pct: [12.5, 20, 30] }, stats: { healing_effectiveness_pct: 12.5 },
+              desc: 'Max health healing effectiveness: 12.5% / 20% / 30%. Rank costs: 1 / 3 / 4 skill points.'
             },
             {
               id: 'bg_bc_poison_tolerance', name: 'Poison Tolerance', type: 'passive', shape: 'circle',
@@ -1520,6 +1522,7 @@
               rankStats: { toxin_resist_pct: [20, 30, 45] }, stats: { toxin_resist_pct: 20 },
               desc: 'Poison tolerance: 20% / 30% / 45%. Rank costs: 1 / 3 / 4 skill points.'
             },
+            // Next level, left to right
             {
               id: 'bg_bc_prahana_bindu_stability', name: 'Prahana Bindu Stability', type: 'passive', shape: 'octagon',
               col: 2.0, row: 3.2, maxRank: 3, rankCosts: [2, 3, 4],
@@ -1527,11 +1530,12 @@
               desc: 'Reduced poise damage: 10% / 15% / 20%. Rank costs: 2 / 3 / 4 skill points.'
             },
             {
-              id: 'bg_bc_self_healing', name: 'Self-Healing', type: 'passive', shape: 'octagon',
-              col: 5.0, row: 3.2, maxRank: 3, rankCosts: [1, 3, 4],
-              rankStats: { healing_effectiveness_pct: [12.5, 20, 30] }, stats: { healing_effectiveness_pct: 12.5 },
-              desc: 'Max health healing effectiveness: 12.5% / 20% / 30%. Rank costs: 1 / 3 / 4 skill points.'
+              id: 'bg_bc_metabolize_poison', name: 'Metabolize Poison', type: 'passive', shape: 'octagon',
+              col: 5.0, row: 3.2, maxRank: 1, pointCost: 2,
+              stats: { poison_mitigation_pct: 20 },
+              desc: 'Poison mitigation: 20%. Cost: 2 skill points.'
             },
+            // Capstone
             {
               id: 'bg_bc_litany_against_fear', name: 'Litany Against Fear', type: 'technique', shape: 'diamond',
               capstone: true, col: 3.5, row: 1.5, maxRank: 3, rankCosts: [2, 3, 4],
@@ -1541,18 +1545,18 @@
             }
           ],
           links: [
-            ['bg_bc_litany_against_fear', 'bg_bc_prahana_bindu_stability'],
-            ['bg_bc_litany_against_fear', 'bg_bc_self_healing'],
-            ['bg_bc_prahana_bindu_stability', 'bg_bc_sun_tolerance'],
-            ['bg_bc_prahana_bindu_stability', 'bg_bc_vitality'],
-            ['bg_bc_self_healing', 'bg_bc_vitality'],
-            ['bg_bc_self_healing', 'bg_bc_poison_tolerance'],
-            ['bg_bc_sun_tolerance', 'bg_bc_trauma_recovery'],
-            ['bg_bc_vitality', 'bg_bc_trauma_recovery'],
-            ['bg_bc_vitality', 'bg_bc_metabolize_poison'],
+            ['bg_bc_recovery', 'bg_bc_trauma_recovery'],
+            ['bg_bc_recovery', 'bg_bc_sun_tolerance'],
+            ['bg_bc_trauma_recovery', 'bg_bc_vitality'],
+            ['bg_bc_trauma_recovery', 'bg_bc_self_healing'],
+            ['bg_bc_sun_tolerance', 'bg_bc_self_healing'],
+            ['bg_bc_sun_tolerance', 'bg_bc_poison_tolerance'],
+            ['bg_bc_vitality', 'bg_bc_prahana_bindu_stability'],
+            ['bg_bc_self_healing', 'bg_bc_prahana_bindu_stability'],
+            ['bg_bc_self_healing', 'bg_bc_metabolize_poison'],
             ['bg_bc_poison_tolerance', 'bg_bc_metabolize_poison'],
-            ['bg_bc_trauma_recovery', 'bg_bc_recovery'],
-            ['bg_bc_metabolize_poison', 'bg_bc_recovery']
+            ['bg_bc_prahana_bindu_stability', 'bg_bc_litany_against_fear'],
+            ['bg_bc_metabolize_poison', 'bg_bc_litany_against_fear']
           ]
         }
       ],
