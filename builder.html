@@ -3,22 +3,74 @@
 <head>
   <meta charset="UTF-8" />
   <meta name="viewport" content="width=device-width, initial-scale=1.0" />
-  <title>Build &amp; Skill Planner — Arrakis Exchange</title>
+  <title>Skill &amp; Build Planner — Arrakis Exchange</title>
   <script src="https://cdn.tailwindcss.com"></script>
+  <style>
+    .tree-canvas {
+      background:
+        radial-gradient(circle at 50% 25%, rgba(217, 119, 6, 0.08), transparent 55%),
+        linear-gradient(180deg, rgba(16, 16, 22, 0.96) 0%, rgba(10, 10, 14, 0.99) 100%);
+    }
+    .node-shell {
+      position: relative;
+      display: flex;
+      align-items: center;
+      justify-content: center;
+      transition: transform 140ms ease, filter 140ms ease, border-color 140ms ease, background-color 140ms ease;
+    }
+    .node-shell:hover {
+      transform: scale(1.06);
+    }
+    .shape-circle {
+      width: 54px;
+      height: 54px;
+      border-radius: 9999px;
+    }
+    .shape-diamond {
+      width: 46px;
+      height: 46px;
+      transform: rotate(45deg);
+      border-radius: 6px;
+    }
+    .shape-diamond:hover {
+      transform: rotate(45deg) scale(1.06);
+    }
+    .shape-diamond .node-inner {
+      transform: rotate(-45deg);
+    }
+    .shape-octagon {
+      width: 54px;
+      height: 54px;
+      clip-path: polygon(30% 0%, 70% 0%, 100% 30%, 100% 70%, 70% 100%, 30% 100%, 0% 70%, 0% 30%);
+    }
+    .pip {
+      width: 7px;
+      height: 7px;
+      transform: rotate(45deg);
+      border: 1px solid rgba(217, 119, 6, 0.65);
+      background: transparent;
+      transition: background-color 140ms ease, border-color 140ms ease, box-shadow 140ms ease;
+    }
+    .pip-filled {
+      background: #fbbf24;
+      border-color: #fde68a;
+      box-shadow: 0 0 6px rgba(251, 191, 36, 0.7);
+    }
+  </style>
 </head>
 <body class="bg-stone-950 text-stone-100 min-h-screen font-sans">
 
-  <!-- Header -->
-  <header class="border-b border-amber-900/40 bg-stone-900/80 sticky top-0 z-20 backdrop-blur">
+  <!-- Top Header -->
+  <header class="border-b border-amber-900/40 bg-stone-900/85 sticky top-0 z-20 backdrop-blur">
     <div class="max-w-7xl mx-auto px-4 py-3 flex flex-wrap items-center justify-between gap-3">
       <div>
-        <h1 class="text-2xl font-bold tracking-wider text-amber-500 uppercase">Skill &amp; Build Planner</h1>
-        <p class="text-xs text-stone-400">Arrakis Exchange · School Skill Trees &amp; Character Stat Calculator</p>
+        <h1 class="text-xl sm:text-2xl font-bold tracking-wider text-amber-500 uppercase">Skill &amp; Build Planner</h1>
+        <p class="text-xs text-stone-400">Left-click to rank up (unlocks lock) · Right-click to remove rank</p>
       </div>
 
-      <div class="flex flex-wrap items-center gap-3">
+      <div class="flex flex-wrap items-center gap-2.5">
         <div class="bg-stone-950 border border-stone-800 rounded px-3 py-1.5 text-xs flex items-center gap-2">
-          <span class="text-stone-400 uppercase tracking-wider">Skill Points:</span>
+          <span class="text-stone-400 uppercase tracking-wider">Points Spent:</span>
           <span id="pointsSpentDisplay" class="font-bold text-amber-400 text-sm">0</span>
         </div>
         <button
@@ -26,79 +78,96 @@
           onclick="resetAllSkills()"
           class="bg-stone-800 hover:bg-stone-700 border border-stone-700 text-stone-300 font-semibold px-3 py-2 rounded text-xs uppercase tracking-wider transition"
         >
-          Reset Skills
+          Reset All
         </button>
-        <a href="index.html" class="bg-amber-600 hover:bg-amber-500 text-stone-950 font-semibold px-4 py-2 rounded text-sm transition">
-          Back to Market
+        <a href="index.html" class="bg-amber-600 hover:bg-amber-500 text-stone-950 font-semibold px-3.5 py-2 rounded text-xs uppercase tracking-wider transition">
+          Market
         </a>
       </div>
     </div>
   </header>
 
-  <main class="max-w-7xl mx-auto px-4 py-6 grid grid-cols-1 lg:grid-cols-12 gap-6">
+  <!-- Main Workspace -->
+  <main class="max-w-7xl mx-auto px-4 py-5 grid grid-cols-1 lg:grid-cols-12 gap-5 items-start">
 
-    <!-- Left / Main Area: School Tabs + Skill Tree Grid -->
+    <!-- Left 8 Cols: School Switcher + 3-Column Tree Canvas + Abilities/Techniques Bar -->
     <section class="lg:col-span-8 space-y-4">
 
-      <!-- School / Class Tabs -->
-      <div id="schoolTabs" class="flex flex-wrap gap-2 bg-stone-900 border border-stone-800 rounded-lg p-2">
-        <!-- Populated by JS -->
-      </div>
+      <!-- Class / School Tabs -->
+      <div id="schoolTabs" class="flex flex-wrap gap-2 bg-stone-900 border border-stone-800 rounded-lg p-2"></div>
 
-      <!-- Active Tree Panel -->
-      <div class="bg-stone-900 border border-stone-800 rounded-lg overflow-hidden">
-        <div class="px-5 py-3 bg-stone-950 border-b border-stone-800 flex items-center justify-between">
+      <!-- Tree Canvas -->
+      <div class="tree-canvas border border-amber-900/35 rounded-lg p-4 sm:p-6 space-y-6 shadow-xl">
+
+        <!-- Active School Header -->
+        <div class="flex flex-wrap items-center justify-between gap-2 border-b border-stone-800/90 pb-3">
           <div>
-            <h2 id="activeTreeTitle" class="text-lg font-bold text-amber-400 uppercase tracking-wide">Trooper</h2>
-            <p class="text-xs text-stone-400">Left-click to add rank · Right-click to remove rank</p>
+            <h2 id="activeSchoolTitle" class="text-lg font-bold uppercase tracking-[0.18em] text-amber-400">Trooper</h2>
+            <p id="hoveredNodeReadout" class="text-xs text-stone-400 mt-0.5">Hover or click any node to inspect bonuses and unlock ranks.</p>
           </div>
-          <span id="activeTreePoints" class="text-xs font-bold px-2.5 py-1 rounded bg-stone-800 text-amber-300 border border-amber-700/40">
+          <span id="activeSchoolPoints" class="text-xs font-bold px-2.5 py-1 rounded bg-stone-900 text-amber-300 border border-amber-700/40">
             0 pts
           </span>
         </div>
 
-        <!-- Skill Nodes Grid (Grouped by Sub-Branch / Tier) -->
-        <div id="skillTreeContainer" class="p-5 space-y-6">
-          <!-- Populated by JS -->
-        </div>
-      </div>
+        <!-- 3 Sub-Trees Side by Side (Matches In-Game Layout) -->
+        <div id="subTreesGrid" class="grid grid-cols-1 md:grid-cols-3 gap-6"></div>
 
-      <!-- Placeholder Section for Next Phase: Weapons & Armor Drag-and-Drop -->
-      <div class="bg-stone-900/60 border border-dashed border-stone-700 rounded-lg p-5 flex items-center justify-between">
-        <div>
-          <h3 class="text-sm font-bold uppercase tracking-wider text-stone-300">Gear &amp; Augments (Next Module)</h3>
-          <p class="text-xs text-stone-500 mt-0.5">Weapons, Armor, and Augments will plug directly into the same stat summary on the right.</p>
-        </div>
-        <span class="text-[11px] font-semibold uppercase tracking-wider px-2.5 py-1 rounded bg-stone-800 text-stone-400 border border-stone-700">
-          Ready for Data
-        </span>
-      </div>
+        <!-- Abilities (Q, X, C) & Techniques Bar -->
+        <div class="pt-4 border-t border-amber-900/30 grid grid-cols-1 sm:grid-cols-2 gap-6 text-center">
+          <div class="space-y-2">
+            <div class="text-[11px] font-bold uppercase tracking-[0.22em] text-amber-400/90 border-b border-amber-800/30 pb-1">
+              Abilities
+            </div>
+            <div id="equippedAbilitiesRow" class="flex items-center justify-center gap-4 pt-1"></div>
+          </div>
 
+          <div class="space-y-2">
+            <div class="text-[11px] font-bold uppercase tracking-[0.22em] text-amber-400/90 border-b border-amber-800/30 pb-1">
+              Techniques
+            </div>
+            <div id="equippedTechniquesRow" class="flex items-center justify-center gap-4 pt-1"></div>
+          </div>
+        </div>
+
+      </div>
     </section>
 
-    <!-- Right Sidebar: Live Calculated Stats & Active Passives -->
-    <aside class="lg:col-span-4 space-y-4">
+    <!-- Right 4 Cols: Live Bonuses, Defenses & Damage Output -->
+    <aside class="lg:col-span-4 space-y-4 lg:sticky lg:top-20">
 
-      <!-- Total Derived Stats -->
+      <!-- Damage & Offensive Bonuses -->
       <div class="bg-stone-900 border border-stone-800 rounded-lg p-4 space-y-3">
-        <div class="border-b border-stone-800 pb-2 flex items-center justify-between">
-          <h2 class="text-sm font-bold uppercase tracking-wider text-amber-400">Derived Stats</h2>
-          <span class="text-[10px] uppercase tracking-wider text-stone-500">Live Totals</span>
+        <div class="flex items-center justify-between border-b border-stone-800 pb-2">
+          <h3 class="text-xs font-bold uppercase tracking-wider text-amber-400">Damage &amp; Offense</h3>
+          <span class="text-[10px] uppercase tracking-wider text-stone-500">Live Output</span>
         </div>
-        <div id="statSummaryList" class="space-y-2 text-xs">
-          <p class="text-stone-500 italic">Allocate skill points to see stacked passive bonuses.</p>
+        <div id="damageStatsBox" class="space-y-1.5 text-xs">
+          <p class="text-stone-500 italic">No offensive skill bonuses active yet.</p>
         </div>
       </div>
 
-      <!-- Active Skills Breakdown -->
+      <!-- Defenses & Resistances -->
       <div class="bg-stone-900 border border-stone-800 rounded-lg p-4 space-y-3">
-        <div class="border-b border-stone-800 pb-2 flex items-center justify-between">
-          <h2 class="text-sm font-bold uppercase tracking-wider text-sky-400">Active Skills</h2>
-          <span id="activeSkillsCount" class="text-[10px] text-stone-400">0 selected</span>
+        <div class="flex items-center justify-between border-b border-stone-800 pb-2">
+          <h3 class="text-xs font-bold uppercase tracking-wider text-emerald-400">Defenses &amp; Mitigation</h3>
+          <span class="text-[10px] uppercase tracking-wider text-stone-500">Live Totals</span>
         </div>
-        <div id="activeSkillsList" class="space-y-2 text-xs max-h-80 overflow-y-auto pr-1">
-          <p class="text-stone-500 italic">No skills allocated yet.</p>
+        <div id="defenseStatsBox" class="space-y-1.5 text-xs">
+          <p class="text-stone-500 italic">No defensive skill bonuses active yet.</p>
         </div>
+      </div>
+
+      <!-- Other Utility / Resource Bonuses -->
+      <div class="bg-stone-900 border border-stone-800 rounded-lg p-4 space-y-3">
+        <div class="flex items-center justify-between border-b border-stone-800 pb-2">
+          <h3 class="text-xs font-bold uppercase tracking-wider text-sky-400">Utility &amp; Active Ranks</h3>
+          <span id="activeNodeCountBadge" class="text-[10px] text-stone-400">0 unlocked</span>
+        </div>
+        <div id="utilityStatsBox" class="space-y-1.5 text-xs">
+          <p class="text-stone-500 italic">No utility bonuses active yet.</p>
+        </div>
+        <div id="unlockedSkillsChips" class="flex flex-wrap gap-1.5 pt-2 border-t border-stone-800/80"></div>
       </div>
 
     </aside>
@@ -106,261 +175,634 @@
   </main>
 
   <script>
-    // Shared state designed to hold skills now, and gear/augments next
     const buildState = {
-      activeTree: 'trooper',
-      skills: {},   // { [nodeId]: currentRank }
-      gear: {},     // future: { head, chest, hands, legs, feet, weapon1, weapon2 }
-      augments: {}  // future: { [slotKey]: [augId, ...] }
+      activeSchool: 'trooper',
+      ranks: {},      // { [nodeId]: 0..3 }
+      abilities: [null, null, null],   // Q, X, C
+      techniques: [null, null, null]   // 3 technique slots
     };
 
     const SCHOOLS = [
-      { id: 'trooper', name: 'Trooper', accent: 'amber' },
-      { id: 'mentat', name: 'Mentat', accent: 'sky' },
-      { id: 'planetologist', name: 'Planetologist', accent: 'emerald' },
-      { id: 'bene_gesserit', name: 'Bene Gesserit', accent: 'purple' },
-      { id: 'swordmaster', name: 'Swordmaster', accent: 'rose' }
+      { id: 'trooper', name: 'Trooper' },
+      { id: 'mentat', name: 'Mentat' },
+      { id: 'planetologist', name: 'Planetologist' },
+      { id: 'bene_gesserit', name: 'Bene Gesserit' },
+      { id: 'swordmaster', name: 'Swordmaster' }
     ];
 
-    // Placeholder skill structure — swap in exact real nodes, icons (PNG paths), and per-rank stats
-    const SKILL_DATA = {
+    // Stat metadata grouped into Damage, Defense, or Utility
+    const STAT_META = {
+      ranged_dmg_pct:     { group: 'damage',  label: 'Ranged Damage',        suffix: '%',  color: 'text-amber-400' },
+      heavy_dmg_pct:      { group: 'damage',  label: 'Heavy Attack Damage',  suffix: '%',  color: 'text-amber-300' },
+      melee_dmg_pct:      { group: 'damage',  label: 'Melee / Blade Damage', suffix: '%',  color: 'text-rose-400' },
+      shield_dmg_pct:     { group: 'damage',  label: 'Shield Damage',        suffix: '%',  color: 'text-sky-400' },
+      dot_dmg_pct:        { group: 'damage',  label: 'DoT / Bleed / Poison', suffix: '%',  color: 'text-lime-400' },
+      crit_dmg_pct:       { group: 'damage',  label: 'Crit / Weakspot Dmg',  suffix: '%',  color: 'text-yellow-300' },
+
+      armor_flat:         { group: 'defense', label: 'Armor Rating',         suffix: '',   color: 'text-emerald-400' },
+      damage_reduction_pct:{ group: 'defense', label: 'Damage Reduction',    suffix: '%',  color: 'text-emerald-300' },
+      block_mitigation_pct:{ group: 'defense', label: 'Block Mitigation',    suffix: '%',  color: 'text-teal-300' },
+      heat_resist_pct:    { group: 'defense', label: 'Heat / Sun Resist',    suffix: '%',  color: 'text-orange-400' },
+      toxin_resist_pct:   { group: 'defense', label: 'Toxin / Gas Resist',   suffix: '%',  color: 'text-purple-400' },
+      shock_resist_pct:   { group: 'defense', label: 'Shock / Energy Resist',suffix: '%',  color: 'text-cyan-400' },
+
+      stamina_pool_pct:   { group: 'utility', label: 'Max Stamina',          suffix: '%',  color: 'text-sky-300' },
+      stamina_regen_pct:  { group: 'utility', label: 'Stamina Regen',        suffix: '%',  color: 'text-indigo-300' },
+      cooldown_red_pct:   { group: 'utility', label: 'Cooldown Reduction',   suffix: '%',  color: 'text-amber-200' },
+      mobility_pct:       { group: 'utility', label: 'Suspensor / Movement', suffix: '%',  color: 'text-stone-200' }
+    };
+
+    // Sub-tree layouts matching the screenshot structure for each school
+    // type: 'ability' | 'technique' | 'passive'
+    // shape: 'circle' | 'diamond' | 'octagon'
+    const TREE_DATA = {
       trooper: [
         {
-          branch: 'Branch 1 · Gunnery / Ranged',
-          nodes: [
-            { id: 'tr_ranged_dmg', name: 'Sample Ranged Mastery', icon: 'assets/skills/placeholder.png', maxRank: 3, statsPerRank: { ranged_damage_pct: 5 }, desc: '+5% Ranged Damage per rank.' },
-            { id: 'tr_heavy_dmg', name: 'Sample Heavy Ordinance', icon: 'assets/skills/placeholder.png', maxRank: 3, statsPerRank: { heavy_damage_pct: 6 }, desc: '+6% Heavy Attack Damage per rank.' },
-            { id: 'tr_reload', name: 'Sample Quick Reload', icon: 'assets/skills/placeholder.png', maxRank: 3, statsPerRank: { reload_speed_pct: 8 }, desc: '+8% Reload Speed per rank.' }
+          title: 'Gunnery',
+          rows: [
+            [{ id: 'tr_g1', name: 'Gunnery Core Ability', type: 'ability', shape: 'octagon', maxRank: 3, stats: { ranged_dmg_pct: 5 } }],
+            [
+              { id: 'tr_g2', name: 'Ranged Handling', type: 'passive', shape: 'circle', maxRank: 3, stats: { ranged_dmg_pct: 4 } },
+              { id: 'tr_g3', name: 'Shield Breaker Rounds', type: 'passive', shape: 'circle', maxRank: 3, stats: { shield_dmg_pct: 6 } }
+            ],
+            [
+              { id: 'tr_g4', name: 'Ballistic Technique', type: 'technique', shape: 'octagon', maxRank: 3, stats: { ranged_dmg_pct: 5, cooldown_red_pct: 4 } },
+              { id: 'tr_g5', name: 'Steady Aim', type: 'passive', shape: 'circle', maxRank: 3, stats: { crit_dmg_pct: 5 } },
+              { id: 'tr_g6', name: 'Heavy Ordinance', type: 'passive', shape: 'circle', maxRank: 3, stats: { heavy_dmg_pct: 6 } }
+            ],
+            [
+              { id: 'tr_g7', name: 'Armor Piercing', type: 'passive', shape: 'circle', maxRank: 3, stats: { shield_dmg_pct: 5, armor_flat: 15 } }
+            ],
+            [
+              { id: 'tr_g8', name: 'Gunnery Capstone', type: 'passive', shape: 'diamond', maxRank: 3, stats: { ranged_dmg_pct: 7, heavy_dmg_pct: 5 } }
+            ]
           ]
         },
         {
-          branch: 'Branch 2 · Mobility & Survival',
-          nodes: [
-            { id: 'tr_armor', name: 'Sample Conditioning', icon: 'assets/skills/placeholder.png', maxRank: 3, statsPerRank: { armor_flat: 25 }, desc: '+25 Armor per rank.' },
-            { id: 'tr_stamina', name: 'Sample Stamina Reserve', icon: 'assets/skills/placeholder.png', maxRank: 3, statsPerRank: { max_stamina_pct: 5 }, desc: '+5% Max Stamina per rank.' }
+          title: 'Suspensor Training',
+          rows: [
+            [{ id: 'tr_s1', name: 'Suspensor Burst', type: 'ability', shape: 'diamond', maxRank: 3, stats: { mobility_pct: 6, stamina_pool_pct: 4 } }],
+            [
+              { id: 'tr_s2', name: 'Aerial Stability', type: 'passive', shape: 'circle', maxRank: 3, stats: { mobility_pct: 5 } },
+              { id: 'tr_s3', name: 'Airborne Technique', type: 'technique', shape: 'diamond', maxRank: 3, stats: { stamina_regen_pct: 6 } }
+            ],
+            [
+              { id: 'tr_s4', name: 'Suspension Control', type: 'passive', shape: 'circle', maxRank: 3, stats: { damage_reduction_pct: 3, mobility_pct: 4 } }
+            ],
+            [
+              { id: 'tr_s5', name: 'Glide Sprint', type: 'passive', shape: 'diamond', maxRank: 3, stats: { mobility_pct: 7 } },
+              { id: 'tr_s6', name: 'Featherfall Technique', type: 'technique', shape: 'diamond', maxRank: 3, stats: { damage_reduction_pct: 4 } }
+            ],
+            [
+              { id: 'tr_s7', name: 'Hover Assault', type: 'technique', shape: 'diamond', maxRank: 3, stats: { ranged_dmg_pct: 4, mobility_pct: 6 } }
+            ]
+          ]
+        },
+        {
+          title: 'Tactical Tech',
+          rows: [
+            [{ id: 'tr_t1', name: 'Tactical Deploy', type: 'ability', shape: 'circle', maxRank: 3, stats: { cooldown_red_pct: 5 } }],
+            [
+              { id: 'tr_t2', name: 'Concussive Strike', type: 'technique', shape: 'diamond', maxRank: 3, stats: { heavy_dmg_pct: 5, shield_dmg_pct: 4 } },
+              { id: 'tr_t3', name: 'Deployable Cover', type: 'passive', shape: 'diamond', maxRank: 3, stats: { armor_flat: 25, damage_reduction_pct: 3 } }
+            ],
+            [
+              { id: 'tr_t4', name: 'Shockwave Gear', type: 'technique', shape: 'diamond', maxRank: 3, stats: { shock_resist_pct: 6, dot_dmg_pct: 4 } },
+              { id: 'tr_t5', name: 'Field Calibration', type: 'passive', shape: 'circle', maxRank: 3, stats: { cooldown_red_pct: 5, stamina_regen_pct: 4 } }
+            ],
+            [
+              { id: 'tr_t6', name: 'Tactical Vault', type: 'technique', shape: 'diamond', maxRank: 3, stats: { mobility_pct: 6, damage_reduction_pct: 3 } }
+            ]
           ]
         }
       ],
       mentat: [
         {
-          branch: 'Branch 1 · Tactical Precision',
-          nodes: [
-            { id: 'me_crit', name: 'Sample Weakspot Analysis', icon: 'assets/skills/placeholder.png', maxRank: 3, statsPerRank: { crit_damage_pct: 8 }, desc: '+8% Critical/Headshot Damage per rank.' },
-            { id: 'me_shield_pen', name: 'Sample Shield Disruption', icon: 'assets/skills/placeholder.png', maxRank: 3, statsPerRank: { shield_damage_pct: 6 }, desc: '+6% Shield Damage per rank.' }
+          title: 'Mental Calculus',
+          rows: [
+            [{ id: 'me_m1', name: 'Tactical Scan', type: 'ability', shape: 'circle', maxRank: 3, stats: { crit_dmg_pct: 5 } }],
+            [
+              { id: 'me_m2', name: 'Precision Sight', type: 'passive', shape: 'octagon', maxRank: 3, stats: { crit_dmg_pct: 6 } },
+              { id: 'me_m3', name: 'Trajectory Math', type: 'passive', shape: 'circle', maxRank: 3, stats: { ranged_dmg_pct: 4 } }
+            ],
+            [
+              { id: 'me_m4', name: 'Weakpoint Focus', type: 'passive', shape: 'circle', maxRank: 3, stats: { crit_dmg_pct: 5 } },
+              { id: 'me_m5', name: 'Weakspot Analysis', type: 'passive', shape: 'octagon', maxRank: 3, stats: { crit_dmg_pct: 7, shield_dmg_pct: 4 } },
+              { id: 'me_m6', name: 'Rapid Calculation', type: 'passive', shape: 'circle', maxRank: 3, stats: { cooldown_red_pct: 5 } }
+            ],
+            [
+              { id: 'me_m7', name: 'Overclocked Mind', type: 'passive', shape: 'circle', maxRank: 3, stats: { stamina_regen_pct: 6 } },
+              { id: 'me_m8', name: 'Counter-Measures', type: 'passive', shape: 'circle', maxRank: 3, stats: { damage_reduction_pct: 3 } }
+            ],
+            [
+              { id: 'me_m9', name: 'Mentat Execution', type: 'technique', shape: 'diamond', maxRank: 3, stats: { crit_dmg_pct: 8, ranged_dmg_pct: 5 } }
+            ]
+          ]
+        },
+        {
+          title: 'Assassination',
+          rows: [
+            [{ id: 'me_a1', name: 'Silent Strike', type: 'ability', shape: 'diamond', maxRank: 3, stats: { melee_dmg_pct: 6, crit_dmg_pct: 5 } }],
+            [
+              { id: 'me_a2', name: 'Lethal Pressure', type: 'passive', shape: 'octagon', maxRank: 3, stats: { dot_dmg_pct: 6 } },
+              { id: 'me_a3', name: 'Shadow Step', type: 'technique', shape: 'diamond', maxRank: 3, stats: { mobility_pct: 6 } }
+            ],
+            [
+              { id: 'me_a4', name: 'Vital Strike', type: 'passive', shape: 'circle', maxRank: 3, stats: { melee_dmg_pct: 5 } }
+            ],
+            [
+              { id: 'me_a5', name: 'Neurotoxin Edge', type: 'technique', shape: 'diamond', maxRank: 3, stats: { dot_dmg_pct: 8, toxin_resist_pct: 5 } },
+              { id: 'me_a6', name: 'Unseen Blade', type: 'passive', shape: 'circle', maxRank: 3, stats: { crit_dmg_pct: 6 } }
+            ],
+            [
+              { id: 'me_a7', name: 'Venom Coup', type: 'technique', shape: 'diamond', maxRank: 3, stats: { dot_dmg_pct: 10 } }
+            ]
+          ]
+        },
+        {
+          title: 'Tactician',
+          rows: [
+            [{ id: 'me_t1', name: 'Command Protocol', type: 'ability', shape: 'octagon', maxRank: 3, stats: { damage_reduction_pct: 4 } }],
+            [
+              { id: 'me_t2', name: 'Fortify Position', type: 'passive', shape: 'diamond', maxRank: 3, stats: { armor_flat: 30 } },
+              { id: 'me_t3', name: 'Signal Disruption', type: 'passive', shape: 'circle', maxRank: 3, stats: { shield_dmg_pct: 5 } }
+            ],
+            [
+              { id: 'me_t4', name: 'Shield Overload', type: 'passive', shape: 'diamond', maxRank: 3, stats: { shield_dmg_pct: 7 } },
+              { id: 'me_t5', name: 'Squad Discipline', type: 'passive', shape: 'diamond', maxRank: 3, stats: { damage_reduction_pct: 4, armor_flat: 20 } }
+            ],
+            [
+              { id: 'me_t6', name: 'Tactician Mastery', type: 'technique', shape: 'diamond', maxRank: 3, stats: { cooldown_red_pct: 6, damage_reduction_pct: 4 } }
+            ]
           ]
         }
       ],
       planetologist: [
         {
-          branch: 'Branch 1 · Survival & Elements',
-          nodes: [
-            { id: 'pl_heat', name: 'Sample Thermal Adaptation', icon: 'assets/skills/placeholder.png', maxRank: 3, statsPerRank: { heat_resist_pct: 5 }, desc: '+5% Heat Resistance per rank.' },
-            { id: 'pl_water', name: 'Sample Hydration Efficiency', icon: 'assets/skills/placeholder.png', maxRank: 3, statsPerRank: { hydration_eff_pct: 6 }, desc: '+6% Hydration Efficiency per rank.' }
+          title: 'Scientist',
+          rows: [
+            [{ id: 'pl_s1', name: 'Field Analysis', type: 'ability', shape: 'octagon', maxRank: 3, stats: { dot_dmg_pct: 5 } }],
+            [
+              { id: 'pl_s2', name: 'Sample Extraction', type: 'passive', shape: 'circle', maxRank: 3, stats: { stamina_pool_pct: 5 } },
+              { id: 'pl_s3', name: 'Compound Synthesis', type: 'passive', shape: 'circle', maxRank: 3, stats: { toxin_resist_pct: 6 } }
+            ],
+            [
+              { id: 'pl_s4', name: 'Thermal Assay', type: 'passive', shape: 'circle', maxRank: 3, stats: { heat_resist_pct: 6 } }
+            ],
+            [
+              { id: 'pl_s5', name: 'Catalyst Reaction', type: 'passive', shape: 'circle', maxRank: 3, stats: { dot_dmg_pct: 6 } },
+              { id: 'pl_s6', name: 'Elemental Buffer', type: 'passive', shape: 'circle', maxRank: 3, stats: { shock_resist_pct: 6 } }
+            ],
+            [
+              { id: 'pl_s7', name: 'Planetologist Surge', type: 'technique', shape: 'diamond', maxRank: 3, stats: { heat_resist_pct: 7, toxin_resist_pct: 7 } }
+            ]
+          ]
+        },
+        {
+          title: 'Explorer',
+          rows: [
+            [{ id: 'pl_e1', name: 'Deep Desert Recon', type: 'ability', shape: 'circle', maxRank: 3, stats: { mobility_pct: 5 } }],
+            [
+              { id: 'pl_e2', name: 'Dune Strider', type: 'passive', shape: 'circle', maxRank: 3, stats: { mobility_pct: 5, stamina_pool_pct: 4 } },
+              { id: 'pl_e3', name: 'Sun Shielding', type: 'passive', shape: 'circle', maxRank: 3, stats: { heat_resist_pct: 7 } }
+            ],
+            [
+              { id: 'pl_e4', name: 'Endurance Pace', type: 'passive', shape: 'circle', maxRank: 3, stats: { stamina_regen_pct: 6 } },
+              { id: 'pl_e5', name: 'Sand Tolerance', type: 'passive', shape: 'circle', maxRank: 3, stats: { heat_resist_pct: 5, damage_reduction_pct: 3 } }
+            ],
+            [
+              { id: 'pl_e6', name: 'Wasteland Mastery', type: 'technique', shape: 'diamond', maxRank: 3, stats: { mobility_pct: 8, heat_resist_pct: 6 } }
+            ]
+          ]
+        },
+        {
+          title: 'Mechanic',
+          rows: [
+            [{ id: 'pl_m1', name: 'Rig Overdrive', type: 'ability', shape: 'circle', maxRank: 3, stats: { armor_flat: 20 } }],
+            [
+              { id: 'pl_m2', name: 'Plating Reinforcement', type: 'passive', shape: 'circle', maxRank: 3, stats: { armor_flat: 25 } },
+              { id: 'pl_m3', name: 'Capacitor Tuning', type: 'passive', shape: 'circle', maxRank: 3, stats: { shock_resist_pct: 6 } }
+            ],
+            [
+              { id: 'pl_m4', name: 'Hydraulic Brace', type: 'passive', shape: 'circle', maxRank: 3, stats: { block_mitigation_pct: 6 } }
+            ],
+            [
+              { id: 'pl_m5', name: 'Field Repair', type: 'passive', shape: 'circle', maxRank: 3, stats: { armor_flat: 20, damage_reduction_pct: 3 } },
+              { id: 'pl_m6', name: 'Circuit Breaker', type: 'passive', shape: 'circle', maxRank: 3, stats: { shield_dmg_pct: 5 } }
+            ],
+            [
+              { id: 'pl_m7', name: 'Master Artificer', type: 'technique', shape: 'diamond', maxRank: 3, stats: { armor_flat: 35, damage_reduction_pct: 4 } }
+            ]
           ]
         }
       ],
       bene_gesserit: [
         {
-          branch: 'Branch 1 · Prana-Bindu Control',
-          nodes: [
-            { id: 'bg_melee_spd', name: 'Sample Reflexes', icon: 'assets/skills/placeholder.png', maxRank: 3, statsPerRank: { stamina_regen_pct: 6 }, desc: '+6% Stamina Regen per rank.' },
-            { id: 'bg_resist', name: 'Sample Poison Immunity', icon: 'assets/skills/placeholder.png', maxRank: 3, statsPerRank: { poison_resist_pct: 10 }, desc: '+10% Poison Resistance per rank.' }
+          title: 'Weirding Way',
+          rows: [
+            [{ id: 'bg_w1', name: 'Weirding Strike', type: 'ability', shape: 'circle', maxRank: 3, stats: { melee_dmg_pct: 6 } }],
+            [
+              { id: 'bg_w2', name: 'Prana Flow', type: 'technique', shape: 'diamond', maxRank: 3, stats: { stamina_regen_pct: 7 } },
+              { id: 'bg_w3', name: 'Kinetic Step', type: 'passive', shape: 'diamond', maxRank: 3, stats: { mobility_pct: 6 } }
+            ],
+            [
+              { id: 'bg_w4', name: 'Blade Discipline', type: 'passive', shape: 'circle', maxRank: 3, stats: { melee_dmg_pct: 5, crit_dmg_pct: 4 } }
+            ],
+            [
+              { id: 'bg_w5', name: 'Reflex Parry', type: 'passive', shape: 'octagon', maxRank: 3, stats: { block_mitigation_pct: 7 } },
+              { id: 'bg_w6', name: 'Bindu Precision', type: 'passive', shape: 'circle', maxRank: 3, stats: { crit_dmg_pct: 6 } }
+            ],
+            [
+              { id: 'bg_w7', name: 'Weirding Rush', type: 'technique', shape: 'diamond', maxRank: 3, stats: { melee_dmg_pct: 8, mobility_pct: 6 } }
+            ]
+          ]
+        },
+        {
+          title: 'The Voice',
+          rows: [
+            [{ id: 'bg_v1', name: 'Command Voice', type: 'ability', shape: 'circle', maxRank: 3, stats: { cooldown_red_pct: 5 } }],
+            [
+              { id: 'bg_v2', name: 'Resonant Tone', type: 'passive', shape: 'octagon', maxRank: 3, stats: { shield_dmg_pct: 5 } },
+              { id: 'bg_v3', name: 'Subjugation', type: 'passive', shape: 'diamond', maxRank: 3, stats: { damage_reduction_pct: 4 } }
+            ],
+            [
+              { id: 'bg_v4', name: 'Compel Focus', type: 'passive', shape: 'diamond', maxRank: 3, stats: { cooldown_red_pct: 6 } },
+              { id: 'bg_v5', name: 'Mind Ward', type: 'passive', shape: 'circle', maxRank: 3, stats: { toxin_resist_pct: 6 } }
+            ],
+            [
+              { id: 'bg_v6', name: 'Sovereign Command', type: 'technique', shape: 'diamond', maxRank: 3, stats: { damage_reduction_pct: 5, cooldown_red_pct: 5 } }
+            ]
+          ]
+        },
+        {
+          title: 'Body Control',
+          rows: [
+            [{ id: 'bg_b1', name: 'Cellular Control', type: 'ability', shape: 'octagon', maxRank: 3, stats: { damage_reduction_pct: 4, toxin_resist_pct: 5 } }],
+            [
+              { id: 'bg_b2', name: 'Muscle Tension', type: 'passive', shape: 'octagon', maxRank: 3, stats: { armor_flat: 25, block_mitigation_pct: 5 } },
+              { id: 'bg_b3', name: 'Metabolic Lock', type: 'passive', shape: 'octagon', maxRank: 3, stats: { toxin_resist_pct: 8 } }
+            ],
+            [
+              { id: 'bg_b4', name: 'Stamina Reserve', type: 'passive', shape: 'circle', maxRank: 3, stats: { stamina_pool_pct: 6 } },
+              { id: 'bg_b5', name: 'Pulse Regulation', type: 'passive', shape: 'circle', maxRank: 3, stats: { stamina_regen_pct: 6 } },
+              { id: 'bg_b6', name: 'Heat Dampening', type: 'passive', shape: 'circle', maxRank: 3, stats: { heat_resist_pct: 6 } }
+            ],
+            [
+              { id: 'bg_b7', name: 'Toxin Purge', type: 'passive', shape: 'octagon', maxRank: 3, stats: { toxin_resist_pct: 9, damage_reduction_pct: 3 } },
+              { id: 'bg_b8', name: 'Iron Sinew', type: 'passive', shape: 'circle', maxRank: 3, stats: { armor_flat: 20 } }
+            ],
+            [
+              { id: 'bg_b9', name: 'Bene Gesserit Mastery', type: 'technique', shape: 'diamond', maxRank: 3, stats: { damage_reduction_pct: 6, stamina_regen_pct: 6 } }
+            ]
           ]
         }
       ],
       swordmaster: [
         {
-          branch: 'Branch 1 · Blade Mastery',
-          nodes: [
-            { id: 'sw_blade', name: 'Sample Blade Damage', icon: 'assets/skills/placeholder.png', maxRank: 3, statsPerRank: { melee_damage_pct: 5 }, desc: '+5% Melee / Blade Damage per rank.' },
-            { id: 'sw_parry', name: 'Sample Deflection', icon: 'assets/skills/placeholder.png', maxRank: 3, statsPerRank: { block_efficiency_pct: 6 }, desc: '+6% Block Efficiency per rank.' }
+          title: 'The Blade',
+          rows: [
+            [{ id: 'sw_b1', name: 'Blade Flurry', type: 'ability', shape: 'circle', maxRank: 3, stats: { melee_dmg_pct: 6 } }],
+            [
+              { id: 'sw_b2', name: 'Sweeping Arc', type: 'passive', shape: 'diamond', maxRank: 3, stats: { melee_dmg_pct: 5 } },
+              { id: 'sw_b3', name: 'Lunge Thrust', type: 'passive', shape: 'diamond', maxRank: 3, stats: { crit_dmg_pct: 6 } }
+            ],
+            [
+              { id: 'sw_b4', name: 'Edge Tempo', type: 'passive', shape: 'circle', maxRank: 3, stats: { stamina_regen_pct: 5 } }
+            ],
+            [
+              { id: 'sw_b5', name: 'Twin Slash', type: 'passive', shape: 'octagon', maxRank: 3, stats: { melee_dmg_pct: 6, dot_dmg_pct: 4 } },
+              { id: 'sw_b6', name: 'Riposte Cut', type: 'passive', shape: 'diamond', maxRank: 3, stats: { block_mitigation_pct: 5, melee_dmg_pct: 4 } }
+            ],
+            [
+              { id: 'sw_b7', name: 'Swordmaster Stance', type: 'technique', shape: 'diamond', maxRank: 3, stats: { melee_dmg_pct: 8, crit_dmg_pct: 5 } }
+            ]
+          ]
+        },
+        {
+          title: 'The Will',
+          rows: [
+            [{ id: 'sw_w1', name: 'Unbroken Guard', type: 'ability', shape: 'octagon', maxRank: 3, stats: { block_mitigation_pct: 7, armor_flat: 20 } }],
+            [
+              { id: 'sw_w2', name: 'Iron Resolve', type: 'passive', shape: 'circle', maxRank: 3, stats: { armor_flat: 25 } },
+              { id: 'sw_w3', name: 'Steadfast Stance', type: 'passive', shape: 'circle', maxRank: 3, stats: { damage_reduction_pct: 4 } }
+            ],
+            [
+              { id: 'sw_w4', name: 'Enduring Spirit', type: 'passive', shape: 'circle', maxRank: 3, stats: { stamina_pool_pct: 6 } },
+              { id: 'sw_w5', name: 'Deflect Mastery', type: 'passive', shape: 'octagon', maxRank: 3, stats: { block_mitigation_pct: 8 } }
+            ],
+            [
+              { id: 'sw_w6', name: 'Indomitable Will', type: 'technique', shape: 'diamond', maxRank: 3, stats: { damage_reduction_pct: 6, block_mitigation_pct: 6 } }
+            ]
+          ]
+        },
+        {
+          title: 'The Way',
+          rows: [
+            [{ id: 'sw_y1', name: 'Way of the Blade', type: 'ability', shape: 'circle', maxRank: 3, stats: { melee_dmg_pct: 5, mobility_pct: 4 } }],
+            [
+              { id: 'sw_y2', name: 'Flowing Footwork', type: 'passive', shape: 'circle', maxRank: 3, stats: { mobility_pct: 6 } },
+              { id: 'sw_y3', name: 'Breath Cadence', type: 'passive', shape: 'circle', maxRank: 3, stats: { stamina_regen_pct: 6 } }
+            ],
+            [
+              { id: 'sw_y4', name: 'Cleave Strike', type: 'technique', shape: 'diamond', maxRank: 3, stats: { melee_dmg_pct: 6 } },
+              { id: 'sw_y5', name: 'Counter Balance', type: 'passive', shape: 'octagon', maxRank: 3, stats: { block_mitigation_pct: 5, damage_reduction_pct: 3 } },
+              { id: 'sw_y6', name: 'Severing Edge', type: 'technique', shape: 'diamond', maxRank: 3, stats: { dot_dmg_pct: 7, melee_dmg_pct: 4 } }
+            ],
+            [
+              { id: 'sw_y7', name: 'Agile Step', type: 'passive', shape: 'circle', maxRank: 3, stats: { mobility_pct: 5 } },
+              { id: 'sw_y8', name: 'Poise Recovery', type: 'passive', shape: 'circle', maxRank: 3, stats: { stamina_regen_pct: 5 } }
+            ],
+            [
+              { id: 'sw_y9', name: 'Grandmaster Form', type: 'technique', shape: 'diamond', maxRank: 3, stats: { melee_dmg_pct: 9, stamina_regen_pct: 6 } }
+            ]
           ]
         }
       ]
     };
 
-    const STAT_LABELS = {
-      ranged_damage_pct: { label: 'Ranged Damage', suffix: '%', color: 'text-amber-400' },
-      heavy_damage_pct: { label: 'Heavy Attack Damage', suffix: '%', color: 'text-amber-300' },
-      melee_damage_pct: { label: 'Melee / Blade Damage', suffix: '%', color: 'text-rose-400' },
-      crit_damage_pct: { label: 'Weakspot / Crit Damage', suffix: '%', color: 'text-sky-300' },
-      shield_damage_pct: { label: 'Shield Damage', suffix: '%', color: 'text-sky-400' },
-      reload_speed_pct: { label: 'Reload Speed', suffix: '%', color: 'text-stone-200' },
-      armor_flat: { label: 'Armor', suffix: '', color: 'text-emerald-400' },
-      max_stamina_pct: { label: 'Max Stamina', suffix: '%', color: 'text-emerald-300' },
-      stamina_regen_pct: { label: 'Stamina Regen', suffix: '%', color: 'text-purple-300' },
-      block_efficiency_pct: { label: 'Block Efficiency', suffix: '%', color: 'text-rose-300' },
-      heat_resist_pct: { label: 'Heat Resistance', suffix: '%', color: 'text-orange-400' },
-      poison_resist_pct: { label: 'Poison Resistance', suffix: '%', color: 'text-purple-400' },
-      hydration_eff_pct: { label: 'Hydration Efficiency', suffix: '%', color: 'text-cyan-300' }
-    };
-
-    function getAllNodesFlat() {
-      const list = [];
-      Object.entries(SKILL_DATA).forEach(([treeId, branches]) => {
-        branches.forEach(branch => {
-          branch.nodes.forEach(node => list.push({ ...node, treeId }));
+    function getAllNodes() {
+      const out = [];
+      Object.entries(TREE_DATA).forEach(([schoolId, subTrees]) => {
+        subTrees.forEach(sub => {
+          sub.rows.forEach(row => {
+            row.forEach(node => {
+              out.push({ ...node, schoolId, subTreeTitle: sub.title });
+            });
+          });
         });
       });
-      return list;
+      return out;
     }
 
-    function setActiveTree(treeId) {
-      buildState.activeTree = treeId;
+    function syncEquippedSlots(changedNode, newRank) {
+      if (changedNode.type === 'ability') {
+        const idx = buildState.abilities.indexOf(changedNode.id);
+        if (newRank > 0 && idx === -1) {
+          const emptyIdx = buildState.abilities.findIndex(v => v === null);
+          if (emptyIdx !== -1) buildState.abilities[emptyIdx] = changedNode.id;
+        } else if (newRank === 0 && idx !== -1) {
+          buildState.abilities[idx] = null;
+        }
+      } else if (changedNode.type === 'technique') {
+        const idx = buildState.techniques.indexOf(changedNode.id);
+        if (newRank > 0 && idx === -1) {
+          const emptyIdx = buildState.techniques.findIndex(v => v === null);
+          if (emptyIdx !== -1) buildState.techniques[emptyIdx] = changedNode.id;
+        } else if (newRank === 0 && idx !== -1) {
+          buildState.techniques[idx] = null;
+        }
+      }
+    }
+
+    function setSchool(schoolId) {
+      buildState.activeSchool = schoolId;
       renderAll();
     }
 
-    function changeSkillRank(nodeId, delta) {
-      const node = getAllNodesFlat().find(n => n.id === nodeId);
+    function adjustRank(nodeId, delta) {
+      const node = getAllNodes().find(n => n.id === nodeId);
       if (!node) return;
-      const curr = buildState.skills[nodeId] || 0;
-      const next = Math.max(0, Math.min(node.maxRank, curr + delta));
+      const current = buildState.ranks[nodeId] || 0;
+      const next = Math.max(0, Math.min(node.maxRank, current + delta));
       if (next === 0) {
-        delete buildState.skills[nodeId];
+        delete buildState.ranks[nodeId];
       } else {
-        buildState.skills[nodeId] = next;
+        buildState.ranks[nodeId] = next;
       }
+      syncEquippedSlots(node, next);
+      updateHoverReadout(node, next);
       renderAll();
     }
 
     function resetAllSkills() {
-      buildState.skills = {};
+      buildState.ranks = {};
+      buildState.abilities = [null, null, null];
+      buildState.techniques = [null, null, null];
+      document.getElementById('hoveredNodeReadout').textContent = 'Hover or click any node to inspect bonuses and unlock ranks.';
       renderAll();
     }
 
-    function renderTabs() {
+    function updateHoverReadout(node, rank) {
+      const statText = Object.entries(node.stats || {})
+        .map(([k, v]) => {
+          const meta = STAT_META[k];
+          const total = v * Math.max(1, rank);
+          return `+${total}${meta ? meta.suffix : ''} ${meta ? meta.label : k}`;
+        })
+        .join(' · ');
+      document.getElementById('hoveredNodeReadout').textContent =
+        `${node.name} [${rank}/${node.maxRank}] — ${rank > 0 ? 'Unlocked' : 'Locked'}: ${statText}`;
+    }
+
+    function renderSchoolTabs() {
       const container = document.getElementById('schoolTabs');
       container.innerHTML = SCHOOLS.map(school => {
-        const isActive = buildState.activeTree === school.id;
-        const pts = (SKILL_DATA[school.id] || [])
-          .flatMap(b => b.nodes)
-          .reduce((sum, n) => sum + (buildState.skills[n.id] || 0), 0);
+        const active = buildState.activeSchool === school.id;
+        const pts = (TREE_DATA[school.id] || [])
+          .flatMap(sub => sub.rows.flat())
+          .reduce((sum, n) => sum + (buildState.ranks[n.id] || 0), 0);
 
         return `
           <button
             type="button"
-            onclick="setActiveTree('${school.id}')"
-            class="px-4 py-2 rounded text-xs font-bold uppercase tracking-wider transition flex items-center gap-2 ${
-              isActive
+            onclick="setSchool('${school.id}')"
+            class="px-3.5 py-2 rounded text-xs font-bold uppercase tracking-wider transition flex items-center gap-2 ${
+              active
                 ? 'bg-amber-600 text-stone-950 shadow'
                 : 'bg-stone-950 hover:bg-stone-800 text-stone-300 border border-stone-800'
             }"
           >
             <span>${school.name}</span>
             <span class="px-1.5 py-0.5 rounded text-[10px] ${
-              isActive ? 'bg-stone-950/20 text-stone-950' : 'bg-stone-800 text-amber-400'
+              active ? 'bg-stone-950/20 text-stone-950' : 'bg-stone-800 text-amber-400'
             }">${pts}</span>
           </button>
         `;
       }).join('');
     }
 
-    function renderActiveTree() {
-      const school = SCHOOLS.find(s => s.id === buildState.activeTree);
-      document.getElementById('activeTreeTitle').textContent = school.name;
+    function renderNodeButton(node) {
+      const rank = buildState.ranks[node.id] || 0;
+      const unlocked = rank > 0;
+      const shapeClass =
+        node.shape === 'diamond' ? 'shape-diamond' :
+        node.shape === 'octagon' ? 'shape-octagon' :
+        'shape-circle';
 
-      const branches = SKILL_DATA[school.id] || [];
-      const treePts = branches.flatMap(b => b.nodes).reduce((sum, n) => sum + (buildState.skills[n.id] || 0), 0);
-      document.getElementById('activeTreePoints').textContent = `${treePts} pt${treePts === 1 ? '' : 's'}`;
+      const borderAndBg = unlocked
+        ? 'bg-amber-950/75 border-2 border-amber-400 shadow-[0_0_14px_rgba(251,191,36,0.35)] text-amber-200'
+        : 'bg-stone-950/90 border border-stone-700/90 hover:border-amber-600/70 text-stone-400';
 
-      const container = document.getElementById('skillTreeContainer');
-      container.innerHTML = branches.map(branch => `
-        <div class="space-y-3">
-          <h3 class="text-xs font-bold uppercase tracking-widest text-stone-400 border-b border-stone-800 pb-1">
-            ${branch.branch}
+      const pipsHtml = Array.from({ length: node.maxRank }, (_, i) => {
+        const filled = i < rank;
+        return `<span class="pip ${filled ? 'pip-filled' : ''}"></span>`;
+      }).join('');
+
+      return `
+        <div class="flex flex-col items-center gap-2 select-none">
+          <button
+            type="button"
+            title="${node.name} (${rank}/${node.maxRank})"
+            onmouseenter="updateHoverReadout(getAllNodes().find(x => x.id === '${node.id}'), ${rank})"
+            onclick="adjustRank('${node.id}', 1)"
+            oncontextmenu="event.preventDefault(); adjustRank('${node.id}', -1);"
+            class="node-shell ${shapeClass} ${borderAndBg} cursor-pointer"
+          >
+            <span class="node-inner flex flex-col items-center justify-center leading-none">
+              ${
+                unlocked
+                  ? `<span class="text-[11px] font-extrabold text-amber-300">${rank}/${node.maxRank}</span>`
+                  : `<svg class="w-4 h-4 text-stone-400" viewBox="0 0 24 24" fill="currentColor" aria-hidden="true">
+                       <path fill-rule="evenodd" d="M12 1.5a5.25 5.25 0 00-5.25 5.25v3a3 3 0 00-3 3v6.75a3 3 0 003 3h10.5a3 3 0 003-3v-6.75a3 3 0 00-3-3v-3c0-2.9-2.35-5.25-5.25-5.25zm3.75 8.25v-3a3.75 3.75 0 10-7.5 0v3h7.5z" clip-rule="evenodd" />
+                     </svg>`
+              }
+            </span>
+          </button>
+          <div class="flex items-center gap-1.5 h-3">${pipsHtml}</div>
+          <span class="text-[10px] text-center max-w-[92px] leading-tight ${unlocked ? 'text-amber-200 font-semibold' : 'text-stone-400'}">
+            ${node.name}
+          </span>
+        </div>
+      `;
+    }
+
+    function renderSubTrees() {
+      const school = SCHOOLS.find(s => s.id === buildState.activeSchool);
+      document.getElementById('activeSchoolTitle').textContent = school.name;
+
+      const subTrees = TREE_DATA[school.id] || [];
+      const schoolPts = subTrees
+        .flatMap(sub => sub.rows.flat())
+        .reduce((sum, n) => sum + (buildState.ranks[n.id] || 0), 0);
+      document.getElementById('activeSchoolPoints').textContent = `${schoolPts} pt${schoolPts === 1 ? '' : 's'}`;
+
+      const grid = document.getElementById('subTreesGrid');
+      grid.innerHTML = subTrees.map(sub => `
+        <div class="bg-stone-950/55 border border-stone-800/80 rounded-lg p-3.5 space-y-4">
+          <h3 class="text-xs font-bold uppercase tracking-[0.18em] text-center text-stone-300 border-b border-stone-800 pb-2">
+            ${sub.title}
           </h3>
-          <div class="grid grid-cols-1 sm:grid-cols-2 md:grid-cols-3 gap-3">
-            ${branch.nodes.map(node => {
-              const rank = buildState.skills[node.id] || 0;
-              const isMax = rank >= node.maxRank;
-              return `
-                <button
-                  type="button"
-                  onclick="changeSkillRank('${node.id}', 1)"
-                  oncontextmenu="event.preventDefault(); changeSkillRank('${node.id}', -1);"
-                  class="text-left p-3 rounded-lg border transition select-none flex flex-col gap-2 ${
-                    rank > 0
-                      ? (isMax
-                          ? 'bg-amber-950/40 border-amber-500/80 shadow-sm shadow-amber-900/30'
-                          : 'bg-stone-800/80 border-amber-700/60')
-                      : 'bg-stone-950 border-stone-800 hover:border-stone-600'
-                  }"
-                >
-                  <div class="flex items-start justify-between gap-2">
-                    <div class="w-10 h-10 rounded bg-stone-900 border border-stone-700 flex items-center justify-center shrink-0 overflow-hidden text-[10px] font-bold text-stone-500">
-                      <img src="${node.icon}" alt="" class="w-full h-full object-cover" onerror="this.style.display='none'; this.parentElement.textContent='PNG';" />
-                    </div>
-                    <span class="px-2 py-0.5 rounded text-[11px] font-bold ${
-                      rank > 0 ? 'bg-amber-600 text-stone-950' : 'bg-stone-800 text-stone-400'
-                    }">
-                      ${rank} / ${node.maxRank}
-                    </span>
-                  </div>
-                  <div>
-                    <div class="text-sm font-semibold text-stone-100 leading-tight">${node.name}</div>
-                    <p class="text-[11px] text-stone-400 mt-1">${node.desc}</p>
-                  </div>
-                </button>
-              `;
-            }).join('')}
+          <div class="space-y-4">
+            ${sub.rows.map(row => `
+              <div class="flex items-start justify-around gap-2">
+                ${row.map(node => renderNodeButton(node)).join('')}
+              </div>
+            `).join('')}
           </div>
         </div>
       `).join('');
     }
 
-    function renderSummary() {
-      const allNodes = getAllNodesFlat();
+    function renderEquippedBar() {
+      const allNodes = getAllNodes();
+      const keys = ['Q', 'X', 'C'];
+
+      document.getElementById('equippedAbilitiesRow').innerHTML = buildState.abilities.map((nodeId, idx) => {
+        const node = nodeId ? allNodes.find(n => n.id === nodeId) : null;
+        return `
+          <div class="flex flex-col items-center gap-1">
+            <div class="w-11 h-11 rotate-45 rounded border flex items-center justify-center ${
+              node
+                ? 'bg-amber-950/80 border-amber-400 text-amber-300 shadow-[0_0_10px_rgba(251,191,36,0.3)]'
+                : 'bg-stone-950 border-stone-700 text-stone-500'
+            }">
+              <span class="-rotate-45 text-xs font-bold">${node ? node.name.slice(0, 2).toUpperCase() : '+'}</span>
+            </div>
+            <span class="mt-2 px-1.5 py-0.5 rounded text-[10px] font-bold bg-amber-500/20 text-amber-300 border border-amber-500/40">
+              ${keys[idx]}
+            </span>
+          </div>
+        `;
+      }).join('');
+
+      document.getElementById('equippedTechniquesRow').innerHTML = buildState.techniques.map(nodeId => {
+        const node = nodeId ? allNodes.find(n => n.id === nodeId) : null;
+        return `
+          <div class="flex flex-col items-center gap-1">
+            <div
+              class="w-12 h-12 flex items-center justify-center text-xs font-bold ${
+                node
+                  ? 'bg-amber-950/80 text-amber-300 shadow-[0_0_10px_rgba(251,191,36,0.3)]'
+                  : 'bg-stone-950 text-amber-500/80'
+              }"
+              style="clip-path: polygon(30% 0%, 70% 0%, 100% 30%, 100% 70%, 70% 100%, 30% 100%, 0% 70%, 0% 30%); border: 1px solid #d97706;"
+            >
+              ${node ? node.name.slice(0, 2).toUpperCase() : '+'}
+            </div>
+            <span class="mt-1 text-[10px] text-stone-400 truncate max-w-[70px]">
+              ${node ? node.name : 'Open'}
+            </span>
+          </div>
+        `;
+      }).join('');
+    }
+
+    function renderSidePanel() {
+      const allNodes = getAllNodes();
       const totals = {};
-      const activeList = [];
       let totalPoints = 0;
+      let unlockedCount = 0;
+      const unlockedChips = [];
 
       allNodes.forEach(node => {
-        const rank = buildState.skills[node.id] || 0;
+        const rank = buildState.ranks[node.id] || 0;
         if (!rank) return;
         totalPoints += rank;
-        activeList.push({ node, rank });
+        unlockedCount += 1;
+        unlockedChips.push(`
+          <button
+            type="button"
+            onclick="adjustRank('${node.id}', -1)"
+            title="Click to remove 1 rank"
+            class="px-2 py-0.5 rounded text-[11px] bg-stone-950 hover:bg-rose-950/60 border border-amber-700/50 hover:border-rose-600/60 text-amber-200 transition"
+          >
+            ${node.name} <span class="text-amber-400 font-bold">${rank}/${node.maxRank}</span>
+          </button>
+        `);
 
-        Object.entries(node.statsPerRank || {}).forEach(([statKey, val]) => {
-          totals[statKey] = (totals[statKey] || 0) + (val * rank);
+        Object.entries(node.stats || {}).forEach(([statKey, perRankVal]) => {
+          totals[statKey] = (totals[statKey] || 0) + (perRankVal * rank);
         });
       });
 
       document.getElementById('pointsSpentDisplay').textContent = totalPoints;
-      document.getElementById('activeSkillsCount').textContent = `${activeList.length} selected`;
+      document.getElementById('activeNodeCountBadge').textContent = `${unlockedCount} unlocked`;
+      document.getElementById('unlockedSkillsChips').innerHTML = unlockedChips.join('');
 
-      const statContainer = document.getElementById('statSummaryList');
-      const statKeys = Object.keys(totals);
-      if (!statKeys.length) {
-        statContainer.innerHTML = `<p class="text-stone-500 italic">Allocate skill points to see stacked passive bonuses.</p>`;
-      } else {
-        statContainer.innerHTML = statKeys.map(key => {
-          const meta = STAT_LABELS[key] || { label: key, suffix: '', color: 'text-stone-200' };
-          return `
-            <div class="flex items-center justify-between py-1 border-b border-stone-800/60 last:border-0">
-              <span class="text-stone-300">${meta.label}</span>
-              <span class="font-bold ${meta.color}">+${totals[key]}${meta.suffix}</span>
-            </div>
-          `;
-        }).join('');
-      }
+      const buildGroupRows = (groupName, emptyMessage) => {
+        const rows = Object.entries(totals)
+          .filter(([key]) => (STAT_META[key]?.group || 'utility') === groupName && totals[key] !== 0)
+          .map(([key, val]) => {
+            const meta = STAT_META[key] || { label: key, suffix: '', color: 'text-stone-200' };
+            return `
+              <div class="flex items-center justify-between py-1 border-b border-stone-800/60 last:border-0">
+                <span class="text-stone-300">${meta.label}</span>
+                <span class="font-bold ${meta.color}">+${val}${meta.suffix}</span>
+              </div>
+            `;
+          });
+        return rows.length ? rows.join('') : `<p class="text-stone-500 italic">${emptyMessage}</p>`;
+      };
 
-      const activeContainer = document.getElementById('activeSkillsList');
-      if (!activeList.length) {
-        activeContainer.innerHTML = `<p class="text-stone-500 italic">No skills allocated yet.</p>`;
-      } else {
-        activeContainer.innerHTML = activeList.map(({ node, rank }) => `
-          <div class="flex items-center justify-between bg-stone-950 border border-stone-800 rounded px-2.5 py-1.5">
-            <span class="text-stone-200 truncate pr-2">${node.name}</span>
-            <span class="text-amber-400 font-bold shrink-0">${rank}/${node.maxRank}</span>
-          </div>
-        `).join('');
-      }
+      document.getElementById('damageStatsBox').innerHTML = buildGroupRows(
+        'damage',
+        'No offensive skill bonuses active yet.'
+      );
+      document.getElementById('defenseStatsBox').innerHTML = buildGroupRows(
+        'defense',
+        'No defensive skill bonuses active yet.'
+      );
+      document.getElementById('utilityStatsBox').innerHTML = buildGroupRows(
+        'utility',
+        'No utility bonuses active yet.'
+      );
     }
 
     function renderAll() {
-      renderTabs();
-      renderActiveTree();
-      renderSummary();
+      renderSchoolTabs();
+      renderSubTrees();
+      renderEquippedBar();
+      renderSidePanel();
     }
 
     renderAll();
