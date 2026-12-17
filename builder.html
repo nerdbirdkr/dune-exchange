@@ -294,8 +294,31 @@
       return buildState.basePointCap + getCombatBonusSkillPoints(buildState.specializations.combat);
     }
 
+    // Returns the point cost for transitioning from (rank - 1) to rank (1-based rank index)
+    function getRankStepCost(node, rankIndex) {
+      if (Array.isArray(node.rankCosts) && node.rankCosts[rankIndex - 1] !== undefined) {
+        return node.rankCosts[rankIndex - 1];
+      }
+      if (rankIndex === 1 && typeof node.pointCost === 'number') {
+        return node.pointCost;
+      }
+      return 1;
+    }
+
+    function getNodeSpentPoints(node, currentRank) {
+      let sum = 0;
+      for (let r = 1; r <= currentRank; r++) {
+        sum += getRankStepCost(node, r);
+      }
+      return sum;
+    }
+
     function getTotalSpentSkillPoints() {
-      return Object.values(buildState.ranks).reduce((a, b) => a + b, 0);
+      const allNodes = getAllNodes();
+      return Object.entries(buildState.ranks).reduce((total, [nodeId, rank]) => {
+        const node = allNodes.find(n => n.id === nodeId);
+        return total + (node ? getNodeSpentPoints(node, rank) : rank);
+      }, 0);
     }
 
     function getSpecializationStats(specs) {
@@ -352,6 +375,8 @@
     const STAT_META = {
       all_damage_pct:             { group: 'damage',  label: 'Combat Spec Damage',        suffix: '%',  color: 'text-amber-400' },
       ranged_dmg_pct:             { group: 'damage',  label: 'Ranged Damage',             suffix: '%',  color: 'text-amber-300' },
+      suspended_dmg_pct:          { group: 'damage',  label: 'Suspended Damage',          suffix: '%',  color: 'text-sky-400' },
+      suspensor_blast_dmg_flat:   { group: 'damage',  label: 'Suspensor Blast Damage',    suffix: '',   color: 'text-amber-400' },
       disruptor_dmg_pct:          { group: 'damage',  label: 'Disruptor Damage',          suffix: '%',  color: 'text-cyan-400' },
       body_dmg_pct:               { group: 'damage',  label: 'Body Damage',               suffix: '%',  color: 'text-amber-200' },
       headshot_dmg_pct:           { group: 'damage',  label: 'Headshot Damage',           suffix: '%',  color: 'text-yellow-300' },
@@ -374,6 +399,8 @@
       toxin_resist_pct:           { group: 'defense', label: 'Toxin / Gas Resist',        suffix: '%',  color: 'text-purple-400' },
       shock_resist_pct:           { group: 'defense', label: 'Shock / Energy Resist',     suffix: '%',  color: 'text-cyan-400' },
 
+      suspensor_drain_red_pct:    { group: 'utility', label: 'Suspensor Drain Red.',      suffix: '%',  color: 'text-sky-300' },
+      gravity_field_drain_pct:    { group: 'utility', label: 'Gravity Field Drain',       suffix: '%',  color: 'text-indigo-300' },
       heavy_move_penalty_red_pct: { group: 'utility', label: 'Heavy Move Penalty Red.',   suffix: '%',  color: 'text-amber-300' },
       durability_loss_red_pct:    { group: 'utility', label: 'Weapon Durability Loss Red.',suffix: '%', color: 'text-emerald-300' },
       repair_max_dur_loss_red_pct:{ group: 'utility', label: 'Repair Max Dur. Loss Red.', suffix: '%', color: 'text-teal-300' },
@@ -387,9 +414,14 @@
       vendor_sell_pct:            { group: 'utility', label: 'Vendor Sell Price',         suffix: '%',  color: 'text-amber-300' }
     };
 
-    // Coordinate-based sub-trees:
-    // col: 1..6 (0.5 steps allowed for staggered centers), row: 1..9
-    // links: [[fromNodeId, toNodeId], ...]
+    function getNodeStatValue(node, statKey, rank) {
+      if (!rank) return 0;
+      if (Array.isArray(node.rankStats?.[statKey])) {
+        return node.rankStats[statKey][rank - 1] ?? 0;
+      }
+      return (node.stats?.[statKey] || 0) * rank;
+    }
+
     const TREE_DATA = {
       trooper: [
         {
@@ -427,19 +459,47 @@
           cols: 6,
           rowsCount: 9,
           nodes: [
-            { id: 'tr_s1', name: 'Suspensor Burst', type: 'ability', shape: 'diamond', col: 3.5, row: 1.6, maxRank: 3, stats: { mobility_pct: 6, stamina_pool_pct: 4 } },
-            { id: 'tr_s2', name: 'Aerial Stability', type: 'passive', shape: 'circle', col: 2.0, row: 3.4, maxRank: 3, stats: { mobility_pct: 5 } },
-            { id: 'tr_s3', name: 'Airborne Technique', type: 'technique', shape: 'diamond', col: 5.0, row: 3.4, maxRank: 3, stats: { stamina_regen_pct: 6 } },
-            { id: 'tr_s4', name: 'Suspension Control', type: 'passive', shape: 'circle', col: 3.5, row: 5.0, maxRank: 3, stats: { damage_reduction_pct: 3, mobility_pct: 4 } },
-            { id: 'tr_s5', name: 'Glide Sprint', type: 'passive', shape: 'diamond', col: 2.0, row: 6.7, maxRank: 3, stats: { mobility_pct: 7 } },
-            { id: 'tr_s6', name: 'Featherfall Technique', type: 'technique', shape: 'diamond', col: 5.0, row: 6.7, maxRank: 3, stats: { damage_reduction_pct: 4 } },
-            { id: 'tr_s7', name: 'Hover Assault', type: 'technique', shape: 'diamond', col: 3.5, row: 8.3, maxRank: 3, stats: { ranged_dmg_pct: 4, mobility_pct: 6 } }
+            { id: 'tr_s_antigrav_field', name: 'Anti-Gravity Field', type: 'ability', shape: 'diamond', col: 3.5, row: 8.4, maxRank: 1, pointCost: 1, stats: {}, desc: 'Thrown secondary-phase Holtzmann field negating gravity in a sphere (lifts enemies / prevents fall damage).' },
+            { id: 'tr_s_suspensor_dash', name: 'Suspensor Dash', type: 'passive', shape: 'octagon', col: 1.8, row: 6.7, maxRank: 1, pointCost: 1, stats: { suspensor_drain_red_pct: 20 } },
+            { id: 'tr_s_gravity_field', name: 'Gravity Field', type: 'ability', shape: 'diamond', col: 5.2, row: 6.7, maxRank: 1, pointCost: 1, stats: { gravity_field_drain_pct: 1.5 }, desc: 'Thrown device inflicting 1.5% power drain when caught in the field.' },
+            {
+              id: 'tr_s_suspensor_eff',
+              name: 'Suspensor Efficiency',
+              type: 'passive',
+              shape: 'circle',
+              col: 3.5,
+              row: 5.0,
+              maxRank: 3,
+              rankCosts: [1, 3, 4],
+              rankStats: { suspensor_drain_red_pct: [10, 15, 20] },
+              stats: { suspensor_drain_red_pct: 10 }
+            },
+            {
+              id: 'tr_s_death_from_above',
+              name: 'Death From Above',
+              type: 'technique',
+              shape: 'octagon',
+              col: 1.8,
+              row: 3.3,
+              maxRank: 3,
+              rankCosts: [2, 3, 4],
+              rankStats: { suspended_dmg_pct: [10, 15, 20] },
+              stats: { suspended_dmg_pct: 10 }
+            },
+            { id: 'tr_s_collapse_grenade', name: 'Collapse Grenade', type: 'ability', shape: 'diamond', col: 5.2, row: 3.3, maxRank: 1, pointCost: 2, stats: {}, desc: 'Collapsing grenade (2 skill points).' },
+            { id: 'tr_s_suspensor_blast', name: 'Suspensor Blast', type: 'ability', shape: 'diamond', capstone: true, col: 3.5, row: 1.4, maxRank: 1, pointCost: 2, stats: { suspensor_blast_dmg_flat: 35 } }
           ],
           links: [
-            ['tr_s1', 'tr_s2'], ['tr_s1', 'tr_s3'],
-            ['tr_s2', 'tr_s4'], ['tr_s3', 'tr_s4'],
-            ['tr_s4', 'tr_s5'], ['tr_s4', 'tr_s6'],
-            ['tr_s5', 'tr_s7'], ['tr_s6', 'tr_s7']
+            ['tr_s_antigrav_field', 'tr_s_suspensor_dash'],
+            ['tr_s_antigrav_field', 'tr_s_gravity_field'],
+            ['tr_s_suspensor_dash', 'tr_s_suspensor_eff'],
+            ['tr_s_suspensor_dash', 'tr_s_death_from_above'],
+            ['tr_s_gravity_field', 'tr_s_suspensor_eff'],
+            ['tr_s_gravity_field', 'tr_s_collapse_grenade'],
+            ['tr_s_suspensor_eff', 'tr_s_death_from_above'],
+            ['tr_s_suspensor_eff', 'tr_s_collapse_grenade'],
+            ['tr_s_death_from_above', 'tr_s_suspensor_blast'],
+            ['tr_s_collapse_grenade', 'tr_s_suspensor_blast']
           ]
         },
         {
@@ -769,10 +829,13 @@
       const current = buildState.ranks[nodeId] || 0;
       const next = Math.max(0, Math.min(node.maxRank, current + delta));
       if (next > current) {
-        const added = next - current;
-        if (getTotalSpentSkillPoints() + added > getMaxSkillPoints()) {
+        let addedCost = 0;
+        for (let r = current + 1; r <= next; r++) {
+          addedCost += getRankStepCost(node, r);
+        }
+        if (getTotalSpentSkillPoints() + addedCost > getMaxSkillPoints()) {
           document.getElementById('hoveredNodeReadout').textContent =
-            `Point cap reached (${getMaxSkillPoints()} pts). Increase Combat Specialization or change Base Cap.`;
+            `Need ${addedCost} pts for rank ${next} (cap ${getMaxSkillPoints()} pts). Increase Combat Specialization or change Base Cap.`;
           return;
         }
       }
@@ -795,25 +858,35 @@
     }
 
     function updateHoverReadout(node, rank) {
-      const statText = Object.entries(node.stats || {})
-        .map(([k, v]) => {
+      const statKeys = new Set([
+        ...Object.keys(node.stats || {}),
+        ...Object.keys(node.rankStats || {})
+      ]);
+      const statText = Array.from(statKeys)
+        .map(k => {
           const meta = STAT_META[k];
-          const total = v * Math.max(1, rank);
-          const sign = total > 0 ? '+' : '';
-          return `${sign}${total}${meta ? meta.suffix : ''} ${meta ? meta.label : k}`;
+          const val = rank > 0
+            ? getNodeStatValue(node, k, rank)
+            : getNodeStatValue(node, k, 1);
+          const sign = val > 0 ? '+' : '';
+          return `${sign}${val}${meta ? meta.suffix : ''} ${meta ? meta.label : k}`;
         })
         .join(' · ');
+      const nextCost = rank < node.maxRank ? getRankStepCost(node, rank + 1) : null;
+      const costInfo = nextCost !== null ? `Next rank cost: ${nextCost} pt${nextCost === 1 ? '' : 's'}` : 'Max rank';
+      const descInfo = node.desc ? ` — ${node.desc}` : '';
       document.getElementById('hoveredNodeReadout').textContent =
-        `${node.name} [${rank}/${node.maxRank}] — ${rank > 0 ? 'Unlocked' : 'Locked'}: ${statText || 'No stats assigned yet'}`;
+        `${node.name} [${rank}/${node.maxRank}] (${costInfo}) — ${statText || 'Active / Utility'}${descInfo}`;
     }
 
     function renderSchoolTabs() {
       const container = document.getElementById('schoolTabs');
+      const allNodes = getAllNodes();
       container.innerHTML = SCHOOLS.map(school => {
         const active = buildState.activeSchool === school.id;
         const pts = (TREE_DATA[school.id] || [])
           .flatMap(sub => sub.nodes || [])
-          .reduce((sum, n) => sum + (buildState.ranks[n.id] || 0), 0);
+          .reduce((sum, n) => sum + getNodeSpentPoints(n, buildState.ranks[n.id] || 0), 0);
 
         return `
           <button
@@ -943,7 +1016,7 @@
       const subTrees = TREE_DATA[school.id] || [];
       const schoolPts = subTrees
         .flatMap(sub => sub.nodes || [])
-        .reduce((sum, n) => sum + (buildState.ranks[n.id] || 0), 0);
+        .reduce((sum, n) => sum + getNodeSpentPoints(n, buildState.ranks[n.id] || 0), 0);
       document.getElementById('activeSchoolPoints').textContent = `${schoolPts} pt${schoolPts === 1 ? '' : 's'}`;
 
       const grid = document.getElementById('subTreesGrid');
@@ -1037,7 +1110,7 @@
       allNodes.forEach(node => {
         const rank = buildState.ranks[node.id] || 0;
         if (!rank) return;
-        totalPoints += rank;
+        totalPoints += getNodeSpentPoints(node, rank);
         unlockedCount += 1;
         unlockedChips.push(`
           <button
@@ -1050,8 +1123,12 @@
           </button>
         `);
 
-        Object.entries(node.stats || {}).forEach(([statKey, perRankVal]) => {
-          totals[statKey] = (totals[statKey] || 0) + (perRankVal * rank);
+        const statKeys = new Set([
+          ...Object.keys(node.stats || {}),
+          ...Object.keys(node.rankStats || {})
+        ]);
+        statKeys.forEach(statKey => {
+          totals[statKey] = (totals[statKey] || 0) + getNodeStatValue(node, statKey, rank);
         });
       });
 
