@@ -7,16 +7,74 @@
   <script src="https://cdn.tailwindcss.com"></script>
   <script src="https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2"></script>
   <script src="https://cdn.jsdelivr.net/npm/chart.js@4.4.3/dist/chart.umd.min.js"></script>
+  <style>
+    .harkonnen-radio {
+      background: linear-gradient(180deg, rgba(24, 14, 16, 0.96) 0%, rgba(12, 10, 11, 0.98) 100%);
+      border: 1px solid rgba(153, 27, 27, 0.65);
+      box-shadow: inset 0 1px 0 rgba(248, 113, 113, 0.08), 0 6px 18px rgba(0, 0, 0, 0.55);
+    }
+    .harkonnen-pulse {
+      box-shadow: 0 0 8px rgba(220, 38, 38, 0.75);
+    }
+  </style>
 </head>
 <body class="bg-stone-950 text-stone-100 min-h-screen font-sans">
 
   <!-- Header -->
-  <header class="border-b border-amber-900/40 bg-stone-900/80 sticky top-0 z-10 backdrop-blur">
-    <div class="max-w-6xl mx-auto px-4 py-4 flex flex-wrap items-center justify-between gap-4">
+  <header class="border-b border-amber-900/40 bg-stone-900/80 sticky top-0 z-20 backdrop-blur">
+    <div class="max-w-6xl mx-auto px-4 py-3 flex flex-wrap items-center justify-between gap-3">
       <div>
         <h1 class="text-2xl font-bold tracking-wider text-amber-500 uppercase">Overtime Price Tracker</h1>
         <p class="text-xs text-stone-400">Stock-Style Solari Price Movement Across 7D, 14D, 1M &amp; 3M Windows</p>
       </div>
+
+      <!-- Top-Center Harkonnen Opt-In Radio Widget -->
+      <div id="nerdBirdRadio" class="harkonnen-radio rounded px-2.5 py-1.5 relative select-none">
+        <div class="flex items-center gap-2">
+          <span id="nbrLed" class="w-2 h-2 bg-stone-600 border border-stone-500 shrink-0 transition" title="Radio Standby"></span>
+          <div class="leading-tight pr-1">
+            <div class="text-[10px] font-bold uppercase tracking-[0.16em] text-red-400">Nerd Bird Radio</div>
+            <div id="nbrStatusText" class="text-[10px] text-stone-400 tracking-wide">Opt-In · Off</div>
+          </div>
+          <button
+            id="nbrToggleBtn"
+            type="button"
+            onclick="nbrTogglePlay()"
+            class="px-2 py-1 text-[10px] font-bold uppercase tracking-wider rounded bg-red-950/90 hover:bg-red-900 text-red-200 border border-red-700/60 transition"
+          >
+            Play
+          </button>
+          <button
+            id="nbrMuteBtn"
+            type="button"
+            onclick="nbrToggleMute()"
+            title="Mute / Unmute"
+            class="px-1.5 py-1 text-[10px] font-semibold uppercase rounded bg-stone-900 hover:bg-stone-800 text-stone-300 border border-stone-700/70 transition"
+          >
+            Mute
+          </button>
+          <button
+            id="nbrDrawerBtn"
+            type="button"
+            onclick="nbrToggleDrawer()"
+            title="Toggle Video Frame"
+            class="px-1.5 py-1 text-[10px] font-semibold uppercase rounded bg-stone-900 hover:bg-stone-800 text-stone-400 hover:text-stone-200 border border-stone-800 transition"
+          >
+            Frame
+          </button>
+        </div>
+
+        <div id="nbrDrawer" class="hidden mt-2 pt-2 border-t border-red-950/80 w-[264px]">
+          <div class="flex items-center justify-between text-[10px] text-stone-400 mb-1.5">
+            <span class="uppercase tracking-wider text-red-300/80">Giedi Loop · Playlist</span>
+            <button type="button" onclick="nbrNextTrack()" class="text-amber-400 hover:text-amber-300 font-semibold">
+              Next &rarr;
+            </button>
+          </div>
+          <div id="nbrPlayerHost" class="w-full h-[152px] bg-black border border-red-950 rounded overflow-hidden"></div>
+        </div>
+      </div>
+
       <div class="flex flex-wrap items-center gap-3">
         <a href="averages.html" class="bg-stone-800 hover:bg-stone-700 border border-amber-700/50 text-amber-400 font-semibold px-4 py-2 rounded text-sm transition">
           Market Averages
@@ -107,338 +165,568 @@
     </section>
   </main>
 
+  <!-- Nerd Bird Radio Controller (Opt-In + Persistent Across Page Switches) -->
   <script>
-    const SUPABASE_URL = 'https://vblstrdfmromxozcbrdm.supabase.co';
-    const SUPABASE_ANON_KEY = 'sb_publishable_Vg7DY4FlzWeia9T5brINaA_5XHRLtJG';
-    const sb = window.supabase.createClient(SUPABASE_URL, SUPABASE_ANON_KEY);
+    (() => {
+      const PLAYLIST_ID = 'PLPvyOKWik3E8';
+      if (window.__NERD_BIRD_RADIO__) return;
 
-    const FLAG_HIDE_THRESHOLD = 3;
-    const LOCAL_FLAGS_KEY = 'arrakis_exchange_flagged_ids_v1';
-
-    const ITEMS = [
-      { id: 'spice_melange', name: 'Spice Melange', ticker: 'MLG' },
-      { id: 'spice_sand', name: 'Spice Sand', ticker: 'SND' },
-      { id: 'plastanium_ingot', name: 'Plastanium Ingot', ticker: 'PLST' },
-      { id: 'duraluminum_ingot', name: 'Duraluminum Ingot', ticker: 'DURL' },
-      { id: 'steel_ingot', name: 'Steel Ingot', ticker: 'STL' },
-      { id: 'aluminum_ingot', name: 'Aluminum Ingot', ticker: 'ALI' },
-      { id: 'copper_ingot', name: 'Copper Ingot', ticker: 'CPI' },
-      { id: 'iron_ingot', name: 'Iron Ingot', ticker: 'IRI' },
-      { id: 'titanium_ore', name: 'Titanium Ore', ticker: 'TIO' },
-      { id: 'stravidium_mass', name: 'Stravidium Mass', ticker: 'STR' },
-      { id: 'jasmium_crystal', name: 'Jasmium Crystal', ticker: 'JSM' },
-      { id: 'agave-seeds', name: 'Agave Seeds', ticker: 'AGAV' },
-      { id: 'aluminum_ore', name: 'Aluminum Ore', ticker: 'ALO' },
-      { id: 'basalt-stone', name: 'Basalt Stone', ticker: 'BSLT' },
-      { id: 'carbon_ore', name: 'Carbon Ore', ticker: 'CBO' },
-      { id: 'chromium-mass', name: 'Chromium Mass', ticker: 'CHRM' },
-      { id: 'copper_ore', name: 'Copper Ore', ticker: 'CPO' },
-      { id: 'erythrite-crystal', name: 'Erythrite Crystal', ticker: 'ERYT' },
-      { id: 'flour-sand', name: 'Flour Sand', ticker: 'FLRS' },
-      { id: 'glacial-ice', name: 'Glacial Ice', ticker: 'GLIC' },
-      { id: 'granite', name: 'Granite', ticker: 'GRNT' },
-      { id: 'iron_ore', name: 'Iron Ore', ticker: 'IRO' },
-      { id: 'plant_fiber', name: 'Plant Fiber', ticker: 'FBR' },
-      { id: 'salvaged-metal', name: 'Salvaged Metal', ticker: 'SLVG' },
-      { id: 'chromium-ingot', name: 'Chromium Ingot', ticker: 'CHRI' },
-      { id: 'cobalt_paste', name: 'Cobalt Paste', ticker: 'CBP' },
-      { id: 'deuterium', name: 'Deuterium', ticker: 'DEUT' },
-      { id: 'fuel_cell', name: 'Fuel Cell', ticker: 'FCL' },
-      { id: 'isotope-fuel-cell', name: 'Isotope Fuel Cell', ticker: 'ISFC' },
-      { id: 'large-vehicle-fuel-cell', name: 'Large Vehicle Fuel Cell', ticker: 'LVFC' },
-      { id: 'plastone', name: 'Plastone', ticker: 'PLS' },
-      { id: 'processed-ice', name: 'Processed Ice', ticker: 'PRIC' },
-      { id: 'silicone_block', name: 'Silicone Block', ticker: 'SLK' },
-      { id: 'spice-infused-fuel-cell', name: 'Spice-infused Fuel Cell', ticker: 'SPFC' },
-      { id: 'spice-residue', name: 'Spice Residue', ticker: 'SPRS' },
-      { id: 'diamondine_dust', name: 'Diamondine Dust', ticker: 'DMD' },
-      { id: 'spice-infused-aluminum-dust', name: 'Spice-infused Aluminum Dust', ticker: 'SPAL' },
-      { id: 'spice-infused-copper-dust', name: 'Spice-infused Copper Dust', ticker: 'SPCP' },
-      { id: 'spice-infused-duraluminum-dust', name: 'Spice-infused Duraluminum Dust', ticker: 'SPDU' },
-      { id: 'spice-infused-iron-dust', name: 'Spice-infused Iron Dust', ticker: 'SPIR' },
-      { id: 'spice-infused-plastanium-dust', name: 'Spice-infused Plastanium Dust', ticker: 'SPPL' },
-      { id: 'spice-infused-steel-dust', name: 'Spice-infused Steel Dust', ticker: 'SPST' },
-      { id: 'advanced-machinery', name: 'Advanced Machinery', ticker: 'ADVM' },
-      { id: 'advanced-servoks', name: 'Advanced Servoks', ticker: 'ADVS' },
-      { id: 'armor-plating', name: 'Armor Plating', ticker: 'ARMP' },
-      { id: 'bjondax-whale-fur', name: 'Bjondax Whale Fur', ticker: 'BJWF' },
-      { id: 'blade-parts', name: 'Blade Parts', ticker: 'BLDP' },
-      { id: 'calibrated-servoks', name: 'Calibrated Servoks', ticker: 'CALS' },
-      { id: 'carbide-blade-parts', name: 'Carbide Blade Parts', ticker: 'CBDP' },
-      { id: 'carbide-scraps', name: 'Carbide Scraps', ticker: 'CRBS' },
-      { id: 'cold-resistant-grease', name: 'Cold Resistant Grease', ticker: 'CRGR' },
-      { id: 'complex_machinery', name: 'Complex Machinery', ticker: 'CMX' },
-      { id: 'cryo-adapter', name: 'Cryo Adapter', ticker: 'CRYO' },
-      { id: 'emf-generator', name: 'EMF Generator', ticker: 'EMFG' },
-      { id: 'heating-coil', name: 'Heating Coil', ticker: 'HTCL' },
-      { id: 'holtzman_actuator', name: 'Holtzman Actuator', ticker: 'HLZ' },
-      { id: 'hydraulic-piston', name: 'Hydraulic Piston', ticker: 'HYDP' },
-      { id: 'industrial_pump', name: 'Industrial Pump', ticker: 'PMP' },
-      { id: 'industrial-thermocore', name: 'Industrial Thermocore', ticker: 'ITHC' },
-      { id: 'insulated-fabric', name: 'Insulated Fabric', ticker: 'INSF' },
-      { id: 'insulated-polymer-sheeting', name: 'Insulated Polymer Sheeting', ticker: 'IPSH' },
-      { id: 'irradiated-slag', name: 'Irradiated Slag', ticker: 'IRSL' },
-      { id: 'micro-sandwich-fabric', name: 'Micro-sandwich Fabric', ticker: 'MSWF' },
-      { id: 'military-power-regulator', name: 'Military Power Regulator', ticker: 'MLPR' },
-      { id: 'offworld-regis-compound', name: 'Offworld Regis Compound', ticker: 'ORGC' },
-      { id: 'overclocked-power-regulator', name: 'Overclocked Power Regulator', ticker: 'OCPR' },
-      { id: 'particle-capacitor', name: 'Particle Capacitor', ticker: 'PRTC' },
-      { id: 'plasteel-composite-armor-plating', name: 'Plasteel Composite Armor Plating', ticker: 'PCAP' },
-      { id: 'plasteel-composite-blade-parts', name: 'Plasteel Composite Blade Parts', ticker: 'PCBP' },
-      { id: 'plasteel-microflora-fiber', name: 'Plasteel Microflora Fiber', ticker: 'PMFF' },
-      { id: 'plasteel-plate', name: 'Plasteel Plate', ticker: 'PLSP' },
-      { id: 'ray-amplifier', name: 'Ray Amplifier', ticker: 'RAYA' },
-      { id: 'regis-component', name: 'Regis Component', ticker: 'RGSC' },
-      { id: 'sandtrout-leathers', name: 'Sandtrout Leathers', ticker: 'SDTL' },
-      { id: 'stillsuit-tubing', name: 'Stillsuit Tubing', ticker: 'STLT' },
-      { id: 'thermocore', name: 'Thermocore', ticker: 'THRC' },
-      { id: 'thermoelectric-cooler', name: 'Thermoelectric Cooler', ticker: 'THMC' },
-      { id: 'thermoweave', name: 'Thermoweave', ticker: 'THMW' },
-      { id: 'tri-forged-hydraulic-piston', name: 'Tri-Forged Hydraulic Piston', ticker: 'TFHP' }
-    ];
-
-    let allRows = [];
-    let selectedItemId = ITEMS[0].id;
-    let windowDays = 7;
-    let chartInstance = null;
-
-    function getLocalFlaggedIds() {
-      try {
-        return JSON.parse(localStorage.getItem(LOCAL_FLAGS_KEY) || '[]');
-      } catch {
-        return [];
-      }
-    }
-
-    function isFlaggedOut(row) {
-      if (Number(row.flag_count || 0) >= FLAG_HIDE_THRESHOLD) return true;
-      return getLocalFlaggedIds().includes(String(row.id));
-    }
-
-    function computeMedian(values) {
-      if (!values.length) return 0;
-      const sorted = [...values].sort((a, b) => a - b);
-      const mid = Math.floor(sorted.length / 2);
-      return sorted.length % 2 !== 0 ? Math.round(sorted[mid]) : Math.round((sorted[mid - 1] + sorted[mid]) / 2);
-    }
-
-    function setWindowDays(days) {
-      windowDays = days;
-      document.querySelectorAll('.win-btn').forEach(btn => {
-        const active = Number(btn.dataset.days) === days;
-        btn.className = active
-          ? 'win-btn px-3.5 py-2 rounded text-xs font-bold uppercase tracking-wider bg-amber-600 text-stone-950 transition'
-          : 'win-btn px-3.5 py-2 rounded text-xs font-bold uppercase tracking-wider bg-stone-800 text-stone-300 hover:bg-stone-700 transition';
-      });
-      refreshChart();
-    }
-
-    function selectCommodity(itemId) {
-      selectedItemId = itemId;
-      renderCommodityList();
-      refreshChart();
-    }
-
-    window.setWindowDays = setWindowDays;
-    window.selectCommodity = selectCommodity;
-
-    function getBucketKeyAndLabel(dateObj, days) {
-      if (days <= 14) {
-        const yyyy = dateObj.getFullYear();
-        const mm = String(dateObj.getMonth() + 1).padStart(2, '0');
-        const dd = String(dateObj.getDate()).padStart(2, '0');
-        return {
-          key: `${yyyy}-${mm}-${dd}`,
-          label: `${mm}/${dd}`
-        };
-      }
-      // For 1M and 3M, group into 3-day buckets so bars stay readable and stock-like
-      const bucketMs = 3 * 24 * 60 * 60 * 1000;
-      const idx = Math.floor(dateObj.getTime() / bucketMs);
-      const start = new Date(idx * bucketMs);
-      const mm = String(start.getMonth() + 1).padStart(2, '0');
-      const dd = String(start.getDate()).padStart(2, '0');
-      return {
-        key: `b-${idx}`,
-        label: `${mm}/${dd}`
+      const state = {
+        active: false,
+        muted: false,
+        drawerOpen: false,
+        trackIndex: 0
       };
-    }
 
-    function buildSeriesForItem(itemId, days, regionFilter) {
-      const cutoffMs = Date.now() - days * 24 * 60 * 60 * 1000;
-      const matching = allRows.filter(r => {
-        if (r.item_id !== itemId || isFlaggedOut(r)) return false;
-        const rowRegion = r.region || r.profiles?.region || 'NA';
-        if (regionFilter !== 'ALL' && rowRegion !== regionFilter) return false;
-        const createdMs = r.created_at ? new Date(r.created_at).getTime() : Date.now();
-        return !Number.isNaN(createdMs) && createdMs >= cutoffMs;
-      });
+      function buildEmbedSrc(autoplay, mute) {
+        const params = new URLSearchParams({
+          listType: 'playlist',
+          list: PLAYLIST_ID,
+          loop: '1',
+          rel: '0',
+          autoplay: autoplay ? '1' : '0',
+          mute: mute ? '1' : '0',
+          index: String(state.trackIndex)
+        });
+        return `https://www.youtube-nocookie.com/embed/videoseries?${params.toString()}`;
+      }
 
-      const buckets = new Map();
-      matching.forEach(r => {
-        const d = new Date(r.created_at);
-        const { key, label } = getBucketKeyAndLabel(d, days);
-        if (!buckets.has(key)) {
-          buckets.set(key, { key, label, prices: [] });
+      function ensureIframeMounted() {
+        const host = document.getElementById('nbrPlayerHost');
+        if (!host) return;
+        let iframe = host.querySelector('iframe');
+        if (!iframe) {
+          iframe = document.createElement('iframe');
+          iframe.id = 'nbrPlaylistIframe';
+          iframe.className = 'w-full h-full border-0 block';
+          iframe.title = 'Nerd Bird Radio — Dune Playlist';
+          iframe.allow = 'autoplay; encrypted-media';
+          iframe.referrerPolicy = 'strict-origin-when-cross-origin';
+          iframe.allowFullscreen = true;
+          iframe.src = buildEmbedSrc(false, state.muted);
+          host.appendChild(iframe);
         }
-        const price = Number(r.price_solari) || 0;
-        if (price > 0) buckets.get(key).prices.push(price);
+        return iframe;
+      }
+
+      function syncRadioUI() {
+        const led = document.getElementById('nbrLed');
+        const status = document.getElementById('nbrStatusText');
+        const toggleBtn = document.getElementById('nbrToggleBtn');
+        const muteBtn = document.getElementById('nbrMuteBtn');
+        const drawer = document.getElementById('nbrDrawer');
+
+        if (led) {
+          led.className = state.active
+            ? 'w-2 h-2 bg-red-500 border border-red-300 shrink-0 harkonnen-pulse transition'
+            : 'w-2 h-2 bg-stone-600 border border-stone-500 shrink-0 transition';
+        }
+        if (status) {
+          if (!state.active) {
+            status.textContent = 'Opt-In · Off';
+            status.className = 'text-[10px] text-stone-400 tracking-wide';
+          } else {
+            status.textContent = state.muted ? 'Streaming · Muted' : 'Streaming · Live Loop';
+            status.className = 'text-[10px] text-red-300 tracking-wide';
+          }
+        }
+        if (toggleBtn) toggleBtn.textContent = state.active ? 'Stop' : 'Play';
+        if (muteBtn) {
+          muteBtn.textContent = state.muted ? 'Unmute' : 'Mute';
+          muteBtn.className = state.muted
+            ? 'px-1.5 py-1 text-[10px] font-semibold uppercase rounded bg-red-950/70 text-red-200 border border-red-800/60 transition'
+            : 'px-1.5 py-1 text-[10px] font-semibold uppercase rounded bg-stone-900 hover:bg-stone-800 text-stone-300 border border-stone-700/70 transition';
+        }
+        if (drawer) drawer.classList.toggle('hidden', !state.drawerOpen);
+      }
+
+      window.nbrTogglePlay = function () {
+        state.active = !state.active;
+        const iframe = ensureIframeMounted();
+        if (iframe) iframe.src = buildEmbedSrc(state.active, state.muted);
+        syncRadioUI();
+      };
+
+      window.nbrToggleMute = function () {
+        state.muted = !state.muted;
+        if (state.active) {
+          const iframe = ensureIframeMounted();
+          if (iframe) iframe.src = buildEmbedSrc(true, state.muted);
+        }
+        syncRadioUI();
+      };
+
+      window.nbrToggleDrawer = function () {
+        state.drawerOpen = !state.drawerOpen;
+        if (state.drawerOpen) ensureIframeMounted();
+        syncRadioUI();
+      };
+
+      window.nbrNextTrack = function () {
+        state.trackIndex = (state.trackIndex + 1) % 50;
+        state.active = true;
+        state.drawerOpen = true;
+        const iframe = ensureIframeMounted();
+        if (iframe) iframe.src = buildEmbedSrc(true, state.muted);
+        syncRadioUI();
+      };
+
+      window.__NERD_BIRD_RADIO__ = { state, syncRadioUI };
+      syncRadioUI();
+    })();
+  </script>
+
+  <!-- Seamless Multi-Page Router -->
+  <script>
+    (() => {
+      if (window.__ARRAKIS_ROUTER_INSTALLED__) return;
+      window.__ARRAKIS_ROUTER_INSTALLED__ = true;
+
+      const MANAGED_PAGES = new Set(['index.html', 'overtime.html', 'averages.html']);
+
+      function normalizePageName(href) {
+        try {
+          const url = new URL(href, window.location.href);
+          if (url.origin !== window.location.origin) return null;
+          const parts = url.pathname.split('/').filter(Boolean);
+          const last = parts[parts.length - 1] || 'index.html';
+          return MANAGED_PAGES.has(last) ? last : null;
+        } catch {
+          return null;
+        }
+      }
+
+      function clearManagedTimers() {
+        if (Array.isArray(window.__PAGE_INTERVALS__)) {
+          window.__PAGE_INTERVALS__.forEach(id => clearInterval(id));
+        }
+        window.__PAGE_INTERVALS__ = [];
+        if (window.__OVER_TIME_CHART__ && typeof window.__OVER_TIME_CHART__.destroy === 'function') {
+          window.__OVER_TIME_CHART__.destroy();
+          window.__OVER_TIME_CHART__ = null;
+        }
+      }
+
+      async function navigateSeamless(targetUrl, push = true) {
+        const url = new URL(targetUrl, window.location.href);
+        const pageName = normalizePageName(url.href);
+        if (!pageName) {
+          window.location.href = url.href;
+          return;
+        }
+
+        try {
+          const res = await fetch(url.href, { cache: 'no-store' });
+          if (!res.ok) {
+            window.location.href = url.href;
+            return;
+          }
+          const htmlText = await res.text();
+          const parser = new DOMParser();
+          const doc = parser.parseFromString(htmlText, 'text/html');
+
+          clearManagedTimers();
+
+          const nextMain = doc.querySelector('main');
+          const currMain = document.querySelector('main');
+          if (nextMain && currMain) {
+            currMain.innerHTML = nextMain.innerHTML;
+            currMain.className = nextMain.className;
+          }
+
+          const nextTitle = doc.querySelector('title');
+          if (nextTitle) document.title = nextTitle.textContent;
+
+          if (push) window.history.pushState({ url: url.href }, '', url.href);
+
+          const scripts = [...doc.querySelectorAll('script')].filter(s => {
+            if (s.src && s.src.includes('tailwindcss.com')) return false;
+            if (s.src && s.src.includes('supabase-js')) return false;
+            if (s.src && s.src.includes('chart.umd.min.js')) return false;
+            if (s.src && s.src.includes('paypal.com/sdk/js')) return false;
+            const txt = s.textContent || '';
+            if (txt.includes('__NERD_BIRD_RADIO__') || txt.includes('__ARRAKIS_ROUTER_INSTALLED__')) return false;
+            return true;
+          });
+
+          for (const oldScript of scripts) {
+            if (oldScript.src) {
+              await new Promise(resolve => {
+                const existing = [...document.querySelectorAll('script')].find(el => el.src === oldScript.src);
+                if (existing) return resolve();
+                const sc = document.createElement('script');
+                sc.src = oldScript.src;
+                sc.onload = resolve;
+                sc.onerror = resolve;
+                document.body.appendChild(sc);
+              });
+            } else {
+              const sc = document.createElement('script');
+              sc.textContent = oldScript.textContent;
+              document.body.appendChild(sc);
+              sc.remove();
+            }
+          }
+
+          if (window.__NERD_BIRD_RADIO__) {
+            window.__NERD_BIRD_RADIO__.syncRadioUI();
+          }
+          window.scrollTo({ top: 0, behavior: 'instant' });
+        } catch {
+          window.location.href = url.href;
+        }
+      }
+
+      document.addEventListener('click', (e) => {
+        const anchor = e.target.closest('a[href]');
+        if (!anchor) return;
+        if (e.metaKey || e.ctrlKey || e.shiftKey || e.altKey || e.button !== 0) return;
+        const pageName = normalizePageName(anchor.href);
+        if (!pageName) return;
+        e.preventDefault();
+        navigateSeamless(anchor.href, true);
       });
 
-      const sortedBuckets = [...buckets.values()].sort((a, b) => a.key.localeCompare(b.key));
-      return sortedBuckets.map((b, i) => {
-        const median = computeMedian(b.prices);
-        const prevMedian = i > 0 ? sortedBuckets[i - 1].median : median;
-        const isUp = i === 0 ? true : median >= prevMedian;
-        b.median = median;
-        return {
-          label: b.label,
-          median,
-          samples: b.prices.length,
-          isUp,
-          diff: i > 0 ? median - prevMedian : 0,
-          diffPct: i > 0 && prevMedian > 0 ? (((median - prevMedian) / prevMedian) * 100).toFixed(1) : null
-        };
+      window.addEventListener('popstate', () => {
+        navigateSeamless(window.location.href, false);
       });
-    }
 
-    function renderCommodityList() {
-      const q = document.getElementById('commoditySearch').value.trim().toLowerCase();
-      const container = document.getElementById('commodityList');
-      const filtered = ITEMS.filter(i => !q || i.name.toLowerCase().includes(q) || i.ticker.toLowerCase().includes(q));
+      window.__ARRAKIS_NAVIGATE__ = navigateSeamless;
+    })();
+  </script>
 
-      container.innerHTML = filtered.map(item => {
-        const isSelected = item.id === selectedItemId;
-        return `
-          <button type="button" onclick="selectCommodity('${item.id}')" class="w-full px-4 py-2.5 text-left flex items-center justify-between gap-2 transition ${
-            isSelected ? 'bg-amber-950/60 border-l-2 border-amber-400 text-amber-300' : 'hover:bg-stone-800/50 text-stone-200'
-          }">
-            <span class="text-xs font-medium truncate">${item.name}</span>
-            <span class="text-[10px] font-bold px-1.5 py-0.5 rounded bg-stone-800 text-amber-400 shrink-0">${item.ticker}</span>
-          </button>
-        `;
-      }).join('');
-    }
+  <!-- Overtime Page Logic -->
+  <script>
+    (() => {
+      const SUPABASE_URL = 'https://vblstrdfmromxozcbrdm.supabase.co';
+      const SUPABASE_ANON_KEY = 'sb_publishable_Vg7DY4FlzWeia9T5brINaA_5XHRLtJG';
+      const sb = window.__ARRAKIS_SB__ || window.supabase.createClient(SUPABASE_URL, SUPABASE_ANON_KEY);
+      window.__ARRAKIS_SB__ = sb;
 
-    function refreshChart() {
-      const item = ITEMS.find(i => i.id === selectedItemId) || ITEMS[0];
-      const regionFilter = document.getElementById('filterRegion').value;
-      const series = buildSeriesForItem(item.id, windowDays, regionFilter);
+      const FLAG_HIDE_THRESHOLD = 3;
+      const LOCAL_FLAGS_KEY = 'arrakis_exchange_flagged_ids_v1';
 
-      const windowLabel = windowDays === 7 ? '7 days' : windowDays === 14 ? '14 days' : windowDays === 30 ? '1 month (30d)' : '3 months (90d)';
-      document.getElementById('selectedTitle').textContent = item.name;
-      document.getElementById('selectedTicker').textContent = item.ticker;
-      document.getElementById('selectedSubtitle').textContent = `Median price movement over the last ${windowLabel}`;
-      document.getElementById('itemDetailLink').href = `item.html?item=${encodeURIComponent(item.id)}`;
-      document.getElementById('bucketMetaLabel').textContent = windowDays <= 14 ? 'Daily median bars' : '3-day median bars';
+      const ITEMS = [
+        { id: 'spice_melange', name: 'Spice Melange', ticker: 'MLG' },
+        { id: 'spice_sand', name: 'Spice Sand', ticker: 'SND' },
+        { id: 'plastanium_ingot', name: 'Plastanium Ingot', ticker: 'PLST' },
+        { id: 'duraluminum_ingot', name: 'Duraluminum Ingot', ticker: 'DURL' },
+        { id: 'steel_ingot', name: 'Steel Ingot', ticker: 'STL' },
+        { id: 'aluminum_ingot', name: 'Aluminum Ingot', ticker: 'ALI' },
+        { id: 'copper_ingot', name: 'Copper Ingot', ticker: 'CPI' },
+        { id: 'iron_ingot', name: 'Iron Ingot', ticker: 'IRI' },
+        { id: 'titanium_ore', name: 'Titanium Ore', ticker: 'TIO' },
+        { id: 'stravidium_mass', name: 'Stravidium Mass', ticker: 'STR' },
+        { id: 'jasmium_crystal', name: 'Jasmium Crystal', ticker: 'JSM' },
+        { id: 'agave-seeds', name: 'Agave Seeds', ticker: 'AGAV' },
+        { id: 'aluminum_ore', name: 'Aluminum Ore', ticker: 'ALO' },
+        { id: 'basalt-stone', name: 'Basalt Stone', ticker: 'BSLT' },
+        { id: 'carbon_ore', name: 'Carbon Ore', ticker: 'CBO' },
+        { id: 'chromium-mass', name: 'Chromium Mass', ticker: 'CHRM' },
+        { id: 'copper_ore', name: 'Copper Ore', ticker: 'CPO' },
+        { id: 'erythrite-crystal', name: 'Erythrite Crystal', ticker: 'ERYT' },
+        { id: 'flour-sand', name: 'Flour Sand', ticker: 'FLRS' },
+        { id: 'glacial-ice', name: 'Glacial Ice', ticker: 'GLIC' },
+        { id: 'granite', name: 'Granite', ticker: 'GRNT' },
+        { id: 'iron_ore', name: 'Iron Ore', ticker: 'IRO' },
+        { id: 'plant_fiber', name: 'Plant Fiber', ticker: 'FBR' },
+        { id: 'salvaged-metal', name: 'Salvaged Metal', ticker: 'SLVG' },
+        { id: 'chromium-ingot', name: 'Chromium Ingot', ticker: 'CHRI' },
+        { id: 'cobalt_paste', name: 'Cobalt Paste', ticker: 'CBP' },
+        { id: 'deuterium', name: 'Deuterium', ticker: 'DEUT' },
+        { id: 'fuel_cell', name: 'Fuel Cell', ticker: 'FCL' },
+        { id: 'isotope-fuel-cell', name: 'Isotope Fuel Cell', ticker: 'ISFC' },
+        { id: 'large-vehicle-fuel-cell', name: 'Large Vehicle Fuel Cell', ticker: 'LVFC' },
+        { id: 'plastone', name: 'Plastone', ticker: 'PLS' },
+        { id: 'processed-ice', name: 'Processed Ice', ticker: 'PRIC' },
+        { id: 'silicone_block', name: 'Silicone Block', ticker: 'SLK' },
+        { id: 'spice-infused-fuel-cell', name: 'Spice-infused Fuel Cell', ticker: 'SPFC' },
+        { id: 'spice-residue', name: 'Spice Residue', ticker: 'SPRS' },
+        { id: 'diamondine_dust', name: 'Diamondine Dust', ticker: 'DMD' },
+        { id: 'spice-infused-aluminum-dust', name: 'Spice-infused Aluminum Dust', ticker: 'SPAL' },
+        { id: 'spice-infused-copper-dust', name: 'Spice-infused Copper Dust', ticker: 'SPCP' },
+        { id: 'spice-infused-duraluminum-dust', name: 'Spice-infused Duraluminum Dust', ticker: 'SPDU' },
+        { id: 'spice-infused-iron-dust', name: 'Spice-infused Iron Dust', ticker: 'SPIR' },
+        { id: 'spice-infused-plastanium-dust', name: 'Spice-infused Plastanium Dust', ticker: 'SPPL' },
+        { id: 'spice-infused-steel-dust', name: 'Spice-infused Steel Dust', ticker: 'SPST' },
+        { id: 'advanced-machinery', name: 'Advanced Machinery', ticker: 'ADVM' },
+        { id: 'advanced-servoks', name: 'Advanced Servoks', ticker: 'ADVS' },
+        { id: 'armor-plating', name: 'Armor Plating', ticker: 'ARMP' },
+        { id: 'bjondax-whale-fur', name: 'Bjondax Whale Fur', ticker: 'BJWF' },
+        { id: 'blade-parts', name: 'Blade Parts', ticker: 'BLDP' },
+        { id: 'calibrated-servoks', name: 'Calibrated Servoks', ticker: 'CALS' },
+        { id: 'carbide-blade-parts', name: 'Carbide Blade Parts', ticker: 'CBDP' },
+        { id: 'carbide-scraps', name: 'Carbide Scraps', ticker: 'CRBS' },
+        { id: 'cold-resistant-grease', name: 'Cold Resistant Grease', ticker: 'CRGR' },
+        { id: 'complex_machinery', name: 'Complex Machinery', ticker: 'CMX' },
+        { id: 'cryo-adapter', name: 'Cryo Adapter', ticker: 'CRYO' },
+        { id: 'emf-generator', name: 'EMF Generator', ticker: 'EMFG' },
+        { id: 'heating-coil', name: 'Heating Coil', ticker: 'HTCL' },
+        { id: 'holtzman_actuator', name: 'Holtzman Actuator', ticker: 'HLZ' },
+        { id: 'hydraulic-piston', name: 'Hydraulic Piston', ticker: 'HYDP' },
+        { id: 'industrial_pump', name: 'Industrial Pump', ticker: 'PMP' },
+        { id: 'industrial-thermocore', name: 'Industrial Thermocore', ticker: 'ITHC' },
+        { id: 'insulated-fabric', name: 'Insulated Fabric', ticker: 'INSF' },
+        { id: 'insulated-polymer-sheeting', name: 'Insulated Polymer Sheeting', ticker: 'IPSH' },
+        { id: 'irradiated-slag', name: 'Irradiated Slag', ticker: 'IRSL' },
+        { id: 'micro-sandwich-fabric', name: 'Micro-sandwich Fabric', ticker: 'MSWF' },
+        { id: 'military-power-regulator', name: 'Military Power Regulator', ticker: 'MLPR' },
+        { id: 'offworld-regis-compound', name: 'Offworld Regis Compound', ticker: 'ORGC' },
+        { id: 'overclocked-power-regulator', name: 'Overclocked Power Regulator', ticker: 'OCPR' },
+        { id: 'particle-capacitor', name: 'Particle Capacitor', ticker: 'PRTC' },
+        { id: 'plasteel-composite-armor-plating', name: 'Plasteel Composite Armor Plating', ticker: 'PCAP' },
+        { id: 'plasteel-composite-blade-parts', name: 'Plasteel Composite Blade Parts', ticker: 'PCBP' },
+        { id: 'plasteel-microflora-fiber', name: 'Plasteel Microflora Fiber', ticker: 'PMFF' },
+        { id: 'plasteel-plate', name: 'Plasteel Plate', ticker: 'PLSP' },
+        { id: 'ray-amplifier', name: 'Ray Amplifier', ticker: 'RAYA' },
+        { id: 'regis-component', name: 'Regis Component', ticker: 'RGSC' },
+        { id: 'sandtrout-leathers', name: 'Sandtrout Leathers', ticker: 'SDTL' },
+        { id: 'stillsuit-tubing', name: 'Stillsuit Tubing', ticker: 'STLT' },
+        { id: 'thermocore', name: 'Thermocore', ticker: 'THRC' },
+        { id: 'thermoelectric-cooler', name: 'Thermoelectric Cooler', ticker: 'THMC' },
+        { id: 'thermoweave', name: 'Thermoweave', ticker: 'THMW' },
+        { id: 'tri-forged-hydraulic-piston', name: 'Tri-Forged Hydraulic Piston', ticker: 'TFHP' }
+      ];
 
-      const latestEl = document.getElementById('latestPriceDisplay');
-      const changeEl = document.getElementById('changePctDisplay');
+      let allRows = [];
+      let selectedItemId = ITEMS[0].id;
+      let windowDays = 7;
 
-      if (!series.length) {
-        latestEl.textContent = 'No data';
-        changeEl.textContent = `No listings in ${windowLabel}`;
-        changeEl.className = 'text-xs font-semibold text-stone-400';
-      } else {
-        const first = series[0].median;
-        const last = series[series.length - 1].median;
-        const delta = last - first;
-        const pct = first > 0 ? ((delta / first) * 100).toFixed(1) : '0.0';
-        latestEl.textContent = `${last.toLocaleString()} Solari`;
-        if (series.length === 1) {
-          changeEl.textContent = `1 data point (${series[0].samples} sample${series[0].samples === 1 ? '' : 's'})`;
+      function getLocalFlaggedIds() {
+        try {
+          return JSON.parse(localStorage.getItem(LOCAL_FLAGS_KEY) || '[]');
+        } catch {
+          return [];
+        }
+      }
+
+      function isFlaggedOut(row) {
+        if (Number(row.flag_count || 0) >= FLAG_HIDE_THRESHOLD) return true;
+        return getLocalFlaggedIds().includes(String(row.id));
+      }
+
+      function computeMedian(values) {
+        if (!values.length) return 0;
+        const sorted = [...values].sort((a, b) => a - b);
+        const mid = Math.floor(sorted.length / 2);
+        return sorted.length % 2 !== 0 ? Math.round(sorted[mid]) : Math.round((sorted[mid - 1] + sorted[mid]) / 2);
+      }
+
+      function setWindowDays(days) {
+        windowDays = days;
+        document.querySelectorAll('.win-btn').forEach(btn => {
+          const active = Number(btn.dataset.days) === days;
+          btn.className = active
+            ? 'win-btn px-3.5 py-2 rounded text-xs font-bold uppercase tracking-wider bg-amber-600 text-stone-950 transition'
+            : 'win-btn px-3.5 py-2 rounded text-xs font-bold uppercase tracking-wider bg-stone-800 text-stone-300 hover:bg-stone-700 transition';
+        });
+        refreshChart();
+      }
+
+      function selectCommodity(itemId) {
+        selectedItemId = itemId;
+        renderCommodityList();
+        refreshChart();
+      }
+
+      window.setWindowDays = setWindowDays;
+      window.selectCommodity = selectCommodity;
+
+      function getBucketKeyAndLabel(dateObj, days) {
+        if (days <= 14) {
+          const yyyy = dateObj.getFullYear();
+          const mm = String(dateObj.getMonth() + 1).padStart(2, '0');
+          const dd = String(dateObj.getDate()).padStart(2, '0');
+          return { key: `${yyyy}-${mm}-${dd}`, label: `${mm}/${dd}` };
+        }
+        const bucketMs = 3 * 24 * 60 * 60 * 1000;
+        const idx = Math.floor(dateObj.getTime() / bucketMs);
+        const start = new Date(idx * bucketMs);
+        const mm = String(start.getMonth() + 1).padStart(2, '0');
+        const dd = String(start.getDate()).padStart(2, '0');
+        return { key: `b-${idx}`, label: `${mm}/${dd}` };
+      }
+
+      function buildSeriesForItem(itemId, days, regionFilter) {
+        const cutoffMs = Date.now() - days * 24 * 60 * 60 * 1000;
+        const matching = allRows.filter(r => {
+          if (r.item_id !== itemId || isFlaggedOut(r)) return false;
+          const rowRegion = r.region || r.profiles?.region || 'NA';
+          if (regionFilter !== 'ALL' && rowRegion !== regionFilter) return false;
+          const createdMs = r.created_at ? new Date(r.created_at).getTime() : Date.now();
+          return !Number.isNaN(createdMs) && createdMs >= cutoffMs;
+        });
+
+        const buckets = new Map();
+        matching.forEach(r => {
+          const d = new Date(r.created_at);
+          const { key, label } = getBucketKeyAndLabel(d, days);
+          if (!buckets.has(key)) buckets.set(key, { key, label, prices: [] });
+          const price = Number(r.price_solari) || 0;
+          if (price > 0) buckets.get(key).prices.push(price);
+        });
+
+        const sortedBuckets = [...buckets.values()].sort((a, b) => a.key.localeCompare(b.key));
+        return sortedBuckets.map((b, i) => {
+          const median = computeMedian(b.prices);
+          const prevMedian = i > 0 ? sortedBuckets[i - 1].median : median;
+          const isUp = i === 0 ? true : median >= prevMedian;
+          b.median = median;
+          return {
+            label: b.label,
+            median,
+            samples: b.prices.length,
+            isUp,
+            diff: i > 0 ? median - prevMedian : 0,
+            diffPct: i > 0 && prevMedian > 0 ? (((median - prevMedian) / prevMedian) * 100).toFixed(1) : null
+          };
+        });
+      }
+
+      function renderCommodityList() {
+        const q = (document.getElementById('commoditySearch')?.value || '').trim().toLowerCase();
+        const container = document.getElementById('commodityList');
+        if (!container) return;
+        const filtered = ITEMS.filter(i => !q || i.name.toLowerCase().includes(q) || i.ticker.toLowerCase().includes(q));
+
+        container.innerHTML = filtered.map(item => {
+          const isSelected = item.id === selectedItemId;
+          return `
+            <button type="button" onclick="selectCommodity('${item.id}')" class="w-full px-4 py-2.5 text-left flex items-center justify-between gap-2 transition ${
+              isSelected ? 'bg-amber-950/60 border-l-2 border-amber-400 text-amber-300' : 'hover:bg-stone-800/50 text-stone-200'
+            }">
+              <span class="text-xs font-medium truncate">${item.name}</span>
+              <span class="text-[10px] font-bold px-1.5 py-0.5 rounded bg-stone-800 text-amber-400 shrink-0">${item.ticker}</span>
+            </button>
+          `;
+        }).join('');
+      }
+
+      function refreshChart() {
+        const canvas = document.getElementById('priceBarChart');
+        if (!canvas || typeof Chart === 'undefined') return;
+
+        const item = ITEMS.find(i => i.id === selectedItemId) || ITEMS[0];
+        const regionFilter = document.getElementById('filterRegion')?.value || 'ALL';
+        const series = buildSeriesForItem(item.id, windowDays, regionFilter);
+
+        const windowLabel = windowDays === 7 ? '7 days' : windowDays === 14 ? '14 days' : windowDays === 30 ? '1 month (30d)' : '3 months (90d)';
+        document.getElementById('selectedTitle').textContent = item.name;
+        document.getElementById('selectedTicker').textContent = item.ticker;
+        document.getElementById('selectedSubtitle').textContent = `Median price movement over the last ${windowLabel}`;
+        document.getElementById('itemDetailLink').href = `item.html?item=${encodeURIComponent(item.id)}`;
+        document.getElementById('bucketMetaLabel').textContent = windowDays <= 14 ? 'Daily median bars' : '3-day median bars';
+
+        const latestEl = document.getElementById('latestPriceDisplay');
+        const changeEl = document.getElementById('changePctDisplay');
+
+        if (!series.length) {
+          latestEl.textContent = 'No data';
+          changeEl.textContent = `No listings in ${windowLabel}`;
           changeEl.className = 'text-xs font-semibold text-stone-400';
-        } else if (delta >= 0) {
-          changeEl.textContent = `▲ +${delta.toLocaleString()} (+${pct}%) across window`;
-          changeEl.className = 'text-xs font-semibold text-emerald-400';
         } else {
-          changeEl.textContent = `▼ ${delta.toLocaleString()} (${pct}%) across window`;
-          changeEl.className = 'text-xs font-semibold text-rose-400';
+          const first = series[0].median;
+          const last = series[series.length - 1].median;
+          const delta = last - first;
+          const pct = first > 0 ? ((delta / first) * 100).toFixed(1) : '0.0';
+          latestEl.textContent = `${last.toLocaleString()} Solari`;
+          if (series.length === 1) {
+            changeEl.textContent = `1 data point (${series[0].samples} sample${series[0].samples === 1 ? '' : 's'})`;
+            changeEl.className = 'text-xs font-semibold text-stone-400';
+          } else if (delta >= 0) {
+            changeEl.textContent = `▲ +${delta.toLocaleString()} (+${pct}%) across window`;
+            changeEl.className = 'text-xs font-semibold text-emerald-400';
+          } else {
+            changeEl.textContent = `▼ ${delta.toLocaleString()} (${pct}%) across window`;
+            changeEl.className = 'text-xs font-semibold text-rose-400';
+          }
         }
-      }
 
-      const ctx = document.getElementById('priceBarChart').getContext('2d');
-      if (chartInstance) {
-        chartInstance.destroy();
-      }
+        if (window.__OVER_TIME_CHART__) {
+          window.__OVER_TIME_CHART__.destroy();
+        }
 
-      chartInstance = new Chart(ctx, {
-        type: 'bar',
-        data: {
-          labels: series.map(p => p.label),
-          datasets: [{
-            label: `${item.ticker} Median (Solari)`,
-            data: series.map(p => p.median),
-            backgroundColor: series.map(p => p.isUp ? 'rgba(16, 185, 129, 0.75)' : 'rgba(244, 63, 94, 0.75)'),
-            borderColor: series.map(p => p.isUp ? 'rgb(52, 211, 153)' : 'rgb(251, 113, 133)'),
-            borderWidth: 1.5,
-            borderRadius: 4
-          }]
-        },
-        options: {
-          responsive: true,
-          maintainAspectRatio: false,
-          animation: { duration: 250 },
-          plugins: {
-            legend: { display: false },
-            tooltip: {
-              backgroundColor: '#1c1917',
-              titleColor: '#fbbf24',
-              bodyColor: '#e7e5e4',
-              borderColor: '#44403c',
-              borderWidth: 1,
-              callbacks: {
-                afterLabel: (context) => {
-                  const pt = series[context.dataIndex];
-                  const lines = [`Samples: ${pt.samples}`];
-                  if (pt.diffPct !== null) {
-                    const sign = pt.diff >= 0 ? '+' : '';
-                    lines.push(`vs prev bar: ${sign}${pt.diff.toLocaleString()} (${sign}${pt.diffPct}%)`);
+        window.__OVER_TIME_CHART__ = new Chart(canvas.getContext('2d'), {
+          type: 'bar',
+          data: {
+            labels: series.map(p => p.label),
+            datasets: [{
+              label: `${item.ticker} Median (Solari)`,
+              data: series.map(p => p.median),
+              backgroundColor: series.map(p => p.isUp ? 'rgba(16, 185, 129, 0.75)' : 'rgba(244, 63, 94, 0.75)'),
+              borderColor: series.map(p => p.isUp ? 'rgb(52, 211, 153)' : 'rgb(251, 113, 133)'),
+              borderWidth: 1.5,
+              borderRadius: 4
+            }]
+          },
+          options: {
+            responsive: true,
+            maintainAspectRatio: false,
+            animation: { duration: 250 },
+            plugins: {
+              legend: { display: false },
+              tooltip: {
+                backgroundColor: '#1c1917',
+                titleColor: '#fbbf24',
+                bodyColor: '#e7e5e4',
+                borderColor: '#44403c',
+                borderWidth: 1,
+                callbacks: {
+                  afterLabel: (context) => {
+                    const pt = series[context.dataIndex];
+                    const lines = [`Samples: ${pt.samples}`];
+                    if (pt.diffPct !== null) {
+                      const sign = pt.diff >= 0 ? '+' : '';
+                      lines.push(`vs prev bar: ${sign}${pt.diff.toLocaleString()} (${sign}${pt.diffPct}%)`);
+                    }
+                    return lines;
                   }
-                  return lines;
+                }
+              }
+            },
+            scales: {
+              x: {
+                grid: { color: 'rgba(68, 64, 60, 0.25)' },
+                ticks: { color: '#a8a29e', font: { size: 11 } }
+              },
+              y: {
+                beginAtZero: false,
+                grid: { color: 'rgba(68, 64, 60, 0.35)' },
+                ticks: {
+                  color: '#a8a29e',
+                  font: { size: 11 },
+                  callback: (val) => Number(val).toLocaleString()
                 }
               }
             }
-          },
-          scales: {
-            x: {
-              grid: { color: 'rgba(68, 64, 60, 0.25)' },
-              ticks: { color: '#a8a29e', font: { size: 11 } }
-            },
-            y: {
-              beginAtZero: false,
-              grid: { color: 'rgba(68, 64, 60, 0.35)' },
-              ticks: {
-                color: '#a8a29e',
-                font: { size: 11 },
-                callback: (val) => Number(val).toLocaleString()
-              }
-            }
           }
+        });
+      }
+
+      window.refreshChart = refreshChart;
+
+      async function loadRows() {
+        const cutoffIso = new Date(Date.now() - 90 * 24 * 60 * 60 * 1000).toISOString();
+        let { data, error } = await sb
+          .from('listings')
+          .select('*, profiles(region, world_name)')
+          .gte('created_at', cutoffIso);
+
+        if (error) {
+          ({ data, error } = await sb.from('listings').select('*, profiles(region, world_name)'));
         }
-      });
-    }
 
-    async function loadRows() {
-      const cutoffIso = new Date(Date.now() - 90 * 24 * 60 * 60 * 1000).toISOString();
-      let { data, error } = await sb
-        .from('listings')
-        .select('*, profiles(region, world_name)')
-        .gte('created_at', cutoffIso);
-
-      if (error) {
-        ({ data, error } = await sb.from('listings').select('*, profiles(region, world_name)'));
+        if (!error && data) {
+          allRows = data;
+          refreshChart();
+        }
       }
 
-      if (!error && data) {
-        allRows = data;
-        refreshChart();
-      }
-    }
-
-    renderCommodityList();
-    loadRows();
-    setInterval(loadRows, 30000);
+      renderCommodityList();
+      loadRows();
+      window.__PAGE_INTERVALS__ = window.__PAGE_INTERVALS__ || [];
+      window.__PAGE_INTERVALS__.push(setInterval(loadRows, 30000));
+    })();
   </script>
 </body>
 </html>
