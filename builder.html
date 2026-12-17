@@ -7,7 +7,7 @@
   <script src="https://cdn.tailwindcss.com"></script>
   <style>
     .tree-canvas {
-      background:
+      background:f
         radial-gradient(circle at 50% 25%, rgba(217, 119, 6, 0.08), transparent 55%),
         linear-gradient(180deg, rgba(16, 16, 22, 0.96) 0%, rgba(10, 10, 14, 0.99) 100%);
     }
@@ -2429,14 +2429,29 @@
       { cat: 'heavy_weapons', id: 'b1c4_unique_lmg1',          name: "Borderspitter" },
       { cat: 'heavy_weapons', id: 'flamethrower_prototype_2',  name: "Glasser" },
 
-      // ---- Rifles (names only so far) ----
-      { cat: 'rifles', id: 'b1c4_unique_harkar1',              name: "Bewt's Retinue" },
-      { cat: 'rifles', id: 'b1c4_unique_smugdmr1',             name: "Blind Fury" },
-      { cat: 'rifles', id: 'b1c6_unique_smugdmr1',             name: "Clean Harvest" },
-      { cat: 'rifles', id: 'b1c6_unique_harkar1',              name: "Consequence" },
-      { cat: 'rifles', id: 'longrifle_unique_poison_06',       name: "Dunewatcher" },
-      { cat: 'rifles', id: 'uniquear6_electric',               name: "Experimental Lightning Gun" },
-      { cat: 'rifles', id: 'uniquear_burst_06',                name: "Indara's Lullaby" },
+      // ---- Rifles (full stats) ----
+      { cat: 'rifles', id: 'b1c4_unique_harkar1',        name: "Bewt's Retinue",
+        dmgType: 0, fireMode: 0, dmg: 70.1,  shieldDmg: 24,   clip: 40,   reload: 1.7, rof: 387, dps: 452.3, effDps: 354.9, range: 48, accuracy: 0.4, stability: 0.1, power: null },
+      { cat: 'rifles', id: 'b1c4_unique_smugdmr1',       name: "Blind Fury",
+        dmgType: 0, fireMode: 0, dmg: 235.6, shieldDmg: 121,  clip: 5,    reload: 1.9, rof: 95,  dps: 374,   effDps: 233.3, range: 88, accuracy: 0.2, stability: 8.8, power: null },
+      { cat: 'rifles', id: 'b1c6_unique_smugdmr1',       name: "Clean Harvest",
+        dmgType: 0, fireMode: 0, dmg: 179.9, shieldDmg: 52,   clip: 8,    reload: 1.9, rof: 187, dps: 562.2, effDps: 322.7, range: 75, accuracy: 0.1, stability: 9.8, power: null },
+      { cat: 'rifles', id: 'b1c6_unique_harkar1',        name: "Consequence",
+        dmgType: 0, fireMode: 0, dmg: 89.9,  shieldDmg: 33,   clip: 18,   reload: 1.7, rof: 279, dps: 418.1, effDps: 290.5, range: 50, accuracy: 0.4, stability: 1.2, power: null },
+      { cat: 'rifles', id: 'longrifle_unique_poison_06', name: "Dunewatcher",
+        dmgType: 0, fireMode: 0, dmg: 346.1, shieldDmg: 121,  clip: 2,    reload: 2,   rof: 77,  dps: 449.5, effDps: 195.5, range: 75, accuracy: 0.1, stability: 9.8, power: null },
+      { cat: 'rifles', id: 'uniquear6_electric',         name: "Experimental Lightning Gun",
+        dmgType: 0, fireMode: 0, dmg: 96.8,  shieldDmg: 58,   clip: null, reload: 1.7, rof: 193, dps: 312.3, effDps: null,  range: 50, accuracy: 0.4, stability: 0.7, power: 40 },
+      { cat: 'rifles', id: 'uniquear_burst_06',          name: "Indara's Lullaby",
+        dmgType: 0, fireMode: 0, dmg: 52.2,  shieldDmg: 16,   clip: 30,   reload: 1.7, rof: 193, dps: 168.4, effDps: 142.4, range: 50, accuracy: 0.4, stability: 0.7, power: null },
+      { cat: 'rifles', id: 'rifle_unique_melenas_chorus', name: "Melena's Chorus",
+        dmgType: 0, fireMode: 0, dmg: 88.8,  shieldDmg: 30,   clip: 60,   reload: 1.7, rof: 315, dps: 467.4, effDps: 322.9, range: 50, accuracy: 0.4, stability: 0.8, power: null },
+      { cat: 'rifles', id: 'rifle_unique_regis_tripleshot', name: "Regis Tripleshot Repeating Rifle",
+        dmgType: 0, fireMode: 0, dmg: 358.5, shieldDmg: 84,   clip: 9,    reload: 1.8, rof: 120, dps: 717,   effDps: 325.9, range: 68, accuracy: 0.8, stability: 9.3, power: null },
+      { cat: 'rifles', id: 'rifle_unique_salusan_vengeance', name: "Salusan Vengeance",
+        dmgType: 0, fireMode: 0, dmg: 90.4,  shieldDmg: 30.2, clip: 45,   reload: 1.7, rof: 307, dps: 463.6, effDps: 293.2, range: 52, accuracy: 0.4, stability: 1.4, power: null },
+      { cat: 'rifles', id: 'rifle_unique_angry_adder',   name: "The Angry Adder",
+        dmgType: 0, fireMode: 0, dmg: 85.5,  shieldDmg: 28,   clip: 20,   reload: 1.7, rof: 333, dps: 475,   effDps: 322.6, range: 48, accuracy: 0.4, stability: 0.1, power: null },
 
       // ---- Scatterguns (full stats) ----
       // Ranged fields: dmg = damage per shot, shieldDmg = shield damage per shot, clip (ammo units), reload (s),
