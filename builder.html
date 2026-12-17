@@ -22,8 +22,8 @@
       transform: scale(1.06);
     }
     .shape-circle {
-      width: 54px;
-      height: 54px;
+      width: 52px;
+      height: 52px;
       border-radius: 9999px;
     }
     .shape-diamond {
@@ -43,18 +43,32 @@
       height: 54px;
       clip-path: polygon(30% 0%, 70% 0%, 100% 30%, 100% 70%, 70% 100%, 30% 100%, 0% 70%, 0% 30%);
     }
-    .pip {
-      width: 7px;
-      height: 7px;
-      transform: rotate(45deg);
-      border: 1px solid rgba(217, 119, 6, 0.65);
-      background: transparent;
-      transition: background-color 140ms ease, border-color 140ms ease, box-shadow 140ms ease;
+    .capstone-halo {
+      position: relative;
+      display: flex;
+      align-items: center;
+      justify-content: center;
+      width: 82px;
+      height: 82px;
     }
-    .pip-filled {
-      background: #fbbf24;
-      border-color: #fde68a;
-      box-shadow: 0 0 6px rgba(251, 191, 36, 0.7);
+    .capstone-halo::before,
+    .capstone-halo::after {
+      content: "";
+      position: absolute;
+      inset: 10px;
+      border: 1px solid rgba(148, 163, 184, 0.25);
+      pointer-events: none;
+    }
+    .capstone-halo::before {
+      transform: rotate(45deg);
+    }
+    .capstone-halo::after {
+      inset: 6px;
+      border-color: rgba(217, 119, 6, 0.28);
+    }
+    .capstone-unlocked::before,
+    .capstone-unlocked::after {
+      border-color: rgba(251, 191, 36, 0.65);
     }
     input[type="range"].spec-slider {
       accent-color: #d97706;
@@ -122,7 +136,7 @@
         </div>
 
         <!-- 3 Sub-Trees Side by Side -->
-        <div id="subTreesGrid" class="grid grid-cols-1 md:grid-cols-3 gap-6"></div>
+        <div id="subTreesGrid" class="grid grid-cols-1 md:grid-cols-3 gap-5"></div>
 
         <!-- Abilities (Q, X, C) & Techniques Bar -->
         <div class="pt-4 border-t border-amber-900/30 grid grid-cols-1 sm:grid-cols-2 gap-6 text-center">
@@ -336,350 +350,360 @@
     }
 
     const STAT_META = {
-      all_damage_pct:            { group: 'damage',  label: 'Combat Spec Damage',       suffix: '%',  color: 'text-amber-400' },
-      ranged_dmg_pct:            { group: 'damage',  label: 'Ranged Damage',            suffix: '%',  color: 'text-amber-300' },
-      disruptor_dmg_pct:         { group: 'damage',  label: 'Disruptor Damage',         suffix: '%',  color: 'text-cyan-400' },
-      body_dmg_pct:              { group: 'damage',  label: 'Body Damage',              suffix: '%',  color: 'text-amber-200' },
-      headshot_dmg_pct:          { group: 'damage',  label: 'Headshot Damage',          suffix: '%',  color: 'text-yellow-300' },
-      scattergun_dmg_pct:        { group: 'damage',  label: 'Scatter Gun Damage',       suffix: '%',  color: 'text-orange-400' },
-      heavy_weapon_dmg_pct:      { group: 'damage',  label: 'Heavy Weapon Damage',      suffix: '%',  color: 'text-amber-300' },
-      heavy_dmg_pct:             { group: 'damage',  label: 'Heavy Attack Damage',      suffix: '%',  color: 'text-amber-200' },
-      melee_dmg_pct:             { group: 'damage',  label: 'Melee / Blade Damage',     suffix: '%',  color: 'text-rose-400' },
-      shield_dmg_pct:            { group: 'damage',  label: 'Shield Damage',            suffix: '%',  color: 'text-sky-400' },
-      dot_dmg_pct:               { group: 'damage',  label: 'DoT / Bleed / Poison',     suffix: '%',  color: 'text-lime-400' },
-      crit_dmg_pct:              { group: 'damage',  label: 'Crit / Weakspot Dmg',      suffix: '%',  color: 'text-yellow-300' },
-      off_balance_dmg_pct:       { group: 'damage',  label: 'Off-Balance Damage',       suffix: '%',  color: 'text-orange-300' },
+      all_damage_pct:             { group: 'damage',  label: 'Combat Spec Damage',        suffix: '%',  color: 'text-amber-400' },
+      ranged_dmg_pct:             { group: 'damage',  label: 'Ranged Damage',             suffix: '%',  color: 'text-amber-300' },
+      disruptor_dmg_pct:          { group: 'damage',  label: 'Disruptor Damage',          suffix: '%',  color: 'text-cyan-400' },
+      body_dmg_pct:               { group: 'damage',  label: 'Body Damage',               suffix: '%',  color: 'text-amber-200' },
+      headshot_dmg_pct:           { group: 'damage',  label: 'Headshot Damage',           suffix: '%',  color: 'text-yellow-300' },
+      scattergun_dmg_pct:         { group: 'damage',  label: 'Scattergun Damage',         suffix: '%',  color: 'text-orange-400' },
+      heavy_weapon_dmg_pct:       { group: 'damage',  label: 'Heavy Weapon Damage',       suffix: '%',  color: 'text-amber-300' },
+      heavy_dmg_pct:              { group: 'damage',  label: 'Heavy Attack Damage',       suffix: '%',  color: 'text-amber-200' },
+      melee_dmg_pct:              { group: 'damage',  label: 'Melee / Blade Damage',      suffix: '%',  color: 'text-rose-400' },
+      shield_dmg_pct:             { group: 'damage',  label: 'Shield Damage',             suffix: '%',  color: 'text-sky-400' },
+      dot_dmg_pct:                { group: 'damage',  label: 'DoT / Bleed / Poison',      suffix: '%',  color: 'text-lime-400' },
+      crit_dmg_pct:               { group: 'damage',  label: 'Crit / Weakspot Dmg',       suffix: '%',  color: 'text-yellow-300' },
+      off_balance_dmg_pct:        { group: 'damage',  label: 'Off-Balance Damage',        suffix: '%',  color: 'text-orange-300' },
 
-      max_health_flat:           { group: 'defense', label: 'Max Health',               suffix: '',   color: 'text-emerald-400' },
-      armor_flat:                { group: 'defense', label: 'Armor Rating',             suffix: '',   color: 'text-emerald-300' },
-      damage_reduction_pct:      { group: 'defense', label: 'Damage Reduction',         suffix: '%',  color: 'text-emerald-200' },
-      block_mitigation_pct:      { group: 'defense', label: 'Block Mitigation',         suffix: '%',  color: 'text-teal-300' },
-      slow_resist_pct:           { group: 'defense', label: 'Slow Resistance',          suffix: '%',  color: 'text-cyan-300' },
-      cold_protection_flat:      { group: 'defense', label: 'Cold Protection',          suffix: '',   color: 'text-sky-300' },
-      heat_resist_pct:           { group: 'defense', label: 'Heat / Sun Resist',        suffix: '%',  color: 'text-orange-400' },
-      toxin_resist_pct:          { group: 'defense', label: 'Toxin / Gas Resist',       suffix: '%',  color: 'text-purple-400' },
-      shock_resist_pct:          { group: 'defense', label: 'Shock / Energy Resist',    suffix: '%',  color: 'text-cyan-400' },
+      max_health_flat:            { group: 'defense', label: 'Max Health',                suffix: '',   color: 'text-emerald-400' },
+      armor_flat:                 { group: 'defense', label: 'Armor Rating',              suffix: '',   color: 'text-emerald-300' },
+      damage_reduction_pct:       { group: 'defense', label: 'Damage Reduction',          suffix: '%',  color: 'text-emerald-200' },
+      block_mitigation_pct:       { group: 'defense', label: 'Block Mitigation',          suffix: '%',  color: 'text-teal-300' },
+      slow_resist_pct:            { group: 'defense', label: 'Slow Resistance',           suffix: '%',  color: 'text-cyan-300' },
+      cold_protection_flat:       { group: 'defense', label: 'Cold Protection',           suffix: '',   color: 'text-sky-300' },
+      heat_resist_pct:            { group: 'defense', label: 'Heat / Sun Resist',         suffix: '%',  color: 'text-orange-400' },
+      toxin_resist_pct:           { group: 'defense', label: 'Toxin / Gas Resist',        suffix: '%',  color: 'text-purple-400' },
+      shock_resist_pct:           { group: 'defense', label: 'Shock / Energy Resist',     suffix: '%',  color: 'text-cyan-400' },
 
-      heavy_move_penalty_red_pct:{ group: 'utility', label: 'Heavy Move Penalty Red.',  suffix: '%',  color: 'text-amber-300' },
-      durability_loss_red_pct:   { group: 'utility', label: 'Weapon Durability Loss Red.',suffix: '%',color: 'text-emerald-300' },
-      repair_max_dur_loss_red_pct:{ group: 'utility', label: 'Repair Max Dur. Loss Red.',suffix: '%',color: 'text-teal-300' },
-      stamina_pool_pct:          { group: 'utility', label: 'Max Stamina (%)',          suffix: '%',  color: 'text-sky-300' },
-      stamina_pool_flat:         { group: 'utility', label: 'Max Stamina',              suffix: '',   color: 'text-sky-200' },
-      stamina_regen_pct:         { group: 'utility', label: 'Stamina Regen',            suffix: '%',  color: 'text-indigo-300' },
-      cooldown_red_pct:          { group: 'utility', label: 'Cooldown Reduction',       suffix: '%',  color: 'text-amber-200' },
-      mobility_pct:              { group: 'utility', label: 'Suspensor / Movement',     suffix: '%',  color: 'text-stone-200' },
-      prescience_duration_pct:   { group: 'utility', label: 'Prescience Duration',    suffix: '%',  color: 'text-fuchsia-300' },
-      ice_mining_yield_pct:      { group: 'utility', label: 'Ice Mining Yield',         suffix: '%',  color: 'text-cyan-200' },
-      vendor_sell_pct:           { group: 'utility', label: 'Vendor Sell Price',        suffix: '%',  color: 'text-amber-300' }
+      heavy_move_penalty_red_pct: { group: 'utility', label: 'Heavy Move Penalty Red.',   suffix: '%',  color: 'text-amber-300' },
+      durability_loss_red_pct:    { group: 'utility', label: 'Weapon Durability Loss Red.',suffix: '%', color: 'text-emerald-300' },
+      repair_max_dur_loss_red_pct:{ group: 'utility', label: 'Repair Max Dur. Loss Red.', suffix: '%', color: 'text-teal-300' },
+      stamina_pool_pct:           { group: 'utility', label: 'Max Stamina (%)',           suffix: '%',  color: 'text-sky-300' },
+      stamina_pool_flat:          { group: 'utility', label: 'Max Stamina',               suffix: '',   color: 'text-sky-200' },
+      stamina_regen_pct:          { group: 'utility', label: 'Stamina Regen',             suffix: '%',  color: 'text-indigo-300' },
+      cooldown_red_pct:           { group: 'utility', label: 'Cooldown Reduction',        suffix: '%',  color: 'text-amber-200' },
+      mobility_pct:               { group: 'utility', label: 'Suspensor / Movement',      suffix: '%',  color: 'text-stone-200' },
+      prescience_duration_pct:    { group: 'utility', label: 'Prescience Duration',     suffix: '%',  color: 'text-fuchsia-300' },
+      ice_mining_yield_pct:       { group: 'utility', label: 'Ice Mining Yield',          suffix: '%',  color: 'text-cyan-200' },
+      vendor_sell_pct:            { group: 'utility', label: 'Vendor Sell Price',         suffix: '%',  color: 'text-amber-300' }
     };
 
+    // Coordinate-based sub-trees:
+    // col: 1..6 (0.5 steps allowed for staggered centers), row: 1..9
+    // links: [[fromNodeId, toNodeId], ...]
     const TREE_DATA = {
       trooper: [
         {
           title: 'Gunnery',
-          rows: [
-            // Top / Capstone node
-            [{ id: 'tr_g_top', name: 'Gunnery Capstone (TBD)', type: 'passive', shape: 'octagon', maxRank: 3, stats: {} }],
-            // Up-left & right upper tier
-            [
-              { id: 'tr_g_energy_capsule', name: 'Energy Capsule', type: 'passive', shape: 'circle', maxRank: 3, stats: { ranged_dmg_pct: 35 } },
-              { id: 'tr_g_gunsmith', name: 'Gunsmith', type: 'passive', shape: 'circle', maxRank: 3, stats: { repair_max_dur_loss_red_pct: 15 } }
-            ],
-            // Left-up, middle, right tier
-            [
-              { id: 'tr_g_heavy_weapon_dmg', name: 'Heavy Weapon Damage', type: 'passive', shape: 'circle', maxRank: 3, stats: { heavy_weapon_dmg_pct: 5 } },
-              { id: 'tr_g_field_maint', name: 'Field Maintenance', type: 'passive', shape: 'circle', maxRank: 3, stats: { durability_loss_red_pct: 5 } },
-              { id: 'tr_g_scattergun_dmg', name: 'Scatter Gun Damage', type: 'passive', shape: 'circle', maxRank: 3, stats: { scattergun_dmg_pct: 5 } }
-            ],
-            // Lower-middle tier (left-up, right-up, right)
-            [
-              { id: 'tr_g_disruptor_dmg', name: 'Disruptor Damage', type: 'passive', shape: 'circle', maxRank: 3, stats: { disruptor_dmg_pct: 5 } },
-              { id: 'tr_g_center_of_mass', name: 'Center of Mass', type: 'passive', shape: 'circle', maxRank: 3, stats: { body_dmg_pct: 10, headshot_dmg_pct: -25, melee_dmg_pct: 10, shield_dmg_pct: 10 } },
-              { id: 'tr_g_heavy_agility', name: 'Heavy Weapon Agility', type: 'passive', shape: 'circle', maxRank: 3, stats: { heavy_move_penalty_red_pct: 60 } }
-            ],
-            // Very bottom node
-            [
-              { id: 'tr_g_ranged_dmg', name: 'Ranged Damage', type: 'passive', shape: 'circle', maxRank: 3, stats: { ranged_dmg_pct: 3 } }
-            ]
+          cols: 6,
+          rowsCount: 9,
+          nodes: [
+            { id: 'tr_g_ranged_dmg', name: 'Ranged Damage', type: 'passive', shape: 'circle', col: 3.5, row: 8.4, maxRank: 3, stats: { ranged_dmg_pct: 3 } },
+            { id: 'tr_g_disruptor_dmg', name: 'Disruptor Damage', type: 'passive', shape: 'circle', col: 2.3, row: 6.8, maxRank: 3, stats: { disruptor_dmg_pct: 5 } },
+            { id: 'tr_g_center_of_mass', name: 'Center of Mass', type: 'passive', shape: 'octagon', col: 4.7, row: 6.8, maxRank: 3, stats: { body_dmg_pct: 10, headshot_dmg_pct: -25, melee_dmg_pct: 10, shield_dmg_pct: 10 } },
+            { id: 'tr_g_heavy_agility', name: 'Heavy Weapon Agility', type: 'passive', shape: 'octagon', col: 1.2, row: 5.0, maxRank: 3, stats: { heavy_move_penalty_red_pct: 60 } },
+            { id: 'tr_g_scattergun_dmg', name: 'Scattergun Damage', type: 'passive', shape: 'circle', col: 3.5, row: 5.0, maxRank: 3, stats: { scattergun_dmg_pct: 5 } },
+            { id: 'tr_g_field_maint', name: 'Field Maintenance', type: 'passive', shape: 'circle', col: 5.6, row: 5.0, maxRank: 3, stats: { durability_loss_red_pct: 5 } },
+            { id: 'tr_g_heavy_weapon_dmg', name: 'Heavy Weapon Damage', type: 'passive', shape: 'circle', col: 2.3, row: 3.2, maxRank: 3, stats: { heavy_weapon_dmg_pct: 5 } },
+            { id: 'tr_g_gunsmith', name: 'Gunsmith', type: 'passive', shape: 'circle', col: 4.7, row: 3.2, maxRank: 3, stats: { repair_max_dur_loss_red_pct: 15 } },
+            { id: 'tr_g_energy_capsule', name: 'Energy Capsule', type: 'passive', shape: 'diamond', capstone: true, col: 3.5, row: 1.4, maxRank: 1, stats: { ranged_dmg_pct: 35 } }
+          ],
+          links: [
+            ['tr_g_ranged_dmg', 'tr_g_disruptor_dmg'],
+            ['tr_g_ranged_dmg', 'tr_g_center_of_mass'],
+            ['tr_g_disruptor_dmg', 'tr_g_heavy_agility'],
+            ['tr_g_disruptor_dmg', 'tr_g_scattergun_dmg'],
+            ['tr_g_center_of_mass', 'tr_g_scattergun_dmg'],
+            ['tr_g_center_of_mass', 'tr_g_field_maint'],
+            ['tr_g_heavy_agility', 'tr_g_heavy_weapon_dmg'],
+            ['tr_g_scattergun_dmg', 'tr_g_heavy_weapon_dmg'],
+            ['tr_g_scattergun_dmg', 'tr_g_gunsmith'],
+            ['tr_g_field_maint', 'tr_g_gunsmith'],
+            ['tr_g_heavy_weapon_dmg', 'tr_g_energy_capsule'],
+            ['tr_g_gunsmith', 'tr_g_energy_capsule']
           ]
         },
         {
           title: 'Suspensor Training',
-          rows: [
-            [{ id: 'tr_s1', name: 'Suspensor Burst', type: 'ability', shape: 'diamond', maxRank: 3, stats: { mobility_pct: 6, stamina_pool_pct: 4 } }],
-            [
-              { id: 'tr_s2', name: 'Aerial Stability', type: 'passive', shape: 'circle', maxRank: 3, stats: { mobility_pct: 5 } },
-              { id: 'tr_s3', name: 'Airborne Technique', type: 'technique', shape: 'diamond', maxRank: 3, stats: { stamina_regen_pct: 6 } }
-            ],
-            [
-              { id: 'tr_s4', name: 'Suspension Control', type: 'passive', shape: 'circle', maxRank: 3, stats: { damage_reduction_pct: 3, mobility_pct: 4 } }
-            ],
-            [
-              { id: 'tr_s5', name: 'Glide Sprint', type: 'passive', shape: 'diamond', maxRank: 3, stats: { mobility_pct: 7 } },
-              { id: 'tr_s6', name: 'Featherfall Technique', type: 'technique', shape: 'diamond', maxRank: 3, stats: { damage_reduction_pct: 4 } }
-            ],
-            [
-              { id: 'tr_s7', name: 'Hover Assault', type: 'technique', shape: 'diamond', maxRank: 3, stats: { ranged_dmg_pct: 4, mobility_pct: 6 } }
-            ]
+          cols: 6,
+          rowsCount: 9,
+          nodes: [
+            { id: 'tr_s1', name: 'Suspensor Burst', type: 'ability', shape: 'diamond', col: 3.5, row: 1.6, maxRank: 3, stats: { mobility_pct: 6, stamina_pool_pct: 4 } },
+            { id: 'tr_s2', name: 'Aerial Stability', type: 'passive', shape: 'circle', col: 2.0, row: 3.4, maxRank: 3, stats: { mobility_pct: 5 } },
+            { id: 'tr_s3', name: 'Airborne Technique', type: 'technique', shape: 'diamond', col: 5.0, row: 3.4, maxRank: 3, stats: { stamina_regen_pct: 6 } },
+            { id: 'tr_s4', name: 'Suspension Control', type: 'passive', shape: 'circle', col: 3.5, row: 5.0, maxRank: 3, stats: { damage_reduction_pct: 3, mobility_pct: 4 } },
+            { id: 'tr_s5', name: 'Glide Sprint', type: 'passive', shape: 'diamond', col: 2.0, row: 6.7, maxRank: 3, stats: { mobility_pct: 7 } },
+            { id: 'tr_s6', name: 'Featherfall Technique', type: 'technique', shape: 'diamond', col: 5.0, row: 6.7, maxRank: 3, stats: { damage_reduction_pct: 4 } },
+            { id: 'tr_s7', name: 'Hover Assault', type: 'technique', shape: 'diamond', col: 3.5, row: 8.3, maxRank: 3, stats: { ranged_dmg_pct: 4, mobility_pct: 6 } }
+          ],
+          links: [
+            ['tr_s1', 'tr_s2'], ['tr_s1', 'tr_s3'],
+            ['tr_s2', 'tr_s4'], ['tr_s3', 'tr_s4'],
+            ['tr_s4', 'tr_s5'], ['tr_s4', 'tr_s6'],
+            ['tr_s5', 'tr_s7'], ['tr_s6', 'tr_s7']
           ]
         },
         {
           title: 'Tactical Tech',
-          rows: [
-            [{ id: 'tr_t1', name: 'Tactical Deploy', type: 'ability', shape: 'circle', maxRank: 3, stats: { cooldown_red_pct: 5 } }],
-            [
-              { id: 'tr_t2', name: 'Concussive Strike', type: 'technique', shape: 'diamond', maxRank: 3, stats: { heavy_dmg_pct: 5, shield_dmg_pct: 4, off_balance_dmg_pct: 5 } },
-              { id: 'tr_t3', name: 'Deployable Cover', type: 'passive', shape: 'diamond', maxRank: 3, stats: { armor_flat: 25, damage_reduction_pct: 3 } }
-            ],
-            [
-              { id: 'tr_t4', name: 'Shockwave Gear', type: 'technique', shape: 'diamond', maxRank: 3, stats: { shock_resist_pct: 6, dot_dmg_pct: 4 } },
-              { id: 'tr_t5', name: 'Field Calibration', type: 'passive', shape: 'circle', maxRank: 3, stats: { cooldown_red_pct: 5, stamina_regen_pct: 4 } }
-            ],
-            [
-              { id: 'tr_t6', name: 'Tactical Vault', type: 'technique', shape: 'diamond', maxRank: 3, stats: { mobility_pct: 6, damage_reduction_pct: 3 } }
-            ]
+          cols: 6,
+          rowsCount: 9,
+          nodes: [
+            { id: 'tr_t1', name: 'Tactical Deploy', type: 'ability', shape: 'circle', col: 3.5, row: 1.6, maxRank: 3, stats: { cooldown_red_pct: 5 } },
+            { id: 'tr_t2', name: 'Concussive Strike', type: 'technique', shape: 'diamond', col: 2.0, row: 3.6, maxRank: 3, stats: { heavy_dmg_pct: 5, shield_dmg_pct: 4, off_balance_dmg_pct: 5 } },
+            { id: 'tr_t3', name: 'Deployable Cover', type: 'passive', shape: 'diamond', col: 5.0, row: 3.6, maxRank: 3, stats: { armor_flat: 25, damage_reduction_pct: 3 } },
+            { id: 'tr_t4', name: 'Shockwave Gear', type: 'technique', shape: 'diamond', col: 2.0, row: 6.2, maxRank: 3, stats: { shock_resist_pct: 6, dot_dmg_pct: 4 } },
+            { id: 'tr_t5', name: 'Field Calibration', type: 'passive', shape: 'circle', col: 5.0, row: 6.2, maxRank: 3, stats: { cooldown_red_pct: 5, stamina_regen_pct: 4 } },
+            { id: 'tr_t6', name: 'Tactical Vault', type: 'technique', shape: 'diamond', col: 3.5, row: 8.1, maxRank: 3, stats: { mobility_pct: 6, damage_reduction_pct: 3 } }
+          ],
+          links: [
+            ['tr_t1', 'tr_t2'], ['tr_t1', 'tr_t3'],
+            ['tr_t2', 'tr_t4'], ['tr_t3', 'tr_t5'],
+            ['tr_t4', 'tr_t6'], ['tr_t5', 'tr_t6']
           ]
         }
       ],
       mentat: [
         {
           title: 'Mental Calculus',
-          rows: [
-            [{ id: 'me_m1', name: 'Tactical Scan', type: 'ability', shape: 'circle', maxRank: 3, stats: { crit_dmg_pct: 5 } }],
-            [
-              { id: 'me_m2', name: 'Precision Sight', type: 'passive', shape: 'octagon', maxRank: 3, stats: { crit_dmg_pct: 6 } },
-              { id: 'me_m3', name: 'Trajectory Math', type: 'passive', shape: 'circle', maxRank: 3, stats: { ranged_dmg_pct: 4 } }
-            ],
-            [
-              { id: 'me_m4', name: 'Weakpoint Focus', type: 'passive', shape: 'circle', maxRank: 3, stats: { crit_dmg_pct: 5 } },
-              { id: 'me_m5', name: 'Weakspot Analysis', type: 'passive', shape: 'octagon', maxRank: 3, stats: { crit_dmg_pct: 7, shield_dmg_pct: 4 } },
-              { id: 'me_m6', name: 'Rapid Calculation', type: 'passive', shape: 'circle', maxRank: 3, stats: { cooldown_red_pct: 5 } }
-            ],
-            [
-              { id: 'me_m7', name: 'Overclocked Mind', type: 'passive', shape: 'circle', maxRank: 3, stats: { stamina_regen_pct: 6 } },
-              { id: 'me_m8', name: 'Counter-Measures', type: 'passive', shape: 'circle', maxRank: 3, stats: { damage_reduction_pct: 3 } }
-            ],
-            [
-              { id: 'me_m9', name: 'Mentat Execution', type: 'technique', shape: 'diamond', maxRank: 3, stats: { crit_dmg_pct: 8, ranged_dmg_pct: 5 } }
-            ]
+          cols: 6,
+          rowsCount: 9,
+          nodes: [
+            { id: 'me_m1', name: 'Tactical Scan', type: 'ability', shape: 'circle', col: 3.5, row: 1.5, maxRank: 3, stats: { crit_dmg_pct: 5 } },
+            { id: 'me_m2', name: 'Precision Sight', type: 'passive', shape: 'octagon', col: 2.0, row: 3.2, maxRank: 3, stats: { crit_dmg_pct: 6 } },
+            { id: 'me_m3', name: 'Trajectory Math', type: 'passive', shape: 'circle', col: 5.0, row: 3.2, maxRank: 3, stats: { ranged_dmg_pct: 4 } },
+            { id: 'me_m4', name: 'Weakpoint Focus', type: 'passive', shape: 'circle', col: 1.2, row: 5.0, maxRank: 3, stats: { crit_dmg_pct: 5 } },
+            { id: 'me_m5', name: 'Weakspot Analysis', type: 'passive', shape: 'octagon', col: 3.5, row: 5.0, maxRank: 3, stats: { crit_dmg_pct: 7, shield_dmg_pct: 4 } },
+            { id: 'me_m6', name: 'Rapid Calculation', type: 'passive', shape: 'circle', col: 5.6, row: 5.0, maxRank: 3, stats: { cooldown_red_pct: 5 } },
+            { id: 'me_m7', name: 'Overclocked Mind', type: 'passive', shape: 'circle', col: 2.0, row: 6.8, maxRank: 3, stats: { stamina_regen_pct: 6 } },
+            { id: 'me_m8', name: 'Counter-Measures', type: 'passive', shape: 'circle', col: 5.0, row: 6.8, maxRank: 3, stats: { damage_reduction_pct: 3 } },
+            { id: 'me_m9', name: 'Mentat Execution', type: 'technique', shape: 'diamond', col: 3.5, row: 8.4, maxRank: 3, stats: { crit_dmg_pct: 8, ranged_dmg_pct: 5 } }
+          ],
+          links: [
+            ['me_m1', 'me_m2'], ['me_m1', 'me_m3'],
+            ['me_m2', 'me_m4'], ['me_m2', 'me_m5'], ['me_m3', 'me_m5'], ['me_m3', 'me_m6'],
+            ['me_m4', 'me_m7'], ['me_m5', 'me_m7'], ['me_m5', 'me_m8'], ['me_m6', 'me_m8'],
+            ['me_m7', 'me_m9'], ['me_m8', 'me_m9']
           ]
         },
         {
           title: 'Assassination',
-          rows: [
-            [{ id: 'me_a1', name: 'Silent Strike', type: 'ability', shape: 'diamond', maxRank: 3, stats: { melee_dmg_pct: 6, crit_dmg_pct: 5 } }],
-            [
-              { id: 'me_a2', name: 'Lethal Pressure', type: 'passive', shape: 'octagon', maxRank: 3, stats: { dot_dmg_pct: 6 } },
-              { id: 'me_a3', name: 'Shadow Step', type: 'technique', shape: 'diamond', maxRank: 3, stats: { mobility_pct: 6 } }
-            ],
-            [
-              { id: 'me_a4', name: 'Vital Strike', type: 'passive', shape: 'circle', maxRank: 3, stats: { melee_dmg_pct: 5 } }
-            ],
-            [
-              { id: 'me_a5', name: 'Neurotoxin Edge', type: 'technique', shape: 'diamond', maxRank: 3, stats: { dot_dmg_pct: 8, toxin_resist_pct: 5 } },
-              { id: 'me_a6', name: 'Unseen Blade', type: 'passive', shape: 'circle', maxRank: 3, stats: { crit_dmg_pct: 6 } }
-            ],
-            [
-              { id: 'me_a7', name: 'Venom Coup', type: 'technique', shape: 'diamond', maxRank: 3, stats: { dot_dmg_pct: 10 } }
-            ]
+          cols: 6,
+          rowsCount: 9,
+          nodes: [
+            { id: 'me_a1', name: 'Silent Strike', type: 'ability', shape: 'diamond', col: 3.5, row: 1.5, maxRank: 3, stats: { melee_dmg_pct: 6, crit_dmg_pct: 5 } },
+            { id: 'me_a2', name: 'Lethal Pressure', type: 'passive', shape: 'octagon', col: 2.0, row: 3.3, maxRank: 3, stats: { dot_dmg_pct: 6 } },
+            { id: 'me_a3', name: 'Shadow Step', type: 'technique', shape: 'diamond', col: 5.0, row: 3.3, maxRank: 3, stats: { mobility_pct: 6 } },
+            { id: 'me_a4', name: 'Vital Strike', type: 'passive', shape: 'circle', col: 3.5, row: 5.0, maxRank: 3, stats: { melee_dmg_pct: 5 } },
+            { id: 'me_a5', name: 'Neurotoxin Edge', type: 'technique', shape: 'diamond', col: 2.0, row: 6.7, maxRank: 3, stats: { dot_dmg_pct: 8, toxin_resist_pct: 5 } },
+            { id: 'me_a6', name: 'Unseen Blade', type: 'passive', shape: 'circle', col: 5.0, row: 6.7, maxRank: 3, stats: { crit_dmg_pct: 6 } },
+            { id: 'me_a7', name: 'Venom Coup', type: 'technique', shape: 'diamond', col: 3.5, row: 8.3, maxRank: 3, stats: { dot_dmg_pct: 10 } }
+          ],
+          links: [
+            ['me_a1', 'me_a2'], ['me_a1', 'me_a3'],
+            ['me_a2', 'me_a4'], ['me_a3', 'me_a4'],
+            ['me_a4', 'me_a5'], ['me_a4', 'me_a6'],
+            ['me_a5', 'me_a7'], ['me_a6', 'me_a7']
           ]
         },
         {
           title: 'Tactician',
-          rows: [
-            [{ id: 'me_t1', name: 'Command Protocol', type: 'ability', shape: 'octagon', maxRank: 3, stats: { damage_reduction_pct: 4 } }],
-            [
-              { id: 'me_t2', name: 'Fortify Position', type: 'passive', shape: 'diamond', maxRank: 3, stats: { armor_flat: 30 } },
-              { id: 'me_t3', name: 'Signal Disruption', type: 'passive', shape: 'circle', maxRank: 3, stats: { shield_dmg_pct: 5 } }
-            ],
-            [
-              { id: 'me_t4', name: 'Shield Overload', type: 'passive', shape: 'diamond', maxRank: 3, stats: { shield_dmg_pct: 7 } },
-              { id: 'me_t5', name: 'Squad Discipline', type: 'passive', shape: 'diamond', maxRank: 3, stats: { damage_reduction_pct: 4, armor_flat: 20 } }
-            ],
-            [
-              { id: 'me_t6', name: 'Tactician Mastery', type: 'technique', shape: 'diamond', maxRank: 3, stats: { cooldown_red_pct: 6, damage_reduction_pct: 4 } }
-            ]
+          cols: 6,
+          rowsCount: 9,
+          nodes: [
+            { id: 'me_t1', name: 'Command Protocol', type: 'ability', shape: 'octagon', col: 3.5, row: 1.5, maxRank: 3, stats: { damage_reduction_pct: 4 } },
+            { id: 'me_t2', name: 'Fortify Position', type: 'passive', shape: 'diamond', col: 2.0, row: 3.6, maxRank: 3, stats: { armor_flat: 30 } },
+            { id: 'me_t3', name: 'Signal Disruption', type: 'passive', shape: 'circle', col: 5.0, row: 3.6, maxRank: 3, stats: { shield_dmg_pct: 5 } },
+            { id: 'me_t4', name: 'Shield Overload', type: 'passive', shape: 'diamond', col: 2.0, row: 6.2, maxRank: 3, stats: { shield_dmg_pct: 7 } },
+            { id: 'me_t5', name: 'Squad Discipline', type: 'passive', shape: 'diamond', col: 5.0, row: 6.2, maxRank: 3, stats: { damage_reduction_pct: 4, armor_flat: 20 } },
+            { id: 'me_t6', name: 'Tactician Mastery', type: 'technique', shape: 'diamond', col: 3.5, row: 8.1, maxRank: 3, stats: { cooldown_red_pct: 6, damage_reduction_pct: 4 } }
+          ],
+          links: [
+            ['me_t1', 'me_t2'], ['me_t1', 'me_t3'],
+            ['me_t2', 'me_t4'], ['me_t3', 'me_t5'],
+            ['me_t4', 'me_t6'], ['me_t5', 'me_t6']
           ]
         }
       ],
       planetologist: [
         {
           title: 'Scientist',
-          rows: [
-            [{ id: 'pl_s1', name: 'Field Analysis', type: 'ability', shape: 'octagon', maxRank: 3, stats: { dot_dmg_pct: 5 } }],
-            [
-              { id: 'pl_s2', name: 'Sample Extraction', type: 'passive', shape: 'circle', maxRank: 3, stats: { stamina_pool_pct: 5 } },
-              { id: 'pl_s3', name: 'Compound Synthesis', type: 'passive', shape: 'circle', maxRank: 3, stats: { toxin_resist_pct: 6 } }
-            ],
-            [
-              { id: 'pl_s4', name: 'Thermal Assay', type: 'passive', shape: 'circle', maxRank: 3, stats: { heat_resist_pct: 6 } }
-            ],
-            [
-              { id: 'pl_s5', name: 'Catalyst Reaction', type: 'passive', shape: 'circle', maxRank: 3, stats: { dot_dmg_pct: 6 } },
-              { id: 'pl_s6', name: 'Elemental Buffer', type: 'passive', shape: 'circle', maxRank: 3, stats: { shock_resist_pct: 6 } }
-            ],
-            [
-              { id: 'pl_s7', name: 'Planetologist Surge', type: 'technique', shape: 'diamond', maxRank: 3, stats: { heat_resist_pct: 7, toxin_resist_pct: 7 } }
-            ]
+          cols: 6,
+          rowsCount: 9,
+          nodes: [
+            { id: 'pl_s1', name: 'Field Analysis', type: 'ability', shape: 'octagon', col: 3.5, row: 1.5, maxRank: 3, stats: { dot_dmg_pct: 5 } },
+            { id: 'pl_s2', name: 'Sample Extraction', type: 'passive', shape: 'circle', col: 2.0, row: 3.3, maxRank: 3, stats: { stamina_pool_pct: 5 } },
+            { id: 'pl_s3', name: 'Compound Synthesis', type: 'passive', shape: 'circle', col: 5.0, row: 3.3, maxRank: 3, stats: { toxin_resist_pct: 6 } },
+            { id: 'pl_s4', name: 'Thermal Assay', type: 'passive', shape: 'circle', col: 3.5, row: 5.0, maxRank: 3, stats: { heat_resist_pct: 6 } },
+            { id: 'pl_s5', name: 'Catalyst Reaction', type: 'passive', shape: 'circle', col: 2.0, row: 6.7, maxRank: 3, stats: { dot_dmg_pct: 6 } },
+            { id: 'pl_s6', name: 'Elemental Buffer', type: 'passive', shape: 'circle', col: 5.0, row: 6.7, maxRank: 3, stats: { shock_resist_pct: 6 } },
+            { id: 'pl_s7', name: 'Planetologist Surge', type: 'technique', shape: 'diamond', col: 3.5, row: 8.3, maxRank: 3, stats: { heat_resist_pct: 7, toxin_resist_pct: 7 } }
+          ],
+          links: [
+            ['pl_s1', 'pl_s2'], ['pl_s1', 'pl_s3'],
+            ['pl_s2', 'pl_s4'], ['pl_s3', 'pl_s4'],
+            ['pl_s4', 'pl_s5'], ['pl_s4', 'pl_s6'],
+            ['pl_s5', 'pl_s7'], ['pl_s6', 'pl_s7']
           ]
         },
         {
           title: 'Explorer',
-          rows: [
-            [{ id: 'pl_e1', name: 'Deep Desert Recon', type: 'ability', shape: 'circle', maxRank: 3, stats: { mobility_pct: 5 } }],
-            [
-              { id: 'pl_e2', name: 'Dune Strider', type: 'passive', shape: 'circle', maxRank: 3, stats: { mobility_pct: 5, stamina_pool_pct: 4 } },
-              { id: 'pl_e3', name: 'Sun Shielding', type: 'passive', shape: 'circle', maxRank: 3, stats: { heat_resist_pct: 7 } }
-            ],
-            [
-              { id: 'pl_e4', name: 'Endurance Pace', type: 'passive', shape: 'circle', maxRank: 3, stats: { stamina_regen_pct: 6 } },
-              { id: 'pl_e5', name: 'Sand Tolerance', type: 'passive', shape: 'circle', maxRank: 3, stats: { heat_resist_pct: 5, damage_reduction_pct: 3 } }
-            ],
-            [
-              { id: 'pl_e6', name: 'Wasteland Mastery', type: 'technique', shape: 'diamond', maxRank: 3, stats: { mobility_pct: 8, heat_resist_pct: 6 } }
-            ]
+          cols: 6,
+          rowsCount: 9,
+          nodes: [
+            { id: 'pl_e1', name: 'Deep Desert Recon', type: 'ability', shape: 'circle', col: 3.5, row: 1.6, maxRank: 3, stats: { mobility_pct: 5 } },
+            { id: 'pl_e2', name: 'Dune Strider', type: 'passive', shape: 'circle', col: 2.0, row: 3.6, maxRank: 3, stats: { mobility_pct: 5, stamina_pool_pct: 4 } },
+            { id: 'pl_e3', name: 'Sun Shielding', type: 'passive', shape: 'circle', col: 5.0, row: 3.6, maxRank: 3, stats: { heat_resist_pct: 7 } },
+            { id: 'pl_e4', name: 'Endurance Pace', type: 'passive', shape: 'circle', col: 2.0, row: 6.2, maxRank: 3, stats: { stamina_regen_pct: 6 } },
+            { id: 'pl_e5', name: 'Sand Tolerance', type: 'passive', shape: 'circle', col: 5.0, row: 6.2, maxRank: 3, stats: { heat_resist_pct: 5, damage_reduction_pct: 3 } },
+            { id: 'pl_e6', name: 'Wasteland Mastery', type: 'technique', shape: 'diamond', col: 3.5, row: 8.1, maxRank: 3, stats: { mobility_pct: 8, heat_resist_pct: 6 } }
+          ],
+          links: [
+            ['pl_e1', 'pl_e2'], ['pl_e1', 'pl_e3'],
+            ['pl_e2', 'pl_e4'], ['pl_e3', 'pl_e5'],
+            ['pl_e4', 'pl_e6'], ['pl_e5', 'pl_e6']
           ]
         },
         {
           title: 'Mechanic',
-          rows: [
-            [{ id: 'pl_m1', name: 'Rig Overdrive', type: 'ability', shape: 'circle', maxRank: 3, stats: { armor_flat: 20 } }],
-            [
-              { id: 'pl_m2', name: 'Plating Reinforcement', type: 'passive', shape: 'circle', maxRank: 3, stats: { armor_flat: 25 } },
-              { id: 'pl_m3', name: 'Capacitor Tuning', type: 'passive', shape: 'circle', maxRank: 3, stats: { shock_resist_pct: 6 } }
-            ],
-            [
-              { id: 'pl_m4', name: 'Hydraulic Brace', type: 'passive', shape: 'circle', maxRank: 3, stats: { block_mitigation_pct: 6 } }
-            ],
-            [
-              { id: 'pl_m5', name: 'Field Repair', type: 'passive', shape: 'circle', maxRank: 3, stats: { armor_flat: 20, damage_reduction_pct: 3 } },
-              { id: 'pl_m6', name: 'Circuit Breaker', type: 'passive', shape: 'circle', maxRank: 3, stats: { shield_dmg_pct: 5 } }
-            ],
-            [
-              { id: 'pl_m7', name: 'Master Artificer', type: 'technique', shape: 'diamond', maxRank: 3, stats: { armor_flat: 35, damage_reduction_pct: 4 } }
-            ]
+          cols: 6,
+          rowsCount: 9,
+          nodes: [
+            { id: 'pl_m1', name: 'Rig Overdrive', type: 'ability', shape: 'circle', col: 3.5, row: 1.5, maxRank: 3, stats: { armor_flat: 20 } },
+            { id: 'pl_m2', name: 'Plating Reinforcement', type: 'passive', shape: 'circle', col: 2.0, row: 3.3, maxRank: 3, stats: { armor_flat: 25 } },
+            { id: 'pl_m3', name: 'Capacitor Tuning', type: 'passive', shape: 'circle', col: 5.0, row: 3.3, maxRank: 3, stats: { shock_resist_pct: 6 } },
+            { id: 'pl_m4', name: 'Hydraulic Brace', type: 'passive', shape: 'circle', col: 3.5, row: 5.0, maxRank: 3, stats: { block_mitigation_pct: 6 } },
+            { id: 'pl_m5', name: 'Field Repair', type: 'passive', shape: 'circle', col: 2.0, row: 6.7, maxRank: 3, stats: { armor_flat: 20, damage_reduction_pct: 3 } },
+            { id: 'pl_m6', name: 'Circuit Breaker', type: 'passive', shape: 'circle', col: 5.0, row: 6.7, maxRank: 3, stats: { shield_dmg_pct: 5 } },
+            { id: 'pl_m7', name: 'Master Artificer', type: 'technique', shape: 'diamond', col: 3.5, row: 8.3, maxRank: 3, stats: { armor_flat: 35, damage_reduction_pct: 4 } }
+          ],
+          links: [
+            ['pl_m1', 'pl_m2'], ['pl_m1', 'pl_m3'],
+            ['pl_m2', 'pl_m4'], ['pl_m3', 'pl_m4'],
+            ['pl_m4', 'pl_m5'], ['pl_m4', 'pl_m6'],
+            ['pl_m5', 'pl_m7'], ['pl_m6', 'pl_m7']
           ]
         }
       ],
       bene_gesserit: [
         {
           title: 'Weirding Way',
-          rows: [
-            [{ id: 'bg_w1', name: 'Weirding Strike', type: 'ability', shape: 'circle', maxRank: 3, stats: { melee_dmg_pct: 6 } }],
-            [
-              { id: 'bg_w2', name: 'Prana Flow', type: 'technique', shape: 'diamond', maxRank: 3, stats: { stamina_regen_pct: 7 } },
-              { id: 'bg_w3', name: 'Kinetic Step', type: 'passive', shape: 'diamond', maxRank: 3, stats: { mobility_pct: 6 } }
-            ],
-            [
-              { id: 'bg_w4', name: 'Blade Discipline', type: 'passive', shape: 'circle', maxRank: 3, stats: { melee_dmg_pct: 5, crit_dmg_pct: 4 } }
-            ],
-            [
-              { id: 'bg_w5', name: 'Reflex Parry', type: 'passive', shape: 'octagon', maxRank: 3, stats: { block_mitigation_pct: 7 } },
-              { id: 'bg_w6', name: 'Bindu Precision', type: 'passive', shape: 'circle', maxRank: 3, stats: { crit_dmg_pct: 6 } }
-            ],
-            [
-              { id: 'bg_w7', name: 'Weirding Rush', type: 'technique', shape: 'diamond', maxRank: 3, stats: { melee_dmg_pct: 8, mobility_pct: 6 } }
-            ]
+          cols: 6,
+          rowsCount: 9,
+          nodes: [
+            { id: 'bg_w1', name: 'Weirding Strike', type: 'ability', shape: 'circle', col: 3.5, row: 1.5, maxRank: 3, stats: { melee_dmg_pct: 6 } },
+            { id: 'bg_w2', name: 'Prana Flow', type: 'technique', shape: 'diamond', col: 2.0, row: 3.3, maxRank: 3, stats: { stamina_regen_pct: 7 } },
+            { id: 'bg_w3', name: 'Kinetic Step', type: 'passive', shape: 'diamond', col: 5.0, row: 3.3, maxRank: 3, stats: { mobility_pct: 6 } },
+            { id: 'bg_w4', name: 'Blade Discipline', type: 'passive', shape: 'circle', col: 3.5, row: 5.0, maxRank: 3, stats: { melee_dmg_pct: 5, crit_dmg_pct: 4 } },
+            { id: 'bg_w5', name: 'Reflex Parry', type: 'passive', shape: 'octagon', col: 2.0, row: 6.7, maxRank: 3, stats: { block_mitigation_pct: 7 } },
+            { id: 'bg_w6', name: 'Bindu Precision', type: 'passive', shape: 'circle', col: 5.0, row: 6.7, maxRank: 3, stats: { crit_dmg_pct: 6 } },
+            { id: 'bg_w7', name: 'Weirding Rush', type: 'technique', shape: 'diamond', col: 3.5, row: 8.3, maxRank: 3, stats: { melee_dmg_pct: 8, mobility_pct: 6 } }
+          ],
+          links: [
+            ['bg_w1', 'bg_w2'], ['bg_w1', 'bg_w3'],
+            ['bg_w2', 'bg_w4'], ['bg_w3', 'bg_w4'],
+            ['bg_w4', 'bg_w5'], ['bg_w4', 'bg_w6'],
+            ['bg_w5', 'bg_w7'], ['bg_w6', 'bg_w7']
           ]
         },
         {
           title: 'The Voice',
-          rows: [
-            [{ id: 'bg_v1', name: 'Command Voice', type: 'ability', shape: 'circle', maxRank: 3, stats: { cooldown_red_pct: 5 } }],
-            [
-              { id: 'bg_v2', name: 'Resonant Tone', type: 'passive', shape: 'octagon', maxRank: 3, stats: { shield_dmg_pct: 5 } },
-              { id: 'bg_v3', name: 'Subjugation', type: 'passive', shape: 'diamond', maxRank: 3, stats: { damage_reduction_pct: 4 } }
-            ],
-            [
-              { id: 'bg_v4', name: 'Compel Focus', type: 'passive', shape: 'diamond', maxRank: 3, stats: { cooldown_red_pct: 6 } },
-              { id: 'bg_v5', name: 'Mind Ward', type: 'passive', shape: 'circle', maxRank: 3, stats: { toxin_resist_pct: 6 } }
-            ],
-            [
-              { id: 'bg_v6', name: 'Sovereign Command', type: 'technique', shape: 'diamond', maxRank: 3, stats: { damage_reduction_pct: 5, cooldown_red_pct: 5 } }
-            ]
+          cols: 6,
+          rowsCount: 9,
+          nodes: [
+            { id: 'bg_v1', name: 'Command Voice', type: 'ability', shape: 'circle', col: 3.5, row: 1.5, maxRank: 3, stats: { cooldown_red_pct: 5 } },
+            { id: 'bg_v2', name: 'Resonant Tone', type: 'passive', shape: 'octagon', col: 2.0, row: 3.6, maxRank: 3, stats: { shield_dmg_pct: 5 } },
+            { id: 'bg_v3', name: 'Subjugation', type: 'passive', shape: 'diamond', col: 5.0, row: 3.6, maxRank: 3, stats: { damage_reduction_pct: 4 } },
+            { id: 'bg_v4', name: 'Compel Focus', type: 'passive', shape: 'diamond', col: 2.0, row: 6.2, maxRank: 3, stats: { cooldown_red_pct: 6 } },
+            { id: 'bg_v5', name: 'Mind Ward', type: 'passive', shape: 'circle', col: 5.0, row: 6.2, maxRank: 3, stats: { toxin_resist_pct: 6 } },
+            { id: 'bg_v6', name: 'Sovereign Command', type: 'technique', shape: 'diamond', col: 3.5, row: 8.1, maxRank: 3, stats: { damage_reduction_pct: 5, cooldown_red_pct: 5 } }
+          ],
+          links: [
+            ['bg_v1', 'bg_v2'], ['bg_v1', 'bg_v3'],
+            ['bg_v2', 'bg_v4'], ['bg_v3', 'bg_v5'],
+            ['bg_v4', 'bg_v6'], ['bg_v5', 'bg_v6']
           ]
         },
         {
           title: 'Body Control',
-          rows: [
-            [{ id: 'bg_b1', name: 'Cellular Control', type: 'ability', shape: 'octagon', maxRank: 3, stats: { damage_reduction_pct: 4, toxin_resist_pct: 5 } }],
-            [
-              { id: 'bg_b2', name: 'Muscle Tension', type: 'passive', shape: 'octagon', maxRank: 3, stats: { armor_flat: 25, block_mitigation_pct: 5 } },
-              { id: 'bg_b3', name: 'Metabolic Lock', type: 'passive', shape: 'octagon', maxRank: 3, stats: { toxin_resist_pct: 8 } }
-            ],
-            [
-              { id: 'bg_b4', name: 'Stamina Reserve', type: 'passive', shape: 'circle', maxRank: 3, stats: { stamina_pool_pct: 6 } },
-              { id: 'bg_b5', name: 'Pulse Regulation', type: 'passive', shape: 'circle', maxRank: 3, stats: { stamina_regen_pct: 6 } },
-              { id: 'bg_b6', name: 'Heat Dampening', type: 'passive', shape: 'circle', maxRank: 3, stats: { heat_resist_pct: 6 } }
-            ],
-            [
-              { id: 'bg_b7', name: 'Toxin Purge', type: 'passive', shape: 'octagon', maxRank: 3, stats: { toxin_resist_pct: 9, damage_reduction_pct: 3 } },
-              { id: 'bg_b8', name: 'Iron Sinew', type: 'passive', shape: 'circle', maxRank: 3, stats: { armor_flat: 20 } }
-            ],
-            [
-              { id: 'bg_b9', name: 'Bene Gesserit Mastery', type: 'technique', shape: 'diamond', maxRank: 3, stats: { damage_reduction_pct: 6, stamina_regen_pct: 6 } }
-            ]
+          cols: 6,
+          rowsCount: 9,
+          nodes: [
+            { id: 'bg_b1', name: 'Cellular Control', type: 'ability', shape: 'octagon', col: 3.5, row: 1.5, maxRank: 3, stats: { damage_reduction_pct: 4, toxin_resist_pct: 5 } },
+            { id: 'bg_b2', name: 'Muscle Tension', type: 'passive', shape: 'octagon', col: 2.0, row: 3.2, maxRank: 3, stats: { armor_flat: 25, block_mitigation_pct: 5 } },
+            { id: 'bg_b3', name: 'Metabolic Lock', type: 'passive', shape: 'octagon', col: 5.0, row: 3.2, maxRank: 3, stats: { toxin_resist_pct: 8 } },
+            { id: 'bg_b4', name: 'Stamina Reserve', type: 'passive', shape: 'circle', col: 1.2, row: 5.0, maxRank: 3, stats: { stamina_pool_pct: 6 } },
+            { id: 'bg_b5', name: 'Pulse Regulation', type: 'passive', shape: 'circle', col: 3.5, row: 5.0, maxRank: 3, stats: { stamina_regen_pct: 6 } },
+            { id: 'bg_b6', name: 'Heat Dampening', type: 'passive', shape: 'circle', col: 5.6, row: 5.0, maxRank: 3, stats: { heat_resist_pct: 6 } },
+            { id: 'bg_b7', name: 'Toxin Purge', type: 'passive', shape: 'octagon', col: 2.0, row: 6.8, maxRank: 3, stats: { toxin_resist_pct: 9, damage_reduction_pct: 3 } },
+            { id: 'bg_b8', name: 'Iron Sinew', type: 'passive', shape: 'circle', col: 5.0, row: 6.8, maxRank: 3, stats: { armor_flat: 20 } },
+            { id: 'bg_b9', name: 'Bene Gesserit Mastery', type: 'technique', shape: 'diamond', col: 3.5, row: 8.4, maxRank: 3, stats: { damage_reduction_pct: 6, stamina_regen_pct: 6 } }
+          ],
+          links: [
+            ['bg_b1', 'bg_b2'], ['bg_b1', 'bg_b3'],
+            ['bg_b2', 'bg_b4'], ['bg_b2', 'bg_b5'], ['bg_b3', 'bg_b5'], ['bg_b3', 'bg_b6'],
+            ['bg_b4', 'bg_b7'], ['bg_b5', 'bg_b7'], ['bg_b5', 'bg_b8'], ['bg_b6', 'bg_b8'],
+            ['bg_b7', 'bg_b9'], ['bg_b8', 'bg_b9']
           ]
         }
       ],
       swordmaster: [
         {
           title: 'The Blade',
-          rows: [
-            [{ id: 'sw_b1', name: 'Blade Flurry', type: 'ability', shape: 'circle', maxRank: 3, stats: { melee_dmg_pct: 6 } }],
-            [
-              { id: 'sw_b2', name: 'Sweeping Arc', type: 'passive', shape: 'diamond', maxRank: 3, stats: { melee_dmg_pct: 5 } },
-              { id: 'sw_b3', name: 'Lunge Thrust', type: 'passive', shape: 'diamond', maxRank: 3, stats: { crit_dmg_pct: 6 } }
-            ],
-            [
-              { id: 'sw_b4', name: 'Edge Tempo', type: 'passive', shape: 'circle', maxRank: 3, stats: { stamina_regen_pct: 5 } }
-            ],
-            [
-              { id: 'sw_b5', name: 'Twin Slash', type: 'passive', shape: 'octagon', maxRank: 3, stats: { melee_dmg_pct: 6, dot_dmg_pct: 4 } },
-              { id: 'sw_b6', name: 'Riposte Cut', type: 'passive', shape: 'diamond', maxRank: 3, stats: { block_mitigation_pct: 5, melee_dmg_pct: 4 } }
-            ],
-            [
-              { id: 'sw_b7', name: 'Swordmaster Stance', type: 'technique', shape: 'diamond', maxRank: 3, stats: { melee_dmg_pct: 8, crit_dmg_pct: 5 } }
-            ]
+          cols: 6,
+          rowsCount: 9,
+          nodes: [
+            { id: 'sw_b1', name: 'Blade Flurry', type: 'ability', shape: 'circle', col: 3.5, row: 1.5, maxRank: 3, stats: { melee_dmg_pct: 6 } },
+            { id: 'sw_b2', name: 'Sweeping Arc', type: 'passive', shape: 'diamond', col: 2.0, row: 3.3, maxRank: 3, stats: { melee_dmg_pct: 5 } },
+            { id: 'sw_b3', name: 'Lunge Thrust', type: 'passive', shape: 'diamond', col: 5.0, row: 3.3, maxRank: 3, stats: { crit_dmg_pct: 6 } },
+            { id: 'sw_b4', name: 'Edge Tempo', type: 'passive', shape: 'circle', col: 3.5, row: 5.0, maxRank: 3, stats: { stamina_regen_pct: 5 } },
+            { id: 'sw_b5', name: 'Twin Slash', type: 'passive', shape: 'octagon', col: 2.0, row: 6.7, maxRank: 3, stats: { melee_dmg_pct: 6, dot_dmg_pct: 4 } },
+            { id: 'sw_b6', name: 'Riposte Cut', type: 'passive', shape: 'diamond', col: 5.0, row: 6.7, maxRank: 3, stats: { block_mitigation_pct: 5, melee_dmg_pct: 4 } },
+            { id: 'sw_b7', name: 'Swordmaster Stance', type: 'technique', shape: 'diamond', col: 3.5, row: 8.3, maxRank: 3, stats: { melee_dmg_pct: 8, crit_dmg_pct: 5 } }
+          ],
+          links: [
+            ['sw_b1', 'sw_b2'], ['sw_b1', 'sw_b3'],
+            ['sw_b2', 'sw_b4'], ['sw_b3', 'sw_b4'],
+            ['sw_b4', 'sw_b5'], ['sw_b4', 'sw_b6'],
+            ['sw_b5', 'sw_b7'], ['sw_b6', 'sw_b7']
           ]
         },
         {
           title: 'The Will',
-          rows: [
-            [{ id: 'sw_w1', name: 'Unbroken Guard', type: 'ability', shape: 'octagon', maxRank: 3, stats: { block_mitigation_pct: 7, armor_flat: 20 } }],
-            [
-              { id: 'sw_w2', name: 'Iron Resolve', type: 'passive', shape: 'circle', maxRank: 3, stats: { armor_flat: 25 } },
-              { id: 'sw_w3', name: 'Steadfast Stance', type: 'passive', shape: 'circle', maxRank: 3, stats: { damage_reduction_pct: 4 } }
-            ],
-            [
-              { id: 'sw_w4', name: 'Enduring Spirit', type: 'passive', shape: 'circle', maxRank: 3, stats: { stamina_pool_pct: 6 } },
-              { id: 'sw_w5', name: 'Deflect Mastery', type: 'passive', shape: 'octagon', maxRank: 3, stats: { block_mitigation_pct: 8 } }
-            ],
-            [
-              { id: 'sw_w6', name: 'Indomitable Will', type: 'technique', shape: 'diamond', maxRank: 3, stats: { damage_reduction_pct: 6, block_mitigation_pct: 6 } }
-            ]
+          cols: 6,
+          rowsCount: 9,
+          nodes: [
+            { id: 'sw_w1', name: 'Unbroken Guard', type: 'ability', shape: 'octagon', col: 3.5, row: 1.5, maxRank: 3, stats: { block_mitigation_pct: 7, armor_flat: 20 } },
+            { id: 'sw_w2', name: 'Iron Resolve', type: 'passive', shape: 'circle', col: 2.0, row: 3.6, maxRank: 3, stats: { armor_flat: 25 } },
+            { id: 'sw_w3', name: 'Steadfast Stance', type: 'passive', shape: 'circle', col: 5.0, row: 3.6, maxRank: 3, stats: { damage_reduction_pct: 4 } },
+            { id: 'sw_w4', name: 'Enduring Spirit', type: 'passive', shape: 'circle', col: 2.0, row: 6.2, maxRank: 3, stats: { stamina_pool_pct: 6 } },
+            { id: 'sw_w5', name: 'Deflect Mastery', type: 'passive', shape: 'octagon', col: 5.0, row: 6.2, maxRank: 3, stats: { block_mitigation_pct: 8 } },
+            { id: 'sw_w6', name: 'Indomitable Will', type: 'technique', shape: 'diamond', col: 3.5, row: 8.1, maxRank: 3, stats: { damage_reduction_pct: 6, block_mitigation_pct: 6 } }
+          ],
+          links: [
+            ['sw_w1', 'sw_w2'], ['sw_w1', 'sw_w3'],
+            ['sw_w2', 'sw_w4'], ['sw_w3', 'sw_w5'],
+            ['sw_w4', 'sw_w6'], ['sw_w5', 'sw_w6']
           ]
         },
         {
           title: 'The Way',
-          rows: [
-            [{ id: 'sw_y1', name: 'Way of the Blade', type: 'ability', shape: 'circle', maxRank: 3, stats: { melee_dmg_pct: 5, mobility_pct: 4 } }],
-            [
-              { id: 'sw_y2', name: 'Flowing Footwork', type: 'passive', shape: 'circle', maxRank: 3, stats: { mobility_pct: 6 } },
-              { id: 'sw_y3', name: 'Breath Cadence', type: 'passive', shape: 'circle', maxRank: 3, stats: { stamina_regen_pct: 6 } }
-            ],
-            [
-              { id: 'sw_y4', name: 'Cleave Strike', type: 'technique', shape: 'diamond', maxRank: 3, stats: { melee_dmg_pct: 6, off_balance_dmg_pct: 5 } },
-              { id: 'sw_y5', name: 'Counter Balance', type: 'passive', shape: 'octagon', maxRank: 3, stats: { block_mitigation_pct: 5, damage_reduction_pct: 3 } },
-              { id: 'sw_y6', name: 'Severing Edge', type: 'technique', shape: 'diamond', maxRank: 3, stats: { dot_dmg_pct: 7, melee_dmg_pct: 4 } }
-            ],
-            [
-              { id: 'sw_y7', name: 'Agile Step', type: 'passive', shape: 'circle', maxRank: 3, stats: { mobility_pct: 5 } },
-              { id: 'sw_y8', name: 'Poise Recovery', type: 'passive', shape: 'circle', maxRank: 3, stats: { stamina_regen_pct: 5 } }
-            ],
-            [
-              { id: 'sw_y9', name: 'Grandmaster Form', type: 'technique', shape: 'diamond', maxRank: 3, stats: { melee_dmg_pct: 9, stamina_regen_pct: 6 } }
-            ]
+          cols: 6,
+          rowsCount: 9,
+          nodes: [
+            { id: 'sw_y1', name: 'Way of the Blade', type: 'ability', shape: 'circle', col: 3.5, row: 1.5, maxRank: 3, stats: { melee_dmg_pct: 5, mobility_pct: 4 } },
+            { id: 'sw_y2', name: 'Flowing Footwork', type: 'passive', shape: 'circle', col: 2.0, row: 3.2, maxRank: 3, stats: { mobility_pct: 6 } },
+            { id: 'sw_y3', name: 'Breath Cadence', type: 'passive', shape: 'circle', col: 5.0, row: 3.2, maxRank: 3, stats: { stamina_regen_pct: 6 } },
+            { id: 'sw_y4', name: 'Cleave Strike', type: 'technique', shape: 'diamond', col: 1.2, row: 5.0, maxRank: 3, stats: { melee_dmg_pct: 6, off_balance_dmg_pct: 5 } },
+            { id: 'sw_y5', name: 'Counter Balance', type: 'passive', shape: 'octagon', col: 3.5, row: 5.0, maxRank: 3, stats: { block_mitigation_pct: 5, damage_reduction_pct: 3 } },
+            { id: 'sw_y6', name: 'Severing Edge', type: 'technique', shape: 'diamond', col: 5.6, row: 5.0, maxRank: 3, stats: { dot_dmg_pct: 7, melee_dmg_pct: 4 } },
+            { id: 'sw_y7', name: 'Agile Step', type: 'passive', shape: 'circle', col: 2.0, row: 6.8, maxRank: 3, stats: { mobility_pct: 5 } },
+            { id: 'sw_y8', name: 'Poise Recovery', type: 'passive', shape: 'circle', col: 5.0, row: 6.8, maxRank: 3, stats: { stamina_regen_pct: 5 } },
+            { id: 'sw_y9', name: 'Grandmaster Form', type: 'technique', shape: 'diamond', col: 3.5, row: 8.4, maxRank: 3, stats: { melee_dmg_pct: 9, stamina_regen_pct: 6 } }
+          ],
+          links: [
+            ['sw_y1', 'sw_y2'], ['sw_y1', 'sw_y3'],
+            ['sw_y2', 'sw_y4'], ['sw_y2', 'sw_y5'], ['sw_y3', 'sw_y5'], ['sw_y3', 'sw_y6'],
+            ['sw_y4', 'sw_y7'], ['sw_y5', 'sw_y7'], ['sw_y5', 'sw_y8'], ['sw_y6', 'sw_y8'],
+            ['sw_y7', 'sw_y9'], ['sw_y8', 'sw_y9']
           ]
         }
       ]
@@ -689,10 +713,8 @@
       const out = [];
       Object.entries(TREE_DATA).forEach(([schoolId, subTrees]) => {
         subTrees.forEach(sub => {
-          sub.rows.forEach(row => {
-            row.forEach(node => {
-              out.push({ ...node, schoolId, subTreeTitle: sub.title });
-            });
+          (sub.nodes || []).forEach(node => {
+            out.push({ ...node, schoolId, subTreeTitle: sub.title });
           });
         });
       });
@@ -790,7 +812,7 @@
       container.innerHTML = SCHOOLS.map(school => {
         const active = buildState.activeSchool === school.id;
         const pts = (TREE_DATA[school.id] || [])
-          .flatMap(sub => sub.rows.flat())
+          .flatMap(sub => sub.nodes || [])
           .reduce((sum, n) => sum + (buildState.ranks[n.id] || 0), 0);
 
         return `
@@ -812,25 +834,53 @@
       }).join('');
     }
 
-    function renderNodeButton(node) {
-      const rank = buildState.ranks[node.id] || 0;
-      const unlocked = rank > 0;
-      const shapeClass =
-        node.shape === 'diamond' ? 'shape-diamond' :
-        node.shape === 'octagon' ? 'shape-octagon' :
-        'shape-circle';
+    function nodePercentPos(node, sub) {
+      const cols = sub.cols || 6;
+      const rows = sub.rowsCount || 9;
+      const xPct = ((node.col) / (cols + 1)) * 100;
+      const yPct = ((node.row) / (rows + 0.6)) * 100;
+      return { xPct, yPct };
+    }
 
-      const borderAndBg = unlocked
-        ? 'bg-amber-950/75 border-2 border-amber-400 shadow-[0_0_14px_rgba(251,191,36,0.35)] text-amber-200'
-        : 'bg-stone-950/90 border border-stone-700/90 hover:border-amber-600/70 text-stone-400';
+    function renderSubTreeCanvas(sub) {
+      const nodeMap = {};
+      (sub.nodes || []).forEach(n => { nodeMap[n.id] = n; });
 
-      const pipsHtml = Array.from({ length: node.maxRank }, (_, i) => {
-        const filled = i < rank;
-        return `<span class="pip ${filled ? 'pip-filled' : ''}"></span>`;
+      const svgLines = (sub.links || []).map(([fromId, toId]) => {
+        const a = nodeMap[fromId];
+        const b = nodeMap[toId];
+        if (!a || !b) return '';
+        const pa = nodePercentPos(a, sub);
+        const pb = nodePercentPos(b, sub);
+        const bothActive = (buildState.ranks[fromId] || 0) > 0 && (buildState.ranks[toId] || 0) > 0;
+        return `
+          <line
+            x1="${pa.xPct}%"
+            y1="${pa.yPct}%"
+            x2="${pb.xPct}%"
+            y2="${pb.yPct}%"
+            stroke="${bothActive ? '#fbbf24' : '#78716c'}"
+            stroke-opacity="${bothActive ? '0.75' : '0.42'}"
+            stroke-width="2"
+          />
+        `;
       }).join('');
 
-      return `
-        <div class="flex flex-col items-center gap-2 select-none">
+      const nodesHtml = (sub.nodes || []).map(node => {
+        const rank = buildState.ranks[node.id] || 0;
+        const unlocked = rank > 0;
+        const { xPct, yPct } = nodePercentPos(node, sub);
+
+        const shapeClass =
+          node.shape === 'diamond' ? 'shape-diamond' :
+          node.shape === 'octagon' ? 'shape-octagon' :
+          'shape-circle';
+
+        const borderAndBg = unlocked
+          ? 'bg-amber-950/85 border-2 border-amber-400 shadow-[0_0_14px_rgba(251,191,36,0.4)] text-amber-200'
+          : 'bg-stone-950/95 border border-stone-700 hover:border-amber-600/70 text-stone-300';
+
+        const shapeMarkup = `
           <button
             type="button"
             title="${node.name} (${rank}/${node.maxRank})"
@@ -849,10 +899,39 @@
               }
             </span>
           </button>
-          <div class="flex items-center gap-1.5 h-3">${pipsHtml}</div>
-          <span class="text-[10px] text-center max-w-[92px] leading-tight ${unlocked ? 'text-amber-200 font-semibold' : 'text-stone-400'}">
-            ${node.name}
-          </span>
+        `;
+
+        return `
+          <div
+            style="left: ${xPct}%; top: ${yPct}%; transform: translate(-50%, -50%);"
+            class="absolute z-10 flex flex-col items-center gap-1 select-none"
+          >
+            ${node.capstone ? `<div class="capstone-halo ${unlocked ? 'capstone-unlocked' : ''}">${shapeMarkup}</div>` : shapeMarkup}
+            <span class="px-1.5 py-0.5 rounded text-[10px] font-bold bg-stone-950/95 border ${
+              unlocked ? 'border-amber-500/70 text-amber-300' : 'border-stone-800 text-stone-300'
+            }">
+              ${rank}/${node.maxRank}
+            </span>
+            <span class="text-[9px] text-center max-w-[82px] leading-tight ${
+              unlocked ? 'text-amber-200 font-semibold' : 'text-stone-400'
+            }">
+              ${node.name}
+            </span>
+          </div>
+        `;
+      }).join('');
+
+      return `
+        <div class="bg-stone-950/45 border border-stone-800/75 rounded-lg p-2.5 flex flex-col">
+          <h3 class="text-xs font-bold uppercase tracking-[0.18em] text-center text-stone-200 border-b border-stone-800/80 pb-2 mb-1">
+            ${sub.title}
+          </h3>
+          <div class="relative w-full h-[430px]">
+            <svg class="w-full h-full pointer-events-none" viewBox="0 0 100 100" preserveAspectRatio="none">
+              ${svgLines}
+            </svg>
+            ${nodesHtml}
+          </div>
         </div>
       `;
     }
@@ -863,25 +942,12 @@
 
       const subTrees = TREE_DATA[school.id] || [];
       const schoolPts = subTrees
-        .flatMap(sub => sub.rows.flat())
+        .flatMap(sub => sub.nodes || [])
         .reduce((sum, n) => sum + (buildState.ranks[n.id] || 0), 0);
       document.getElementById('activeSchoolPoints').textContent = `${schoolPts} pt${schoolPts === 1 ? '' : 's'}`;
 
       const grid = document.getElementById('subTreesGrid');
-      grid.innerHTML = subTrees.map(sub => `
-        <div class="bg-stone-950/55 border border-stone-800/80 rounded-lg p-3.5 space-y-4">
-          <h3 class="text-xs font-bold uppercase tracking-[0.18em] text-center text-stone-300 border-b border-stone-800 pb-2">
-            ${sub.title}
-          </h3>
-          <div class="space-y-4">
-            ${sub.rows.map(row => `
-              <div class="flex items-start justify-around gap-2">
-                ${row.map(node => renderNodeButton(node)).join('')}
-              </div>
-            `).join('')}
-          </div>
-        </div>
-      `).join('');
+      grid.innerHTML = subTrees.map(sub => renderSubTreeCanvas(sub)).join('');
     }
 
     function renderEquippedBar() {
