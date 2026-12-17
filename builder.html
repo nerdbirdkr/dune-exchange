@@ -1,0 +1,369 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>Build &amp; Skill Planner — Arrakis Exchange</title>
+  <script src="https://cdn.tailwindcss.com"></script>
+</head>
+<body class="bg-stone-950 text-stone-100 min-h-screen font-sans">
+
+  <!-- Header -->
+  <header class="border-b border-amber-900/40 bg-stone-900/80 sticky top-0 z-20 backdrop-blur">
+    <div class="max-w-7xl mx-auto px-4 py-3 flex flex-wrap items-center justify-between gap-3">
+      <div>
+        <h1 class="text-2xl font-bold tracking-wider text-amber-500 uppercase">Skill &amp; Build Planner</h1>
+        <p class="text-xs text-stone-400">Arrakis Exchange · School Skill Trees &amp; Character Stat Calculator</p>
+      </div>
+
+      <div class="flex flex-wrap items-center gap-3">
+        <div class="bg-stone-950 border border-stone-800 rounded px-3 py-1.5 text-xs flex items-center gap-2">
+          <span class="text-stone-400 uppercase tracking-wider">Skill Points:</span>
+          <span id="pointsSpentDisplay" class="font-bold text-amber-400 text-sm">0</span>
+        </div>
+        <button
+          type="button"
+          onclick="resetAllSkills()"
+          class="bg-stone-800 hover:bg-stone-700 border border-stone-700 text-stone-300 font-semibold px-3 py-2 rounded text-xs uppercase tracking-wider transition"
+        >
+          Reset Skills
+        </button>
+        <a href="index.html" class="bg-amber-600 hover:bg-amber-500 text-stone-950 font-semibold px-4 py-2 rounded text-sm transition">
+          Back to Market
+        </a>
+      </div>
+    </div>
+  </header>
+
+  <main class="max-w-7xl mx-auto px-4 py-6 grid grid-cols-1 lg:grid-cols-12 gap-6">
+
+    <!-- Left / Main Area: School Tabs + Skill Tree Grid -->
+    <section class="lg:col-span-8 space-y-4">
+
+      <!-- School / Class Tabs -->
+      <div id="schoolTabs" class="flex flex-wrap gap-2 bg-stone-900 border border-stone-800 rounded-lg p-2">
+        <!-- Populated by JS -->
+      </div>
+
+      <!-- Active Tree Panel -->
+      <div class="bg-stone-900 border border-stone-800 rounded-lg overflow-hidden">
+        <div class="px-5 py-3 bg-stone-950 border-b border-stone-800 flex items-center justify-between">
+          <div>
+            <h2 id="activeTreeTitle" class="text-lg font-bold text-amber-400 uppercase tracking-wide">Trooper</h2>
+            <p class="text-xs text-stone-400">Left-click to add rank · Right-click to remove rank</p>
+          </div>
+          <span id="activeTreePoints" class="text-xs font-bold px-2.5 py-1 rounded bg-stone-800 text-amber-300 border border-amber-700/40">
+            0 pts
+          </span>
+        </div>
+
+        <!-- Skill Nodes Grid (Grouped by Sub-Branch / Tier) -->
+        <div id="skillTreeContainer" class="p-5 space-y-6">
+          <!-- Populated by JS -->
+        </div>
+      </div>
+
+      <!-- Placeholder Section for Next Phase: Weapons & Armor Drag-and-Drop -->
+      <div class="bg-stone-900/60 border border-dashed border-stone-700 rounded-lg p-5 flex items-center justify-between">
+        <div>
+          <h3 class="text-sm font-bold uppercase tracking-wider text-stone-300">Gear &amp; Augments (Next Module)</h3>
+          <p class="text-xs text-stone-500 mt-0.5">Weapons, Armor, and Augments will plug directly into the same stat summary on the right.</p>
+        </div>
+        <span class="text-[11px] font-semibold uppercase tracking-wider px-2.5 py-1 rounded bg-stone-800 text-stone-400 border border-stone-700">
+          Ready for Data
+        </span>
+      </div>
+
+    </section>
+
+    <!-- Right Sidebar: Live Calculated Stats & Active Passives -->
+    <aside class="lg:col-span-4 space-y-4">
+
+      <!-- Total Derived Stats -->
+      <div class="bg-stone-900 border border-stone-800 rounded-lg p-4 space-y-3">
+        <div class="border-b border-stone-800 pb-2 flex items-center justify-between">
+          <h2 class="text-sm font-bold uppercase tracking-wider text-amber-400">Derived Stats</h2>
+          <span class="text-[10px] uppercase tracking-wider text-stone-500">Live Totals</span>
+        </div>
+        <div id="statSummaryList" class="space-y-2 text-xs">
+          <p class="text-stone-500 italic">Allocate skill points to see stacked passive bonuses.</p>
+        </div>
+      </div>
+
+      <!-- Active Skills Breakdown -->
+      <div class="bg-stone-900 border border-stone-800 rounded-lg p-4 space-y-3">
+        <div class="border-b border-stone-800 pb-2 flex items-center justify-between">
+          <h2 class="text-sm font-bold uppercase tracking-wider text-sky-400">Active Skills</h2>
+          <span id="activeSkillsCount" class="text-[10px] text-stone-400">0 selected</span>
+        </div>
+        <div id="activeSkillsList" class="space-y-2 text-xs max-h-80 overflow-y-auto pr-1">
+          <p class="text-stone-500 italic">No skills allocated yet.</p>
+        </div>
+      </div>
+
+    </aside>
+
+  </main>
+
+  <script>
+    // Shared state designed to hold skills now, and gear/augments next
+    const buildState = {
+      activeTree: 'trooper',
+      skills: {},   // { [nodeId]: currentRank }
+      gear: {},     // future: { head, chest, hands, legs, feet, weapon1, weapon2 }
+      augments: {}  // future: { [slotKey]: [augId, ...] }
+    };
+
+    const SCHOOLS = [
+      { id: 'trooper', name: 'Trooper', accent: 'amber' },
+      { id: 'mentat', name: 'Mentat', accent: 'sky' },
+      { id: 'planetologist', name: 'Planetologist', accent: 'emerald' },
+      { id: 'bene_gesserit', name: 'Bene Gesserit', accent: 'purple' },
+      { id: 'swordmaster', name: 'Swordmaster', accent: 'rose' }
+    ];
+
+    // Placeholder skill structure — swap in exact real nodes, icons (PNG paths), and per-rank stats
+    const SKILL_DATA = {
+      trooper: [
+        {
+          branch: 'Branch 1 · Gunnery / Ranged',
+          nodes: [
+            { id: 'tr_ranged_dmg', name: 'Sample Ranged Mastery', icon: 'assets/skills/placeholder.png', maxRank: 3, statsPerRank: { ranged_damage_pct: 5 }, desc: '+5% Ranged Damage per rank.' },
+            { id: 'tr_heavy_dmg', name: 'Sample Heavy Ordinance', icon: 'assets/skills/placeholder.png', maxRank: 3, statsPerRank: { heavy_damage_pct: 6 }, desc: '+6% Heavy Attack Damage per rank.' },
+            { id: 'tr_reload', name: 'Sample Quick Reload', icon: 'assets/skills/placeholder.png', maxRank: 3, statsPerRank: { reload_speed_pct: 8 }, desc: '+8% Reload Speed per rank.' }
+          ]
+        },
+        {
+          branch: 'Branch 2 · Mobility & Survival',
+          nodes: [
+            { id: 'tr_armor', name: 'Sample Conditioning', icon: 'assets/skills/placeholder.png', maxRank: 3, statsPerRank: { armor_flat: 25 }, desc: '+25 Armor per rank.' },
+            { id: 'tr_stamina', name: 'Sample Stamina Reserve', icon: 'assets/skills/placeholder.png', maxRank: 3, statsPerRank: { max_stamina_pct: 5 }, desc: '+5% Max Stamina per rank.' }
+          ]
+        }
+      ],
+      mentat: [
+        {
+          branch: 'Branch 1 · Tactical Precision',
+          nodes: [
+            { id: 'me_crit', name: 'Sample Weakspot Analysis', icon: 'assets/skills/placeholder.png', maxRank: 3, statsPerRank: { crit_damage_pct: 8 }, desc: '+8% Critical/Headshot Damage per rank.' },
+            { id: 'me_shield_pen', name: 'Sample Shield Disruption', icon: 'assets/skills/placeholder.png', maxRank: 3, statsPerRank: { shield_damage_pct: 6 }, desc: '+6% Shield Damage per rank.' }
+          ]
+        }
+      ],
+      planetologist: [
+        {
+          branch: 'Branch 1 · Survival & Elements',
+          nodes: [
+            { id: 'pl_heat', name: 'Sample Thermal Adaptation', icon: 'assets/skills/placeholder.png', maxRank: 3, statsPerRank: { heat_resist_pct: 5 }, desc: '+5% Heat Resistance per rank.' },
+            { id: 'pl_water', name: 'Sample Hydration Efficiency', icon: 'assets/skills/placeholder.png', maxRank: 3, statsPerRank: { hydration_eff_pct: 6 }, desc: '+6% Hydration Efficiency per rank.' }
+          ]
+        }
+      ],
+      bene_gesserit: [
+        {
+          branch: 'Branch 1 · Prana-Bindu Control',
+          nodes: [
+            { id: 'bg_melee_spd', name: 'Sample Reflexes', icon: 'assets/skills/placeholder.png', maxRank: 3, statsPerRank: { stamina_regen_pct: 6 }, desc: '+6% Stamina Regen per rank.' },
+            { id: 'bg_resist', name: 'Sample Poison Immunity', icon: 'assets/skills/placeholder.png', maxRank: 3, statsPerRank: { poison_resist_pct: 10 }, desc: '+10% Poison Resistance per rank.' }
+          ]
+        }
+      ],
+      swordmaster: [
+        {
+          branch: 'Branch 1 · Blade Mastery',
+          nodes: [
+            { id: 'sw_blade', name: 'Sample Blade Damage', icon: 'assets/skills/placeholder.png', maxRank: 3, statsPerRank: { melee_damage_pct: 5 }, desc: '+5% Melee / Blade Damage per rank.' },
+            { id: 'sw_parry', name: 'Sample Deflection', icon: 'assets/skills/placeholder.png', maxRank: 3, statsPerRank: { block_efficiency_pct: 6 }, desc: '+6% Block Efficiency per rank.' }
+          ]
+        }
+      ]
+    };
+
+    const STAT_LABELS = {
+      ranged_damage_pct: { label: 'Ranged Damage', suffix: '%', color: 'text-amber-400' },
+      heavy_damage_pct: { label: 'Heavy Attack Damage', suffix: '%', color: 'text-amber-300' },
+      melee_damage_pct: { label: 'Melee / Blade Damage', suffix: '%', color: 'text-rose-400' },
+      crit_damage_pct: { label: 'Weakspot / Crit Damage', suffix: '%', color: 'text-sky-300' },
+      shield_damage_pct: { label: 'Shield Damage', suffix: '%', color: 'text-sky-400' },
+      reload_speed_pct: { label: 'Reload Speed', suffix: '%', color: 'text-stone-200' },
+      armor_flat: { label: 'Armor', suffix: '', color: 'text-emerald-400' },
+      max_stamina_pct: { label: 'Max Stamina', suffix: '%', color: 'text-emerald-300' },
+      stamina_regen_pct: { label: 'Stamina Regen', suffix: '%', color: 'text-purple-300' },
+      block_efficiency_pct: { label: 'Block Efficiency', suffix: '%', color: 'text-rose-300' },
+      heat_resist_pct: { label: 'Heat Resistance', suffix: '%', color: 'text-orange-400' },
+      poison_resist_pct: { label: 'Poison Resistance', suffix: '%', color: 'text-purple-400' },
+      hydration_eff_pct: { label: 'Hydration Efficiency', suffix: '%', color: 'text-cyan-300' }
+    };
+
+    function getAllNodesFlat() {
+      const list = [];
+      Object.entries(SKILL_DATA).forEach(([treeId, branches]) => {
+        branches.forEach(branch => {
+          branch.nodes.forEach(node => list.push({ ...node, treeId }));
+        });
+      });
+      return list;
+    }
+
+    function setActiveTree(treeId) {
+      buildState.activeTree = treeId;
+      renderAll();
+    }
+
+    function changeSkillRank(nodeId, delta) {
+      const node = getAllNodesFlat().find(n => n.id === nodeId);
+      if (!node) return;
+      const curr = buildState.skills[nodeId] || 0;
+      const next = Math.max(0, Math.min(node.maxRank, curr + delta));
+      if (next === 0) {
+        delete buildState.skills[nodeId];
+      } else {
+        buildState.skills[nodeId] = next;
+      }
+      renderAll();
+    }
+
+    function resetAllSkills() {
+      buildState.skills = {};
+      renderAll();
+    }
+
+    function renderTabs() {
+      const container = document.getElementById('schoolTabs');
+      container.innerHTML = SCHOOLS.map(school => {
+        const isActive = buildState.activeTree === school.id;
+        const pts = (SKILL_DATA[school.id] || [])
+          .flatMap(b => b.nodes)
+          .reduce((sum, n) => sum + (buildState.skills[n.id] || 0), 0);
+
+        return `
+          <button
+            type="button"
+            onclick="setActiveTree('${school.id}')"
+            class="px-4 py-2 rounded text-xs font-bold uppercase tracking-wider transition flex items-center gap-2 ${
+              isActive
+                ? 'bg-amber-600 text-stone-950 shadow'
+                : 'bg-stone-950 hover:bg-stone-800 text-stone-300 border border-stone-800'
+            }"
+          >
+            <span>${school.name}</span>
+            <span class="px-1.5 py-0.5 rounded text-[10px] ${
+              isActive ? 'bg-stone-950/20 text-stone-950' : 'bg-stone-800 text-amber-400'
+            }">${pts}</span>
+          </button>
+        `;
+      }).join('');
+    }
+
+    function renderActiveTree() {
+      const school = SCHOOLS.find(s => s.id === buildState.activeTree);
+      document.getElementById('activeTreeTitle').textContent = school.name;
+
+      const branches = SKILL_DATA[school.id] || [];
+      const treePts = branches.flatMap(b => b.nodes).reduce((sum, n) => sum + (buildState.skills[n.id] || 0), 0);
+      document.getElementById('activeTreePoints').textContent = `${treePts} pt${treePts === 1 ? '' : 's'}`;
+
+      const container = document.getElementById('skillTreeContainer');
+      container.innerHTML = branches.map(branch => `
+        <div class="space-y-3">
+          <h3 class="text-xs font-bold uppercase tracking-widest text-stone-400 border-b border-stone-800 pb-1">
+            ${branch.branch}
+          </h3>
+          <div class="grid grid-cols-1 sm:grid-cols-2 md:grid-cols-3 gap-3">
+            ${branch.nodes.map(node => {
+              const rank = buildState.skills[node.id] || 0;
+              const isMax = rank >= node.maxRank;
+              return `
+                <button
+                  type="button"
+                  onclick="changeSkillRank('${node.id}', 1)"
+                  oncontextmenu="event.preventDefault(); changeSkillRank('${node.id}', -1);"
+                  class="text-left p-3 rounded-lg border transition select-none flex flex-col gap-2 ${
+                    rank > 0
+                      ? (isMax
+                          ? 'bg-amber-950/40 border-amber-500/80 shadow-sm shadow-amber-900/30'
+                          : 'bg-stone-800/80 border-amber-700/60')
+                      : 'bg-stone-950 border-stone-800 hover:border-stone-600'
+                  }"
+                >
+                  <div class="flex items-start justify-between gap-2">
+                    <div class="w-10 h-10 rounded bg-stone-900 border border-stone-700 flex items-center justify-center shrink-0 overflow-hidden text-[10px] font-bold text-stone-500">
+                      <img src="${node.icon}" alt="" class="w-full h-full object-cover" onerror="this.style.display='none'; this.parentElement.textContent='PNG';" />
+                    </div>
+                    <span class="px-2 py-0.5 rounded text-[11px] font-bold ${
+                      rank > 0 ? 'bg-amber-600 text-stone-950' : 'bg-stone-800 text-stone-400'
+                    }">
+                      ${rank} / ${node.maxRank}
+                    </span>
+                  </div>
+                  <div>
+                    <div class="text-sm font-semibold text-stone-100 leading-tight">${node.name}</div>
+                    <p class="text-[11px] text-stone-400 mt-1">${node.desc}</p>
+                  </div>
+                </button>
+              `;
+            }).join('')}
+          </div>
+        </div>
+      `).join('');
+    }
+
+    function renderSummary() {
+      const allNodes = getAllNodesFlat();
+      const totals = {};
+      const activeList = [];
+      let totalPoints = 0;
+
+      allNodes.forEach(node => {
+        const rank = buildState.skills[node.id] || 0;
+        if (!rank) return;
+        totalPoints += rank;
+        activeList.push({ node, rank });
+
+        Object.entries(node.statsPerRank || {}).forEach(([statKey, val]) => {
+          totals[statKey] = (totals[statKey] || 0) + (val * rank);
+        });
+      });
+
+      document.getElementById('pointsSpentDisplay').textContent = totalPoints;
+      document.getElementById('activeSkillsCount').textContent = `${activeList.length} selected`;
+
+      const statContainer = document.getElementById('statSummaryList');
+      const statKeys = Object.keys(totals);
+      if (!statKeys.length) {
+        statContainer.innerHTML = `<p class="text-stone-500 italic">Allocate skill points to see stacked passive bonuses.</p>`;
+      } else {
+        statContainer.innerHTML = statKeys.map(key => {
+          const meta = STAT_LABELS[key] || { label: key, suffix: '', color: 'text-stone-200' };
+          return `
+            <div class="flex items-center justify-between py-1 border-b border-stone-800/60 last:border-0">
+              <span class="text-stone-300">${meta.label}</span>
+              <span class="font-bold ${meta.color}">+${totals[key]}${meta.suffix}</span>
+            </div>
+          `;
+        }).join('');
+      }
+
+      const activeContainer = document.getElementById('activeSkillsList');
+      if (!activeList.length) {
+        activeContainer.innerHTML = `<p class="text-stone-500 italic">No skills allocated yet.</p>`;
+      } else {
+        activeContainer.innerHTML = activeList.map(({ node, rank }) => `
+          <div class="flex items-center justify-between bg-stone-950 border border-stone-800 rounded px-2.5 py-1.5">
+            <span class="text-stone-200 truncate pr-2">${node.name}</span>
+            <span class="text-amber-400 font-bold shrink-0">${rank}/${node.maxRank}</span>
+          </div>
+        `).join('');
+      }
+    }
+
+    function renderAll() {
+      renderTabs();
+      renderActiveTree();
+      renderSummary();
+    }
+
+    renderAll();
+  </script>
+</body>
+</html>
