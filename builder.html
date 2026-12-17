@@ -294,7 +294,6 @@
       return buildState.basePointCap + getCombatBonusSkillPoints(buildState.specializations.combat);
     }
 
-    // Returns the point cost for transitioning from (rank - 1) to rank (1-based rank index)
     function getRankStepCost(node, rankIndex) {
       if (Array.isArray(node.rankCosts) && node.rankCosts[rankIndex - 1] !== undefined) {
         return node.rankCosts[rankIndex - 1];
@@ -375,6 +374,8 @@
     const STAT_META = {
       all_damage_pct:             { group: 'damage',  label: 'Combat Spec Damage',        suffix: '%',  color: 'text-amber-400' },
       ranged_dmg_pct:             { group: 'damage',  label: 'Ranged Damage',             suffix: '%',  color: 'text-amber-300' },
+      explosive_grenade_dmg_flat: { group: 'damage',  label: 'Explosive Grenade Dmg',     suffix: '',   color: 'text-orange-400' },
+      assault_seeker_dmg_flat:    { group: 'damage',  label: 'Assault Seeker Damage',     suffix: '',   color: 'text-amber-400' },
       suspended_dmg_pct:          { group: 'damage',  label: 'Suspended Damage',          suffix: '%',  color: 'text-sky-400' },
       suspensor_blast_dmg_flat:   { group: 'damage',  label: 'Suspensor Blast Damage',    suffix: '',   color: 'text-amber-400' },
       disruptor_dmg_pct:          { group: 'damage',  label: 'Disruptor Damage',          suffix: '%',  color: 'text-cyan-400' },
@@ -399,6 +400,7 @@
       toxin_resist_pct:           { group: 'defense', label: 'Toxin / Gas Resist',        suffix: '%',  color: 'text-purple-400' },
       shock_resist_pct:           { group: 'defense', label: 'Shock / Energy Resist',     suffix: '%',  color: 'text-cyan-400' },
 
+      ability_cooldown_red_pct:   { group: 'utility', label: 'Ability Cooldown Red.',     suffix: '%',  color: 'text-amber-300' },
       suspensor_drain_red_pct:    { group: 'utility', label: 'Suspensor Drain Red.',      suffix: '%',  color: 'text-sky-300' },
       gravity_field_drain_pct:    { group: 'utility', label: 'Gravity Field Drain',       suffix: '%',  color: 'text-indigo-300' },
       heavy_move_penalty_red_pct: { group: 'utility', label: 'Heavy Move Penalty Red.',   suffix: '%',  color: 'text-amber-300' },
@@ -507,17 +509,87 @@
           cols: 6,
           rowsCount: 9,
           nodes: [
-            { id: 'tr_t1', name: 'Tactical Deploy', type: 'ability', shape: 'circle', col: 3.5, row: 1.6, maxRank: 3, stats: { cooldown_red_pct: 5 } },
-            { id: 'tr_t2', name: 'Concussive Strike', type: 'technique', shape: 'diamond', col: 2.0, row: 3.6, maxRank: 3, stats: { heavy_dmg_pct: 5, shield_dmg_pct: 4, off_balance_dmg_pct: 5 } },
-            { id: 'tr_t3', name: 'Deployable Cover', type: 'passive', shape: 'diamond', col: 5.0, row: 3.6, maxRank: 3, stats: { armor_flat: 25, damage_reduction_pct: 3 } },
-            { id: 'tr_t4', name: 'Shockwave Gear', type: 'technique', shape: 'diamond', col: 2.0, row: 6.2, maxRank: 3, stats: { shock_resist_pct: 6, dot_dmg_pct: 4 } },
-            { id: 'tr_t5', name: 'Field Calibration', type: 'passive', shape: 'circle', col: 5.0, row: 6.2, maxRank: 3, stats: { cooldown_red_pct: 5, stamina_regen_pct: 4 } },
-            { id: 'tr_t6', name: 'Tactical Vault', type: 'technique', shape: 'diamond', col: 3.5, row: 8.1, maxRank: 3, stats: { mobility_pct: 6, damage_reduction_pct: 3 } }
+            {
+              id: 'tr_t_shigawire_claw',
+              name: 'Shigawire Claw',
+              type: 'ability',
+              shape: 'diamond',
+              col: 3.5,
+              row: 8.4,
+              maxRank: 3,
+              rankCosts: [1, 2, 3],
+              stats: {},
+              desc: 'Grapple / claw tactical ability (3 ranks: 1 / 2 / 3 skill points).'
+            },
+            {
+              id: 'tr_t_explosive_grenade',
+              name: 'Explosive Grenade',
+              type: 'ability',
+              shape: 'diamond',
+              col: 1.8,
+              row: 6.4,
+              maxRank: 3,
+              rankCosts: [2, 3, 4],
+              rankStats: { explosive_grenade_dmg_flat: [75, 240, 490] },
+              stats: { explosive_grenade_dmg_flat: 75 }
+            },
+            {
+              id: 'tr_t_battle_hardened',
+              name: 'Battle Hardened',
+              type: 'passive',
+              shape: 'octagon',
+              col: 5.2,
+              row: 6.4,
+              maxRank: 3,
+              rankCosts: [2, 3, 4],
+              rankStats: { ability_cooldown_red_pct: [20, 25, 30] },
+              stats: { ability_cooldown_red_pct: 20 }
+            },
+            {
+              id: 'tr_t_assault_seeker',
+              name: 'Assault Seeker',
+              type: 'ability',
+              shape: 'diamond',
+              col: 1.8,
+              row: 3.7,
+              maxRank: 3,
+              rankCosts: [2, 3, 4],
+              rankStats: { assault_seeker_dmg_flat: [80, 250, 550] },
+              stats: { assault_seeker_dmg_flat: 80 }
+            },
+            {
+              id: 'tr_t_tractor_field',
+              name: 'Tractor Field',
+              type: 'ability',
+              shape: 'diamond',
+              col: 5.2,
+              row: 3.7,
+              maxRank: 1,
+              pointCost: 2,
+              stats: {},
+              desc: 'Pulls targets/items in (2 skill points).'
+            },
+            {
+              id: 'tr_t_reflexive_reload',
+              name: 'Reflexive Reload',
+              type: 'technique',
+              shape: 'circle',
+              capstone: true,
+              col: 3.5,
+              row: 1.5,
+              maxRank: 1,
+              pointCost: 3,
+              stats: {},
+              desc: 'Reflexive Reload capstone (3 skill points; no direct damage or stat bonus).'
+            }
           ],
           links: [
-            ['tr_t1', 'tr_t2'], ['tr_t1', 'tr_t3'],
-            ['tr_t2', 'tr_t4'], ['tr_t3', 'tr_t5'],
-            ['tr_t4', 'tr_t6'], ['tr_t5', 'tr_t6']
+            ['tr_t_shigawire_claw', 'tr_t_explosive_grenade'],
+            ['tr_t_shigawire_claw', 'tr_t_battle_hardened'],
+            ['tr_t_explosive_grenade', 'tr_t_assault_seeker'],
+            ['tr_t_battle_hardened', 'tr_t_tractor_field'],
+            ['tr_t_assault_seeker', 'tr_t_reflexive_reload'],
+            ['tr_t_tractor_field', 'tr_t_reflexive_reload']
           ]
         }
       ],
@@ -881,7 +953,6 @@
 
     function renderSchoolTabs() {
       const container = document.getElementById('schoolTabs');
-      const allNodes = getAllNodes();
       container.innerHTML = SCHOOLS.map(school => {
         const active = buildState.activeSchool === school.id;
         const pts = (TREE_DATA[school.id] || [])
