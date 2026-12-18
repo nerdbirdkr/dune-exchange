@@ -588,11 +588,15 @@
       revokeCabinetBlob();
       showCabinetError(reason);
       const savedHtml = localStorage.getItem(KEYS.localGameHtml);
-      const html = savedHtml && savedHtml.includes('gameCanvas') ? savedHtml : buildInlineDartWormHtml();
-      const blob = new Blob([html], { type: 'text/html' });
-      cabinetBlobUrl = URL.createObjectURL(blob);
+      if (savedHtml && savedHtml.includes('gameCanvas')) {
+        const blob = new Blob([savedHtml], { type: 'text/html' });
+        cabinetBlobUrl = URL.createObjectURL(blob);
+        gameFrame.removeAttribute('srcdoc');
+        gameFrame.src = cabinetBlobUrl;
+        return;
+      }
       gameFrame.removeAttribute('srcdoc');
-      gameFrame.src = cabinetBlobUrl;
+      gameFrame.src = 'about:blank';
     }
 
     document.getElementById('localGameFileInput').addEventListener('change', event => {
@@ -657,7 +661,7 @@
           const hasCanvas = Boolean(doc.getElementById('gameCanvas') || doc.querySelector('canvas'));
           const isHubFallback = (doc.body.innerText || '').includes('Arcade Lineup') && (doc.body.innerText || '').includes('Persistent Armory Vault');
           if (isHubFallback || !hasCanvas) {
-            launchInlineFallback(`Worker returned the hub instead of ${currentSrc} — running standalone cabinet fallback so you can play now.`);
+            launchInlineFallback(`Worker returned the hub instead of ${currentSrc}. Use Load Local Game File or fix the Worker route.`);
           } else {
             clearCabinetError();
           }
@@ -676,7 +680,7 @@
 
       const workingPath = await resolveWorkingGamePath();
       if (!workingPath) {
-        launchInlineFallback(`Your Worker is rewriting ${activeGamePath} to the hub — running standalone cabinet fallback so you can play now.`);
+        launchInlineFallback(`Worker is rewriting ${activeGamePath} to the hub. Use Load Local Game File to run your saved game here.`);
         return;
       }
       if (workingPath !== activeGamePath) {
@@ -686,7 +690,7 @@
       gameFrame.src = workingPath;
       if (cabinetLoadTimer) clearTimeout(cabinetLoadTimer);
       cabinetLoadTimer = setTimeout(() => {
-        launchInlineFallback(`Timed out loading ${workingPath} — running standalone cabinet fallback.`);
+        launchInlineFallback(`Timed out loading ${workingPath}. Use Load Local Game File or check your Worker route.`);
       }, 3500);
     });
 
