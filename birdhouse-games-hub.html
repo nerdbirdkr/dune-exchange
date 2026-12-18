@@ -460,8 +460,9 @@
           const res = await fetch(candidate, { method: 'GET', cache: 'no-store' });
           if (res.ok) {
             const text = await res.text();
-            // Guard against SPA/Worker fallbacks that return the hub HTML instead of the game
-            if (text.includes('gameCanvas') || text.includes('Dart Worm Game')) {
+            // Reject SPA/Worker fallbacks that return the hub HTML instead of the game
+            const looksLikeHub = text.includes('Arcade Lineup') && text.includes('Persistent Armory Vault');
+            if (!looksLikeHub && (text.includes('gameCanvas') || text.includes('Dart Worm Game') || text.includes('Whack-a-Worm'))) {
               return candidate;
             }
           }
@@ -479,8 +480,15 @@
       if (!currentSrc || currentSrc === 'about:blank') return;
       try {
         const doc = gameFrame.contentDocument;
-        if (doc && doc.body && !doc.getElementById('gameCanvas')) {
-          showCabinetError(`Loaded ${currentSrc}, but it does not contain the Dart Worm Game canvas. Check your Worker route or click Set Custom Path.`);
+        if (doc && doc.body) {
+          const bodyText = doc.body.innerText || '';
+          const hasCanvas = Boolean(doc.getElementById('gameCanvas') || doc.querySelector('canvas'));
+          const isHubFallback = bodyText.includes('Arcade Lineup') && bodyText.includes('Persistent Armory Vault');
+          if (isHubFallback || !hasCanvas) {
+            showCabinetError(`Loaded ${currentSrc}, but your Worker returned the hub/fallback page instead of Dart Worm Game. Check Worker routing for ${currentSrc} or click Set Custom Path.`);
+          } else {
+            clearCabinetError();
+          }
         }
       } catch (_) {
         // Cross-origin frame loaded; leave banner clear
@@ -495,6 +503,9 @@
 
       const workingPath = await resolveWorkingGamePath();
       const targetPath = workingPath || activeGamePath;
+      if (!workingPath) {
+        showCabinetError(`Could not verify a standalone game file at ${activeGamePath}. Attempting load anyway—if it stays blank, your Worker is rewriting sub-paths to the hub.`);
+      }
       if (workingPath && workingPath !== activeGamePath) {
         applyGamePath(workingPath);
       }
@@ -502,7 +513,7 @@
       gameFrame.src = targetPath;
       if (cabinetLoadTimer) clearTimeout(cabinetLoadTimer);
       cabinetLoadTimer = setTimeout(() => {
-        showCabinetError(`If the cabinet stays blank, your Worker may be 404ing or blocking ${targetPath}. Try Open Tab or Set Custom Path.`);
+        showCabinetError(`If the cabinet stays blank, your Worker may be 404ing or rewriting ${targetPath}. Try Open Tab or Set Custom Path.`);
       }, 3500);
     });
 
