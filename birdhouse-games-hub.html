@@ -103,14 +103,6 @@
           <h3 class="arcade-font text-xl text-amber-300">Arcade Lineup</h3>
           <p class="text-sm text-amber-100/70">Open any game in a new tab to play. Scores and Armory state sync automatically.</p>
         </div>
-        <div class="flex flex-wrap items-center gap-2 text-xs">
-          <span id="detectedPathBadge" class="rounded-full border border-amber-400/35 bg-[#1a0d06] px-3 py-1 font-semibold text-amber-200">
-            Route: ./Dart_Worm_Game.html
-          </span>
-          <button id="changePathBtn" type="button" class="rounded-full border border-purple-400/40 bg-purple-950/60 px-3 py-1 font-bold text-purple-200 hover:bg-purple-900/70">
-            Set Custom Route
-          </button>
-        </div>
       </div>
 
       <div class="grid gap-4 md:grid-cols-3">
@@ -257,13 +249,13 @@
     };
 
     // Paste your Supabase Project URL and anon key from Project Settings -> API
-    const SUPABASE_CONFIG = {
-      url: '', // e.g. 'https://YOUR_PROJECT_REF.supabase.co'
-      anonKey: '' // e.g. 'eyJ...'
-    };
+    let activeGamePath = localStorage.getItem(KEYS.gamePath) || './Dart_Worm_Game';
 
-    function hasSupabase() {
-      return Boolean(SUPABASE_CONFIG.url && SUPABASE_CONFIG.anonKey);
+    function applyGamePath(path) {
+      activeGamePath = path;
+      localStorage.setItem(KEYS.gamePath, path);
+      const link = document.getElementById('launchGameLink');
+      if (link) link.href = path;
     }
 
     let activeGamePath = localStorage.getItem(KEYS.gamePath) || './Dart_Worm_Game.html';
@@ -502,15 +494,6 @@
     const ioConfirmBtn = document.getElementById('ioConfirmBtn');
     let ioMode = 'export';
 
-    document.getElementById('changePathBtn').addEventListener('click', () => {
-      ioMode = 'path';
-      ioTitle.textContent = 'Set Dart Worm Game Route';
-      ioTextarea.value = activeGamePath;
-      ioConfirmBtn.textContent = 'Save Route';
-      ioModal.classList.remove('hidden');
-      ioModal.classList.add('flex');
-    });
-
     document.getElementById('exportSaveBtn').addEventListener('click', () => {
       ioMode = 'export';
       ioTitle.textContent = 'Export Birdhouse Hub Save Code';
@@ -538,13 +521,7 @@
     });
 
     ioConfirmBtn.addEventListener('click', () => {
-      if (ioMode === 'path') {
-        const nextPath = (ioTextarea.value || '').trim();
-        if (nextPath) {
-          applyGamePath(nextPath);
-          showStatus(`Updated Dart Worm Game route to ${nextPath}`);
-        }
-      } else if (ioMode === 'export') {
+      if (ioMode === 'export') {
         ioTextarea.select();
         document.execCommand('copy');
         showStatus('Save code copied to clipboard.');
