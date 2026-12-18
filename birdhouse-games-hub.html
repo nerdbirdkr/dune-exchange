@@ -457,10 +457,13 @@
 
     function recordScore(data) {
       const state = readState();
+      const isWormRider = data.gameId === 'worm-rider-game' || data.source === 'worm-rider-game';
+      const gameId = isWormRider ? 'worm-rider-game' : (data.gameId || 'dart-worm-game');
+      const gameName = isWormRider ? 'Worm Rider' : (data.gameName || 'Dart Worm Game');
       const entry = {
         pilot: state.profile.tag || 'Pilot',
-        gameId: data.gameId || 'dart-worm-game',
-        gameName: data.gameName || 'Dart Worm Game',
+        gameId,
+        gameName,
         score: Math.max(0, Math.min(99999999, Number(data.score) || 0)),
         level: Math.max(1, Math.min(999, Number(data.level) || 1)),
         ts: Date.now()
@@ -473,7 +476,7 @@
         submitScoreToSupabase(entry)
           .then(ok => {
             if (ok) {
-              showStatus(`Posted ${entry.score.toLocaleString()} pts to global Supabase board for ${entry.pilot}!`);
+              showStatus(`Posted ${entry.score.toLocaleString()} pts (${entry.gameName}) to global Supabase board for ${entry.pilot}!`);
               return syncRemoteScores();
             }
             showStatus(`Saved ${entry.score.toLocaleString()} pts locally (Supabase insert rejected).`, true);
@@ -482,7 +485,7 @@
             showStatus(`Saved ${entry.score.toLocaleString()} pts locally (network error).`, true);
           });
       } else {
-        showStatus(`Posted ${entry.score.toLocaleString()} pts locally for ${entry.pilot}.`);
+        showStatus(`Posted ${entry.score.toLocaleString()} pts (${entry.gameName}) locally for ${entry.pilot}.`);
       }
     }
 
@@ -497,7 +500,11 @@
           renderHub();
         }
         if (data.type === 'SUBMIT_SCORE') {
-          recordScore(data);
+          recordScore({
+            ...data,
+            gameId: 'dart-worm-game',
+            gameName: 'Dart Worm Game'
+          });
         }
       }
       if (data.source === 'worm-rider-game') {
@@ -510,10 +517,9 @@
         }
         if (data.type === 'SUBMIT_SCORE') {
           recordScore({
+            ...data,
             gameId: 'worm-rider-game',
-            gameName: data.gameName || 'Worm Rider',
-            score: data.score,
-            level: data.level
+            gameName: 'Worm Rider'
           });
         }
       }
@@ -634,21 +640,39 @@
     if (postLatestScoreBtn) {
       postLatestScoreBtn.addEventListener('click', () => {
         const state = readState();
-        const best = Math.max(
+        const filterEl = document.getElementById('boardGameFilter');
+        const selectedFilter = filterEl ? filterEl.value : 'all';
+
+        const dartBest = Math.max(
           state.high,
           ...state.scores.filter(s => (s.gameId || 'dart-worm-game') === 'dart-worm-game').map(s => Number(s.score) || 0),
           0
         );
-        if (best <= 0) {
-          showStatus('No finished run score yet — play Dart Worm Game first.', true);
+        const wormBest = Math.max(
+          state.wormBest,
+          ...state.scores.filter(s => s.gameId === 'worm-rider-game').map(s => Number(s.score) || 0),
+          0
+        );
+
+        if (selectedFilter === 'worm-rider-game') {
+          if (wormBest <= 0) {
+            showStatus('No finished Worm Rider run yet — play Worm Rider first.', true);
+            return;
+          }
+          recordScore({ gameId: 'worm-rider-game', gameName: 'Worm Rider', score: wormBest, level: 1 });
           return;
         }
-        recordScore({
-          gameId: 'dart-worm-game',
-          gameName: 'Dart Worm Game',
-          score: best,
-          level: 1
-        });
+
+        if (dartBest <= 0 && wormBest <= 0) {
+          showStatus('No finished run score yet — play a game first.', true);
+          return;
+        }
+        if (dartBest > 0) {
+          recordScore({ gameId: 'dart-worm-game', gameName: 'Dart Worm Game', score: dartBest, level: 1 });
+        }
+        if (wormBest > 0 && selectedFilter === 'all') {
+          recordScore({ gameId: 'worm-rider-game', gameName: 'Worm Rider', score: wormBest, level: 1 });
+        }
       });
     }
 
