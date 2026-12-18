@@ -1,0 +1,1253 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>Worm Rider: Sietch Crossing</title>
+  <link rel="preconnect" href="https://fonts.googleapis.com" />
+  <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin />
+  <link href="https://fonts.googleapis.com/css2?family=Bungee&family=Inter:wght@500;700;800&display=swap" rel="stylesheet" />
+  <style>
+    /* Core reset & desert-arcade aesthetic */
+    * { box-sizing: border-box; user-select: none; -webkit-user-select: none; }
+    html, body {
+      margin: 0;
+      padding: 0;
+      width: 100%;
+      height: 100%;
+      overflow: hidden;
+      background: #140a05;
+      color: #fef3c7;
+      font-family: 'Inter', system-ui, sans-serif;
+    }
+
+    #gameShell {
+      position: relative;
+      width: 100%;
+      height: 100%;
+      display: flex;
+      flex-direction: column;
+      align-items: center;
+      justify-content: center;
+      background:
+        radial-gradient(circle at 50% 10%, rgba(192, 132, 252, 0.16), transparent 45%),
+        radial-gradient(circle at 80% 85%, rgba(245, 158, 11, 0.15), transparent 50%),
+        #120804;
+    }
+
+    .hud-bar {
+      width: min(920px, 96vw);
+      display: flex;
+      flex-wrap: wrap;
+      align-items: center;
+      justify-content: space-between;
+      gap: 8px;
+      padding: 8px 12px;
+      z-index: 15;
+    }
+
+    .hud-pills {
+      display: flex;
+      flex-wrap: wrap;
+      gap: 6px;
+    }
+
+    .pill {
+      background: rgba(34, 18, 9, 0.9);
+      border: 1px solid rgba(251, 191, 36, 0.45);
+      border-radius: 999px;
+      padding: 5px 11px;
+      font-size: 12px;
+      font-weight: 800;
+      letter-spacing: 0.03em;
+      display: inline-flex;
+      align-items: center;
+      gap: 5px;
+      box-shadow: 0 2px 10px rgba(0, 0, 0, 0.35);
+    }
+
+    .pill span { color: #fbbf24; }
+
+    .hud-actions {
+      display: flex;
+      gap: 6px;
+    }
+
+    button {
+      font-family: inherit;
+      font-weight: 800;
+      border-radius: 12px;
+      border: 1px solid rgba(251, 191, 36, 0.55);
+      background: linear-gradient(180deg, #92400e, #5c2407);
+      color: #fef3c7;
+      padding: 7px 12px;
+      font-size: 12px;
+      cursor: pointer;
+      box-shadow: 0 3px 0 #2b0f03, 0 6px 14px rgba(0, 0, 0, 0.4);
+      transition: transform 0.08s ease, filter 0.12s ease;
+    }
+
+    button:hover { filter: brightness(1.08); }
+    button:active { transform: translateY(2px); box-shadow: 0 1px 0 #2b0f03; }
+
+    button.primary {
+      background: linear-gradient(180deg, #f59e0b, #d97706);
+      color: #1a0b04;
+      border-color: #fde68a;
+      box-shadow: 0 3px 0 #78350f, 0 8px 18px rgba(245, 158, 11, 0.25);
+    }
+
+    button.skins-btn {
+      background: linear-gradient(180deg, #7e22ce, #4c1d95);
+      border-color: #d8b4fe;
+    }
+
+    .canvas-wrap {
+      position: relative;
+      width: min(920px, 96vw);
+      flex: 1;
+      max-height: calc(100vh - 125px);
+      border-radius: 20px;
+      overflow: hidden;
+      border: 2px solid rgba(251, 191, 36, 0.55);
+      box-shadow: 0 18px 45px rgba(0, 0, 0, 0.65);
+      background: #2b1509;
+    }
+
+    canvas {
+      display: block;
+      width: 100%;
+      height: 100%;
+      touch-action: none;
+    }
+
+    .touch-pad {
+      display: none;
+      gap: 8px;
+      padding: 8px 12px 12px;
+      z-index: 15;
+    }
+
+    @media (max-width: 768px) {
+      .touch-pad { display: flex; align-items: center; justify-content: center; }
+      .canvas-wrap { max-height: calc(100vh - 178px); }
+    }
+
+    .dpad-btn {
+      width: 54px;
+      height: 44px;
+      font-size: 16px;
+      border-radius: 14px;
+    }
+
+    .overlay {
+      position: fixed;
+      inset: 0;
+      background: rgba(12, 6, 3, 0.82);
+      backdrop-filter: blur(4px);
+      display: flex;
+      align-items: center;
+      justify-content: center;
+      padding: 16px;
+      z-index: 30;
+    }
+
+    .overlay.hidden { display: none; }
+
+    .card {
+      width: min(740px, 100%);
+      max-height: 88vh;
+      overflow-y: auto;
+      background: linear-gradient(180deg, #2b160b, #1b0d06);
+      border: 2px solid #f59e0b;
+      border-radius: 20px;
+      padding: 22px;
+      box-shadow: 0 20px 60px rgba(0, 0, 0, 0.75);
+    }
+
+    .card h1, .card h2 {
+      margin: 0 0 8px;
+      font-family: 'Bungee', sans-serif;
+      color: #fbbf24;
+      letter-spacing: 0.04em;
+    }
+
+    .legend-row {
+      display: flex;
+      flex-wrap: wrap;
+      gap: 8px;
+      margin: 12px 0 16px;
+    }
+
+    .legend-chip {
+      background: rgba(20, 10, 4, 0.75);
+      border: 1px solid rgba(251, 191, 36, 0.3);
+      border-radius: 999px;
+      padding: 5px 10px;
+      font-size: 12px;
+      font-weight: 700;
+    }
+
+    .skins-grid {
+      display: grid;
+      grid-template-columns: repeat(auto-fill, minmax(195px, 1fr));
+      gap: 10px;
+      margin-top: 12px;
+    }
+
+    .skin-card {
+      background: #160b05;
+      border: 1px solid rgba(216, 180, 254, 0.35);
+      border-radius: 14px;
+      padding: 12px;
+      display: flex;
+      flex-direction: column;
+      gap: 8px;
+    }
+
+    .skin-card.equipped {
+      border-color: #fbbf24;
+      box-shadow: 0 0 0 1px rgba(251, 191, 36, 0.5);
+    }
+
+    .skin-preview {
+      display: flex;
+      align-items: center;
+      gap: 10px;
+    }
+
+    .swatch {
+      width: 34px;
+      height: 34px;
+      border-radius: 10px;
+      border: 2px solid rgba(255, 255, 255, 0.45);
+      display: flex;
+      align-items: center;
+      justify-content: center;
+      font-size: 16px;
+      flex-shrink: 0;
+    }
+
+    .toast {
+      position: fixed;
+      bottom: 18px;
+      left: 50%;
+      transform: translateX(-50%);
+      background: rgba(24, 13, 7, 0.95);
+      border: 1px solid #fbbf24;
+      color: #fef3c7;
+      padding: 8px 16px;
+      border-radius: 999px;
+      font-size: 12px;
+      font-weight: 800;
+      z-index: 40;
+      opacity: 0;
+      pointer-events: none;
+      transition: opacity 0.25s ease;
+    }
+
+    .toast.show { opacity: 1; }
+  </style>
+</head>
+<body>
+  <div id="gameShell">
+    <div class="hud-bar">
+      <div class="hud-pills">
+        <div class="pill">SCORE <span id="hudScore">0</span></div>
+        <div class="pill">BEST <span id="hudBest">0</span></div>
+        <div class="pill">LVL <span id="hudLevel">1</span></div>
+        <div class="pill">LIVES <span id="hudLives">3</span></div>
+        <div class="pill">SPICE <span id="hudSpice">0</span></div>
+        <div class="pill">SIETCH <span id="hudGoals">0/4</span></div>
+      </div>
+      <div class="hud-actions">
+        <button id="openSkinsHudBtn" class="skins-btn" type="button">SKINS (10)</button>
+        <button id="sfxBtn" type="button">SFX: ON</button>
+        <button id="restartHudBtn" type="button">RESTART</button>
+      </div>
+    </div>
+
+    <div class="canvas-wrap">
+      <canvas id="gameCanvas"></canvas>
+    </div>
+
+    <div class="touch-pad" aria-label="Touch Controls">
+      <button class="dpad-btn" data-dir="left" type="button">◀</button>
+      <button class="dpad-btn" data-dir="up" type="button">▲</button>
+      <button class="dpad-btn" data-dir="down" type="button">▼</button>
+      <button class="dpad-btn" data-dir="right" type="button">▶</button>
+    </div>
+  </div>
+
+  <!-- Start Overlay -->
+  <div id="startOverlay" class="overlay">
+    <div class="card">
+      <h1>Worm Rider: Sietch Crossing</h1>
+      <p style="margin: 0; color: #fde68a; font-size: 14px; line-height: 1.5;">
+        Hop from rock island to rock island on the back of your sandworm to reach all 4 Sietch sanctuaries at the top.
+        Collect spice tokens and jewels along the way—and watch out for flowing water puddles, sandcrawlers, Sardaukar ships, and Harkonnen ornithopters!
+      </p>
+      <div class="legend-row">
+        <div class="legend-chip">🪨 Rock Island = Safe</div>
+        <div class="legend-chip">💧 Water Puddle = Drifts / Sinks</div>
+        <div class="legend-chip">🚜 Sandcrawler = Hazard</div>
+        <div class="legend-chip">🛸 Sardaukar Ship = Hazard</div>
+        <div class="legend-chip">🦟 Harkonnen Ornithopter = Hazard</div>
+        <div class="legend-chip">💎 Spice Jewel = +Spice &amp; Pts</div>
+      </div>
+      <div style="display: flex; flex-wrap: wrap; gap: 10px;">
+        <button id="startBtn" class="primary" type="button">RIDE THE WORM</button>
+        <button id="openSkinsStartBtn" class="skins-btn" type="button">CHOOSE SKIN (10)</button>
+      </div>
+      <p style="margin: 12px 0 0; font-size: 12px; opacity: 0.78;">
+        Controls: Arrow Keys / WASD, Click or Tap to hop toward a spot, or Swipe on touchscreens.
+      </p>
+    </div>
+  </div>
+
+  <!-- Skins Wardrobe Overlay -->
+  <div id="skinsOverlay" class="overlay hidden">
+    <div class="card">
+      <h2>RIDER &amp; WORM SKINS (<span id="skinsSpiceVal">0</span> SPICE)</h2>
+      <p style="margin: 0; font-size: 13px; opacity: 0.85;">
+        Unlock skins with Spice Jewels (or auto-unlock milestones as you climb levels) and equip your favorite look.
+      </p>
+      <div id="skinsGrid" class="skins-grid"></div>
+      <div style="margin-top: 14px; display: flex; justify-content: flex-end;">
+        <button id="closeSkinsBtn" type="button">DONE</button>
+      </div>
+    </div>
+  </div>
+
+  <!-- Game Over Overlay -->
+  <div id="gameOverOverlay" class="overlay hidden">
+    <div class="card">
+      <h2 id="endTitle">WORM THROWN</h2>
+      <p style="font-size: 15px;">
+        Final Score: <strong id="finalScore" style="color: #fbbf24;">0</strong> &bull;
+        Level Reached: <strong id="finalLevel" style="color: #c084fc;">1</strong> &bull;
+        Spice Bank: <strong id="finalSpice" style="color: #38bdf8;">0</strong>
+      </p>
+      <div style="display: flex; flex-wrap: wrap; gap: 10px; margin-top: 14px;">
+        <button id="playAgainBtn" class="primary" type="button">RIDE AGAIN</button>
+        <button id="openSkinsEndBtn" class="skins-btn" type="button">SKINS</button>
+      </div>
+    </div>
+  </div>
+
+  <div id="toast" class="toast"></div>
+
+  <script>
+    // =========================================================================
+    // 10 Worm-Rider Skins (each styles both Fremen rider & worm crest/trail)
+    // =========================================================================
+    const SKINS = [
+      { id: 'sietch_classic', name: 'Sietch Nomad', cost: 0, cloak: '#1e293b', scarf: '#38bdf8', worm: '#ea580c', crest: '#fed7aa', badge: '🏜️', perk: 'Classic stillsuit & spice-blue goggles.' },
+      { id: 'spice_royal', name: 'Violet Spice Duke', cost: 6, cloak: '#4c1d95', scarf: '#e879f9', worm: '#9333ea', crest: '#f5d0fe', badge: '👑', perk: 'Royal melange trim & amethyst crest.' },
+      { id: 'dune_gold', name: 'Emperor Gilded', cost: 14, cloak: '#78350f', scarf: '#fde047', worm: '#d97706', crest: '#fef9c3', badge: '✨', perk: 'Sun-forged armor & golden worm rings.' },
+      { id: 'harkonnen_crimson', name: 'Crimson Raider', cost: 22, cloak: '#7f1d1d', scarf: '#fb7185', worm: '#991b1b', crest: '#fecdd3', badge: '🩸', perk: 'Captured battle-cloak & ember scales.' },
+      { id: 'sardaukar_obsidian', name: 'Sardaukar Shadow', cost: 30, cloak: '#0f172a', scarf: '#94a3b8', worm: '#334155', crest: '#e2e8f0', badge: '⚔️', perk: 'Stealth plate & slate-steel worm.' },
+      { id: 'oasis_jade', name: 'Oasis Water-Keeper', cost: 40, cloak: '#064e3b', scarf: '#34d399', worm: '#059669', crest: '#a7f3d0', badge: '💧', perk: 'Dew-harvested robe & jade ridges.' },
+      { id: 'solar_flare', name: 'Solar Flare Rider', cost: 52, cloak: '#9a3412', scarf: '#facc15', worm: '#ea580c', crest: '#fde047', badge: '🔥', perk: 'High-heat visor & plasma-orange worm.' },
+      { id: 'frost_sietch', name: 'Polar Dune Ghost', cost: 66, cloak: '#164e63', scarf: '#67e8f9', worm: '#0284c7', crest: '#cffafe', badge: '❄️', perk: 'Glacier cowl & crystal-blue segments.' },
+      { id: 'mahdi_prophet', name: 'Desert Prophet', cost: 82, cloak: '#311042', scarf: '#fbbf24', worm: '#c026d3', crest: '#fef08a', badge: '🌟', perk: 'Starlit mantle & luminous worm.' },
+      { id: 'shai_hulud_apex', name: 'Apex Shai-Hulud', cost: 100, cloak: '#451a03', scarf: '#f43f5e', worm: '#b45309', crest: '#fde68a', badge: '🪱', perk: 'Mythic rider crest & ancient rings.' }
+    ];
+
+    // =========================================================================
+    // Persistent Storage Keys & State
+    // =========================================================================
+    const STORAGE = {
+      best: 'wormRiderBestScore',
+      spice: 'wormRiderSpiceBank',
+      unlocked: 'wormRiderUnlockedSkins',
+      equipped: 'wormRiderEquippedSkin'
+    };
+
+    const canvas = document.getElementById('gameCanvas');
+    const ctx = canvas.getContext('2d');
+
+    let viewW = 900;
+    let viewH = 600;
+    let dpr = 1;
+
+    let bestScore = Number(localStorage.getItem(STORAGE.best) || 0);
+    let spiceBank = Number(localStorage.getItem(STORAGE.spice) || 0);
+    let unlockedSkins = (() => {
+      try {
+        const arr = JSON.parse(localStorage.getItem(STORAGE.unlocked) || '["sietch_classic"]');
+        return Array.isArray(arr) && arr.length ? arr : ['sietch_classic'];
+      } catch (_) {
+        return ['sietch_classic'];
+      }
+    })();
+    let equippedSkinId = localStorage.getItem(STORAGE.equipped) || 'sietch_classic';
+    if (!unlockedSkins.includes(equippedSkinId)) equippedSkinId = 'sietch_classic';
+
+    let gameState = 'menu'; // 'menu' | 'playing' | 'gameover'
+    let score = 0;
+    let level = 1;
+    let lives = 3;
+    let runSpice = 0;
+    let furthestRow = 0;
+    let shakeTimer = 0;
+    let sfxEnabled = true;
+    let audioCtx = null;
+    let bgmTimerId = null;
+    let bgmStep = 0;
+
+    // Board layout: 10 rows (0 = top Sietch sanctuaries, 1..8 = crossing bands, 9 = starting sand ridge)
+    const ROWS = 10;
+    let rowH = 60;
+    let bands = [];
+    let sanctuaries = [];
+    let jewels = [];
+    let hazards = [];
+    let particles = [];
+    let popups = [];
+
+    const rider = {
+      row: 9,
+      x: 450,
+      y: 540,
+      targetX: 450,
+      targetY: 540,
+      hopProgress: 1,
+      hopCooldown: 0,
+      invuln: 0,
+      onIsland: null
+    };
+
+    function saveProgress() {
+      localStorage.setItem(STORAGE.best, String(Math.max(bestScore, score)));
+      localStorage.setItem(STORAGE.spice, String(spiceBank));
+      localStorage.setItem(STORAGE.unlocked, JSON.stringify(unlockedSkins));
+      localStorage.setItem(STORAGE.equipped, equippedSkinId);
+      syncToHub();
+    }
+
+    function syncToHub() {
+      const payload = {
+        source: 'worm-rider-game',
+        type: 'SYNC_STATE',
+        spice: spiceBank,
+        unlockedSkins,
+        equippedSkinId,
+        bestScore: Math.max(bestScore, score)
+      };
+      if (window.parent && window.parent !== window) window.parent.postMessage(payload, '*');
+      if (window.opener && !window.opener.closed) window.opener.postMessage(payload, '*');
+    }
+
+    function submitScoreToHub() {
+      const msg = {
+        source: 'worm-rider-game',
+        type: 'SUBMIT_SCORE',
+        gameId: 'worm-rider-game',
+        gameName: 'Worm Rider: Sietch Crossing',
+        score,
+        level
+      };
+      if (window.parent && window.parent !== window) window.parent.postMessage(msg, '*');
+      if (window.opener && !window.opener.closed) window.opener.postMessage(msg, '*');
+    }
+
+    function showToast(text) {
+      const el = document.getElementById('toast');
+      el.textContent = text;
+      el.classList.add('show');
+      clearTimeout(showToast._t);
+      showToast._t = setTimeout(() => el.classList.remove('show'), 1800);
+    }
+
+    function getSkin() {
+      return SKINS.find(s => s.id === equippedSkinId) || SKINS[0];
+    }
+
+    function initAudio() {
+      if (!sfxEnabled) return;
+      try {
+        if (!audioCtx) {
+          const AC = window.AudioContext || window.webkitAudioContext;
+          audioCtx = new AC();
+        }
+        if (audioCtx.state === 'suspended') audioCtx.resume().catch(() => {});
+      } catch (_) {}
+    }
+
+    function playTone(freq, endFreq, dur, type = 'triangle', vol = 0.09) {
+      if (!sfxEnabled || !audioCtx) return;
+      try {
+        const now = audioCtx.currentTime;
+        const osc = audioCtx.createOscillator();
+        const gain = audioCtx.createGain();
+        osc.type = type;
+        osc.frequency.setValueAtTime(freq, now);
+        osc.frequency.exponentialRampToValueAtTime(Math.max(40, endFreq), now + dur);
+        gain.gain.setValueAtTime(vol, now);
+        gain.gain.exponentialRampToValueAtTime(0.001, now + dur);
+        osc.connect(gain);
+        gain.connect(audioCtx.destination);
+        osc.start(now);
+        osc.stop(now + dur + 0.01);
+      } catch (_) {}
+    }
+
+    function startBgm() {
+      stopBgm();
+      if (!sfxEnabled || gameState !== 'playing') return;
+      initAudio();
+
+      const scale = [220, 261.63, 293.66, 329.63, 392.0, 440.0, 392.0, 329.63];
+      const bass = [110, 110, 146.83, 146.83, 164.81, 164.81, 146.83, 130.81];
+
+      const tick = () => {
+        if (!sfxEnabled || gameState !== 'playing') return;
+        if (audioCtx && audioCtx.state === 'running') {
+          const now = audioCtx.currentTime;
+          const step = bgmStep % scale.length;
+          const freq = scale[step] * (level >= 4 && step % 4 === 3 ? 1.25 : 1);
+
+          const lead = audioCtx.createOscillator();
+          const leadGain = audioCtx.createGain();
+          lead.type = 'triangle';
+          lead.frequency.setValueAtTime(freq, now);
+          leadGain.gain.setValueAtTime(0.032, now);
+          leadGain.gain.exponentialRampToValueAtTime(0.001, now + 0.16);
+          lead.connect(leadGain);
+          leadGain.connect(audioCtx.destination);
+          lead.start(now);
+          lead.stop(now + 0.17);
+
+          const sub = audioCtx.createOscillator();
+          const subGain = audioCtx.createGain();
+          sub.type = 'sine';
+          sub.frequency.setValueAtTime(bass[step], now);
+          subGain.gain.setValueAtTime(0.05, now);
+          subGain.gain.exponentialRampToValueAtTime(0.001, now + 0.22);
+          sub.connect(subGain);
+          subGain.connect(audioCtx.destination);
+          sub.start(now);
+          sub.stop(now + 0.23);
+
+          bgmStep += 1;
+        }
+        const tempoMs = Math.max(115, 255 - (level - 1) * 16);
+        bgmTimerId = setTimeout(tick, tempoMs);
+      };
+
+      tick();
+    }
+
+    function stopBgm() {
+      if (bgmTimerId !== null) {
+        clearTimeout(bgmTimerId);
+        bgmTimerId = null;
+      }
+    }
+
+    // =========================================================================
+    // Level & Band Generation (Rock Islands, Water Puddles, Jewels, Hazards)
+    // =========================================================================
+    function buildLevel(lvl) {
+      bands = [];
+      hazards = [];
+      jewels = [];
+
+      // 4 Sietch sanctuaries along row 0
+      sanctuaries = [];
+      const slots = 4;
+      for (let i = 0; i < slots; i++) {
+        const cx = viewW * ((i + 0.5) / slots);
+        sanctuaries.push({
+          x: cx,
+          y: rowH * 0.5,
+          w: Math.min(115, viewW * 0.14),
+          h: rowH * 0.72,
+          claimed: false
+        });
+      }
+
+      const speedScale = 1 + (lvl - 1) * 0.18;
+
+      for (let r = 1; r <= 8; r++) {
+        const isRestRidge = r === 5;
+        const y = (r + 0.5) * rowH;
+
+        // Flowing water puddles in crossing rows (smaller & gentler drift so routes stay open)
+        const puddles = [];
+        if (!isRestRidge) {
+          const puddleCount = r % 3 === 0 ? 2 : 1;
+          for (let p = 0; p < puddleCount; p++) {
+            const pw = viewW * (0.095 + Math.random() * 0.055);
+            const px = ((p + 0.5) / puddleCount) * viewW + (Math.random() - 0.5) * 60;
+            const dir = (r % 2 === 0 ? 1 : -1);
+            puddles.push({
+              x: px,
+              w: pw,
+              vx: dir * (18 + lvl * 4.5) * speedScale * (0.8 + Math.random() * 0.25)
+            });
+          }
+        }
+
+        // Wider rock islands for safe hopping (drifting slowly on water rows, anchored on rest ridge)
+        const islands = [];
+        const islandCount = isRestRidge ? 6 : 4 + (r % 2);
+        for (let k = 0; k < islandCount; k++) {
+          const iw = isRestRidge ? viewW * 0.13 : viewW * (0.145 + Math.random * 0.045);
+          const ix = ((k + 0.5) / islandCount) * viewW + (Math.random() - 0.5) * 28;
+          const dir = r % 2 === 0 ? 1 : -1;
+          islands.push({
+            x: ix,
+            w: iw,
+            vx: isRestRidge ? 0 : dir * (22 + lvl * 5) * speedScale
+          });
+        }
+
+        bands.push({ row: r, y, isRestRidge, puddles, islands });
+
+        // Spawn jewels/spice tokens between or on islands
+        const jewelCount = 2 + (r % 2);
+        for (let j = 0; j < jewelCount; j++) {
+          const targetIsland = islands[j % islands.length];
+          jewels.push({
+            row: r,
+            x: targetIsland ? targetIsland.x : viewW * (0.2 + j * 0.3),
+            y,
+            value: r === 5 ? 2 : 1,
+            isGem: j === 0 && r % 2 === 0,
+            collected: false,
+            bob: Math.random() * Math.PI * 2
+          });
+        }
+
+        // Spawn 3 distinct enemy types with sparser spacing so lanes aren't crowded
+        if (!isRestRidge) {
+          const dir = r % 2 === 0 ? 1 : -1;
+          const count = r >= 7 && lvl >= 3 ? 2 : 1 + (r % 2 === 0 && lvl >= 2 ? 1 : 0);
+          const type = r <= 3 ? 'crawler' : r <= 6 ? 'sardaukar' : 'ornithopter';
+          const baseSpeed =
+            type === 'crawler' ? 46 :
+            type === 'sardaukar' ? 74 : 96;
+
+          for (let h = 0; h < count; h++) {
+            hazards.push({
+              type,
+              row: r,
+              x: ((h + 0.5) / count) * viewW + (Math.random() - 0.5) * 90,
+              y,
+              vx: dir * baseSpeed * speedScale,
+              w: type === 'crawler' ? 60 : type === 'sardaukar' ? 52 : 48,
+              h: rowH * 0.48,
+              wingPhase: Math.random() * Math.PI * 2
+            });
+          }
+        }
+      }
+
+      resetRiderToStart();
+    }
+
+    function resetRiderToStart() {
+      rider.row = 9;
+      rider.x = viewW * 0.5;
+      rider.y = (9 + 0.5) * rowH;
+      rider.targetX = rider.x;
+      rider.targetY = rider.y;
+      rider.hopProgress = 1;
+      rider.hopCooldown = 0;
+      rider.onIsland = null;
+      furthestRow = 9;
+    }
+
+    function resize() {
+      const wrap = canvas.parentElement;
+      const rect = wrap.getBoundingClientRect();
+      viewW = Math.max(320, Math.floor(rect.width));
+      viewH = Math.max(420, Math.floor(rect.height));
+      dpr = Math.min(window.devicePixelRatio || 1, 2);
+      canvas.width = Math.floor(viewW * dpr);
+      canvas.height = Math.floor(viewH * dpr);
+      ctx.setTransform(dpr, 0, 0, dpr, 0, 0);
+      rowH = viewH / ROWS;
+
+      if (bands.length === 0) {
+        buildLevel(level);
+      } else {
+        // Re-align vertical coordinates on resize
+        for (const s of sanctuaries) { s.y = rowH * 0.5; s.h = rowH * 0.72; }
+        for (const b of bands) { b.y = (b.row + 0.5) * rowH; }
+        for (const j of jewels) { j.y = (j.row + 0.5) * rowH; }
+        for (const h of hazards) { h.y = (h.row + 0.5) * rowH; h.h = rowH * 0.52; }
+        rider.y = (rider.row + 0.5) * rowH;
+        rider.targetY = rider.y;
+      }
+    }
+
+    // =========================================================================
+    // Movement & Gameplay Rules
+    // =========================================================================
+    function hop(dx, dy) {
+      if (gameState !== 'playing') return;
+      if (rider.hopCooldown > 0) return;
+      initAudio();
+
+      const nextRow = Math.max(0, Math.min(ROWS - 1, rider.row + dy));
+      const stepX = Math.min(95, viewW * 0.11);
+      const nextX = Math.max(28, Math.min(viewW - 28, rider.x + dx * stepX));
+
+      rider.row = nextRow;
+      rider.targetX = nextX;
+      rider.targetY = (nextRow + 0.5) * rowH;
+      rider.hopProgress = 0;
+      rider.hopCooldown = 0.11;
+
+      playTone(340, 560, 0.08, 'triangle', 0.08);
+
+      if (nextRow < furthestRow) {
+        score += (furthestRow - nextRow) * 15;
+        furthestRow = nextRow;
+      }
+
+      // Check Sietch sanctuary goal at row 0
+      if (nextRow === 0) {
+        let landed = false;
+        for (const s of sanctuaries) {
+          if (!s.claimed && Math.abs(nextX - s.x) <= s.w * 0.62) {
+            s.claimed = true;
+            landed = true;
+            score += 300;
+            spiceBank += 3;
+            runSpice += 3;
+            level += 1;
+            score += 200;
+            playTone(587, 987, 0.18, 'sine', 0.12);
+            spawnBurst(s.x, s.y, ['#fbbf24', '#38bdf8', '#c084fc'], 18);
+            popups.push({ x: s.x, y: s.y - 10, text: `LVL ${level}!`, color: '#fde047', life: 1.15 });
+            showToast(`Sietch reached! Level ${level} — faster drift & hazards.`);
+            buildLevel(level);
+            startBgm();
+            saveProgress();
+            updateHUD();
+            break;
+          }
+        }
+        if (!landed) {
+          loseLife('Missed the Sietch gate!');
+        }
+      }
+    }
+
+    function loseLife(reason) {
+      if (rider.invuln > 0 || gameState !== 'playing') return;
+      lives -= 1;
+      shakeTimer = 0.28;
+      rider.invuln = 1.0;
+      playTone(210, 75, 0.26, 'sawtooth', 0.12);
+      spawnBurst(rider.x, rider.y, ['#f87171', '#fbbf24', '#c084fc'], 22);
+      popups.push({ x: rider.x, y: rider.y - 14, text: reason, color: '#fca5a5', life: 1.0 });
+
+      if (lives <= 0) {
+        lives = 0;
+        gameState = 'gameover';
+        stopBgm();
+        bestScore = Math.max(bestScore, score);
+        saveProgress();
+        submitScoreToHub();
+        document.getElementById('endTitle').textContent = 'WORM THROWN';
+        document.getElementById('finalScore').textContent = score;
+        document.getElementById('finalLevel').textContent = level;
+        document.getElementById('finalSpice').textContent = spiceBank;
+        document.getElementById('gameOverOverlay').classList.remove('hidden');
+      } else {
+        resetRiderToStart();
+      }
+      updateHUD();
+    }
+
+    function spawnBurst(x, y, colors, count) {
+      for (let i = 0; i < count; i++) {
+        const ang = Math.random() * Math.PI * 2;
+        const spd = 60 + Math.random() * 170;
+        particles.push({
+          x, y,
+          vx: Math.cos(ang) * spd,
+          vy: Math.sin(ang) * spd,
+          r: 2 + Math.random() * 3.5,
+          color: colors[i % colors.length],
+          life: 0.65 + Math.random() * 0.35
+        });
+      }
+    }
+
+    // =========================================================================
+    // Simulation Loop
+    // =========================================================================
+    function update(dt) {
+      rider.hopCooldown = Math.max(0, rider.hopCooldown - dt);
+      rider.invuln = Math.max(0, rider.invuln - dt);
+      shakeTimer = Math.max(0, shakeTimer - dt);
+
+      // Animate hop interpolation
+      if (rider.hopProgress < 1) {
+        rider.hopProgress = Math.min(1, rider.hopProgress + dt * 8.5);
+        rider.x += (rider.targetX - rider.x) * Math.min(1, dt * 18);
+        rider.y += (rider.targetY - rider.y) * Math.min(1, dt * 18);
+      }
+
+      // Move puddles & rock islands
+      for (const b of bands) {
+        for (const p of b.puddles) {
+          p.x += p.vx * dt;
+          if (p.vx > 0 && p.x - p.w * 0.5 > viewW + 40) p.x = -p.w * 0.5;
+          if (p.vx < 0 && p.x + p.w * 0.5 < -40) p.x = viewW + p.w * 0.5;
+        }
+        for (const isl of b.islands) {
+          isl.x += isl.vx * dt;
+          if (isl.vx > 0 && isl.x - isl.w * 0.5 > viewW + 40) isl.x = -isl.w * 0.5;
+          if (isl.vx < 0 && isl.x + isl.w * 0.5 < -40) isl.x = viewW + isl.w * 0.5;
+        }
+      }
+
+      // Move enemy hazards
+      for (const h of hazards) {
+        h.x += h.vx * dt;
+        h.wingPhase += dt * 22;
+        if (h.vx > 0 && h.x - h.w * 0.5 > viewW + 50) h.x = -h.w * 0.5;
+        if (h.vx < 0 && h.x + h.w * 0.5 < -50) h.x = viewW + h.w * 0.5;
+      }
+
+      if (gameState === 'playing') {
+        const band = bands.find(b => b.row === rider.row);
+        if (band && rider.hopProgress > 0.65) {
+          // Check if riding a drifting rock island
+          let ridingIsland = null;
+          for (const isl of band.islands) {
+            if (Math.abs(rider.x - isl.x) <= isl.w * 0.56) {
+              ridingIsland = isl;
+              break;
+            }
+          }
+
+          if (ridingIsland) {
+            rider.x += ridingIsland.vx * dt;
+            rider.targetX = rider.x;
+            if (rider.x < 16 || rider.x > viewW - 16) {
+              loseLife('Drifted off the edge!');
+              return;
+            }
+          } else if (!band.isRestRidge) {
+            // Check flowing water puddles (slightly forgiving edge)
+            for (const p of band.puddles) {
+              if (Math.abs(rider.x - p.x) <= p.w * 0.42) {
+                loseLife('Swept by a spice puddle!');
+                return;
+              }
+            }
+          }
+        }
+
+        // Check enemy collisions with a more forgiving hitbox
+        for (const h of hazards) {
+          if (h.row === rider.row && Math.abs(rider.x - h.x) < (h.w * 0.34 + 10)) {
+            const label =
+              h.type === 'crawler' ? 'Hit by Sandcrawler!' :
+              h.type === 'sardaukar' ? 'Struck by Sardaukar Ship!' :
+              'Clipped by Ornithopter!';
+            loseLife(label);
+            return;
+          }
+        }
+
+        // Collect spice tokens & jewels
+        for (const j of jewels) {
+          if (!j.collected && j.row === rider.row && Math.hypot(rider.x - j.x, rider.y - j.y) < 28) {
+            j.collected = true;
+            const gained = j.isGem ? 3 : j.value;
+            spiceBank += gained;
+            runSpice += gained;
+            score += j.isGem ? 200 : 100;
+            playTone(740, 1180, 0.12, 'sine', 0.1);
+            spawnBurst(j.x, j.y, j.isGem ? ['#38bdf8', '#e879f9', '#fef08a'] : ['#fbbf24', '#f59e0b'], 10);
+            popups.push({ x: j.x, y: j.y - 10, text: j.isGem ? `💎 +${gained} SPICE` : `+${gained} SPICE`, color: '#67e8f9', life: 0.9 });
+            saveProgress();
+            updateHUD();
+          }
+        }
+      }
+
+      // Particles & popups
+      for (let i = particles.length - 1; i >= 0; i--) {
+        const p = particles[i];
+        p.x += p.vx * dt;
+        p.y += p.vy * dt;
+        p.life -= dt * 1.5;
+        if (p.life <= 0) particles.splice(i, 1);
+      }
+      for (let i = popups.length - 1; i >= 0; i--) {
+        const pop = popups[i];
+        pop.y -= 34 * dt;
+        pop.life -= dt * 1.1;
+        if (pop.life <= 0) popups.splice(i, 1);
+      }
+    }
+
+    // =========================================================================
+    // Canvas Rendering
+    // =========================================================================
+    function render() {
+      ctx.save();
+      if (shakeTimer > 0) {
+        ctx.translate((Math.random() - 0.5) * 10, (Math.random() - 0.5) * 10);
+      }
+
+      // Dune base
+      const grad = ctx.createLinearGradient(0, 0, 0, viewH);
+      grad.addColorStop(0, '#3b184a');
+      grad.addColorStop(0.18, '#b45309');
+      grad.addColorStop(0.6, '#92400e');
+      grad.addColorStop(1, '#5c2407');
+      ctx.fillStyle = grad;
+      ctx.fillRect(0, 0, viewW, viewH);
+
+      // Row guides & rest ridge
+      for (let r = 0; r < ROWS; r++) {
+        const y = r * rowH;
+        if (r === 0) {
+          ctx.fillStyle = 'rgba(88, 28, 135, 0.55)';
+          ctx.fillRect(0, y, viewW, rowH);
+        } else if (r === 5) {
+          ctx.fillStyle = 'rgba(251, 191, 36, 0.14)';
+          ctx.fillRect(0, y, viewW, rowH);
+        } else if (r === 9) {
+          ctx.fillStyle = 'rgba(217, 119, 6, 0.25)';
+          ctx.fillRect(0, y, viewW, rowH);
+        }
+        ctx.strokeStyle = 'rgba(254, 243, 199, 0.08)';
+        ctx.beginPath();
+        ctx.moveTo(0, y);
+        ctx.lineTo(viewW, y);
+        ctx.stroke();
+      }
+
+      // Sietch Sanctuaries
+      for (const s of sanctuaries) {
+        ctx.fillStyle = s.claimed ? '#10b981' : '#311042';
+        ctx.strokeStyle = s.claimed ? '#a7f3d0' : '#fbbf24';
+        ctx.lineWidth = 2.5;
+        ctx.beginPath();
+        ctx.roundRect(s.x - s.w * 0.5, s.y - s.h * 0.42, s.w, s.h * 0.84, 12);
+        ctx.fill();
+        ctx.stroke();
+        ctx.fillStyle = '#fef3c7';
+        ctx.font = '800 12px Inter, sans-serif';
+        ctx.textAlign = 'center';
+        ctx.fillText(s.claimed ? 'SECURED' : 'SIETCH', s.x, s.y + 4);
+      }
+
+      // Flowing water puddles & rock islands
+      const t = performance.now() * 0.003;
+      for (const b of bands) {
+        for (const p of b.puddles) {
+          ctx.fillStyle = 'rgba(14, 116, 144, 0.72)';
+          ctx.strokeStyle = 'rgba(103, 232, 249, 0.65)';
+          ctx.lineWidth = 2;
+          ctx.beginPath();
+          ctx.ellipse(p.x, b.y, p.w * 0.5, rowH * 0.34, 0, 0, Math.PI * 2);
+          ctx.fill();
+          ctx.stroke();
+
+          // Ripples
+          ctx.strokeStyle = 'rgba(224, 242, 254, 0.45)';
+          ctx.beginPath();
+          ctx.ellipse(p.x + Math.sin(t + p.x * 0.02) * 8, b.y, p.w * 0.25, rowH * 0.14, 0, 0, Math.PI * 2);
+          ctx.stroke();
+        }
+
+        for (const isl of b.islands) {
+          ctx.fillStyle = '#57534e';
+          ctx.strokeStyle = '#d6d3d1';
+          ctx.lineWidth = 2;
+          ctx.beginPath();
+          ctx.roundRect(isl.x - isl.w * 0.5, b.y - rowH * 0.31, isl.w, rowH * 0.62, 14);
+          ctx.fill();
+          ctx.stroke();
+        }
+      }
+
+      // Spice tokens & jewels
+      for (const j of jewels) {
+        if (j.collected) continue;
+        const bobY = j.y + Math.sin(t * 2 + j.bob) * 4;
+        ctx.save();
+        ctx.translate(j.x, bobY);
+        ctx.fillStyle = j.isGem ? '#38bdf8' : '#f59e0b';
+        ctx.strokeStyle = j.isGem ? '#f0abfc' : '#fef08a';
+        ctx.lineWidth = 2;
+        ctx.beginPath();
+        ctx.moveTo(0, -11);
+        ctx.lineTo(10, 0);
+        ctx.lineTo(0, 11);
+        ctx.lineTo(-10, 0);
+        ctx.closePath();
+        ctx.fill();
+        ctx.stroke();
+        ctx.restore();
+      }
+
+      // Hazards: Sandcrawlers, Sardaukar Ships, Harkonnen Ornithopters
+      for (const h of hazards) {
+        ctx.save();
+        ctx.translate(h.x, h.y);
+        if (h.type === 'crawler') {
+          ctx.fillStyle = '#451a03';
+          ctx.strokeStyle = '#fb923c';
+          ctx.lineWidth = 2.4;
+          ctx.beginPath();
+          ctx.roundRect(-h.w * 0.5, -h.h * 0.45, h.w, h.h * 0.9, 8);
+          ctx.fill();
+          ctx.stroke();
+          ctx.fillStyle = '#a855f7';
+          ctx.fillRect(-h.w * 0.28, -h.h * 0.62, h.w * 0.56, 8);
+        } else if (h.type === 'sardaukar') {
+          ctx.fillStyle = '#1e293b';
+          ctx.strokeStyle = '#e2e8f0';
+          ctx.lineWidth = 2.2;
+          ctx.beginPath();
+          ctx.moveTo(Math.sign(h.vx) * h.w * 0.5, 0);
+          ctx.lineTo(-Math.sign(h.vx) * h.w * 0.45, -h.h * 0.46);
+          ctx.lineTo(-Math.sign(h.vx) * h.w * 0.25, 0);
+          ctx.lineTo(-Math.sign(h.vx) * h.w * 0.45, h.h * 0.46);
+          ctx.closePath();
+          ctx.fill();
+          ctx.stroke();
+        } else {
+          // Harkonnen Ornithopter with flapping wings
+          const wing = Math.sin(h.wingPhase) * 14;
+          ctx.strokeStyle = '#fda4af';
+          ctx.lineWidth = 2.5;
+          ctx.beginPath();
+          ctx.moveTo(-10, 0); ctx.lineTo(-26, -wing);
+          ctx.moveTo(10, 0); ctx.lineTo(26, -wing);
+          ctx.stroke();
+          ctx.fillStyle = '#881337';
+          ctx.beginPath();
+          ctx.ellipse(0, 0, h.w * 0.42, h.h * 0.34, 0, 0, Math.PI * 2);
+          ctx.fill();
+        }
+        ctx.restore();
+      }
+
+      // Worm Rider (skinned worm + Fremen rider)
+      const skin = getSkin();
+      const hopLift = rider.hopProgress < 1 ? Math.sin(rider.hopProgress * Math.PI) * 14 : 0;
+      const blink = rider.invuln > 0 && Math.floor(rider.invuln * 16) % 2 === 0;
+      if (!blink) {
+        ctx.save();
+        ctx.translate(rider.x, rider.y - hopLift);
+
+        // Worm body beneath rider
+        ctx.fillStyle = skin.worm;
+        ctx.strokeStyle = skin.crest;
+        ctx.lineWidth = 2.2;
+        ctx.beginPath();
+        ctx.ellipse(0, 6, 22, 11, 0, 0, Math.PI * 2);
+        ctx.fill();
+        ctx.stroke();
+
+        // Fremen cloak & scarf
+        ctx.fillStyle = skin.cloak;
+        ctx.beginPath();
+        ctx.arc(0, -6, 12, 0, Math.PI * 2);
+        ctx.fill();
+        ctx.strokeStyle = skin.scarf;
+        ctx.lineWidth = 3;
+        ctx.beginPath();
+        ctx.moveTo(-10, -2);
+        ctx.lineTo(10, -2);
+        ctx.stroke();
+
+        // Glowing goggles
+        ctx.fillStyle = skin.scarf;
+        ctx.fillRect(-7, -10, 5, 4);
+        ctx.fillRect(2, -10, 5, 4);
+        ctx.restore();
+      }
+
+      // Particles & popups
+      for (const p of particles) {
+        ctx.globalAlpha = Math.max(0, p.life);
+        ctx.fillStyle = p.color;
+        ctx.beginPath();
+        ctx.arc(p.x, p.y, p.r, 0, Math.PI * 2);
+        ctx.fill();
+      }
+      ctx.globalAlpha = 1;
+
+      for (const pop of popups) {
+        ctx.globalAlpha = Math.max(0, pop.life);
+        ctx.font = '800 14px Inter, sans-serif';
+        ctx.textAlign = 'center';
+        ctx.fillStyle = pop.color;
+        ctx.fillText(pop.text, pop.x, pop.y);
+      }
+      ctx.globalAlpha = 1;
+
+      ctx.restore();
+    }
+
+    // =========================================================================
+    // UI & Skins Wardrobe
+    // =========================================================================
+    function updateHUD() {
+      document.getElementById('hudScore').textContent = score;
+      document.getElementById('hudBest').textContent = Math.max(bestScore, score);
+      document.getElementById('hudLevel').textContent = level;
+      document.getElementById('hudLives').textContent = lives;
+      document.getElementById('hudSpice').textContent = spiceBank;
+      document.getElementById('skinsSpiceVal').textContent = spiceBank;
+      const claimed = sanctuaries.filter(s => s.claimed).length;
+      document.getElementById('hudGoals').textContent = `${claimed}/${sanctuaries.length || 4}`;
+      document.getElementById('sfxBtn').textContent = sfxEnabled ? 'SFX: ON' : 'SFX: OFF';
+    }
+
+    function renderSkinsGrid() {
+      const grid = document.getElementById('skinsGrid');
+      grid.innerHTML = '';
+      for (const skin of SKINS) {
+        const owned = unlockedSkins.includes(skin.id);
+        const equipped = equippedSkinId === skin.id;
+        const card = document.createElement('div');
+        card.className = `skin-card ${equipped ? 'equipped' : ''}`;
+        card.innerHTML = `
+          <div class="skin-preview">
+            <div class="swatch" style="background: linear-gradient(135deg, ${skin.cloak}, ${skin.worm});">${skin.badge}</div>
+            <div>
+              <div style="font-weight:800;font-size:13px;color:#fef3c7;">${skin.name}</div>
+              <div style="font-size:11px;color:#fde68a;opacity:0.8;">${owned ? 'UNLOCKED' : skin.cost + ' SPICE'}</div>
+            </div>
+          </div>
+          <div style="font-size:11px;opacity:0.8;">${skin.perk}</div>
+        `;
+        const btn = document.createElement('button');
+        btn.type = 'button';
+        btn.textContent = equipped ? 'EQUIPPED' : owned ? 'EQUIP SKIN' : `UNLOCK (${skin.cost})`;
+        btn.disabled = !owned && spiceBank < skin.cost;
+        if (equipped) btn.className = 'primary';
+        btn.addEventListener('click', () => {
+          if (!owned && spiceBank >= skin.cost) {
+            spiceBank -= skin.cost;
+            unlockedSkins.push(skin.id);
+            equippedSkinId = skin.id;
+            showToast(`Unlocked ${skin.name}!`);
+          } else if (owned) {
+            equippedSkinId = skin.id;
+            showToast(`Equipped ${skin.name}`);
+          }
+          saveProgress();
+          updateHUD();
+          renderSkinsGrid();
+        });
+        card.appendChild(btn);
+        grid.appendChild(card);
+      }
+    }
+
+    function startNewGame() {
+      initAudio();
+      score = 0;
+      level = 1;
+      lives = 3;
+      runSpice = 0;
+      gameState = 'playing';
+      buildLevel(level);
+      document.getElementById('startOverlay').classList.add('hidden');
+      document.getElementById('gameOverOverlay').classList.add('hidden');
+      startBgm();
+      updateHUD();
+    }
+
+    // Controls: Keyboard, Tap-to-hop, Swipe, D-Pad
+    window.addEventListener('keydown', e => {
+      if (['ArrowUp', 'ArrowDown', 'ArrowLeft', 'ArrowRight', ' '].includes(e.key)) {
+        e.preventDefault();
+      }
+      if (e.key === 'ArrowUp' || e.key === 'w' || e.key === 'W') hop(0, -1);
+      else if (e.key === 'ArrowDown' || e.key === 's' || e.key === 'S') hop(0, 1);
+      else if (e.key === 'ArrowLeft' || e.key === 'a' || e.key === 'A') hop(-1, 0);
+      else if (e.key === 'ArrowRight' || e.key === 'd' || e.key === 'D') hop(1, 0);
+    });
+
+    let touchStartX = 0;
+    let touchStartY = 0;
+    canvas.addEventListener('pointerdown', e => {
+      touchStartX = e.clientX;
+      touchStartY = e.clientY;
+    });
+    canvas.addEventListener('pointerup', e => {
+      if (gameState !== 'playing') return;
+      const dx = e.clientX - touchStartX;
+      const dy = e.clientY - touchStartY;
+      if (Math.hypot(dx, dy) > 24) {
+        if (Math.abs(dx) > Math.abs(dy)) hop(dx > 0 ? 1 : -1, 0);
+        else hop(0, dy > 0 ? 1 : -1);
+      } else {
+        const rect = canvas.getBoundingClientRect();
+        const tx = e.clientX - rect.left;
+        const ty = e.clientY - rect.top;
+        const dyRow = ty < rider.y - rowH * 0.35 ? -1 : ty > rider.y + rowH * 0.35 ? 1 : 0;
+        const dxHop = dyRow === 0 ? (tx < rider.x ? -1 : 1) : (tx < rider.x - 36 ? -1 : tx > rider.x + 36 ? 1 : 0);
+        hop(dxHop, dyRow);
+      }
+    });
+
+    document.querySelectorAll('.dpad-btn').forEach(btn => {
+      btn.addEventListener('click', () => {
+        const dir = btn.dataset.dir;
+        if (dir === 'up') hop(0, -1);
+        if (dir === 'down') hop(0, 1);
+        if (dir === 'left') hop(-1, 0);
+        if (dir === 'right') hop(1, 0);
+      });
+    });
+
+    const openSkins = () => {
+      renderSkinsGrid();
+      updateHUD();
+      document.getElementById('skinsOverlay').classList.remove('hidden');
+    };
+    document.getElementById('startBtn').addEventListener('click', startNewGame);
+    document.getElementById('playAgainBtn').addEventListener('click', startNewGame);
+    document.getElementById('restartHudBtn').addEventListener('click', startNewGame);
+    document.getElementById('openSkinsHudBtn').addEventListener('click', openSkins);
+    document.getElementById('openSkinsStartBtn').addEventListener('click', openSkins);
+    document.getElementById('openSkinsEndBtn').addEventListener('click', openSkins);
+    document.getElementById('closeSkinsBtn').addEventListener('click', () => {
+      document.getElementById('skinsOverlay').classList.add('hidden');
+    });
+    document.getElementById('sfxBtn').addEventListener('click', () => {
+      sfxEnabled = !sfxEnabled;
+      if (sfxEnabled) startBgm();
+      else stopBgm();
+      updateHUD();
+    });
+
+    window.addEventListener('resize', resize);
+
+    let lastTs = 0;
+    function loop(ts) {
+      if (!lastTs) lastTs = ts;
+      const dt = Math.min(0.05, (ts - lastTs) / 1000);
+      lastTs = ts;
+      update(dt);
+      render();
+      requestAnimationFrame(loop);
+    }
+
+    resize();
+    updateHUD();
+    syncToHub();
+    requestAnimationFrame(loop);
+  </script>
+</body>
+</html>
