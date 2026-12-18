@@ -183,10 +183,16 @@
       <div id="cabinetWrap" class="hidden overflow-hidden rounded-2xl border-2 border-purple-400/40 bg-[#0d0603] shadow-2xl">
         <div class="flex items-center justify-between border-b border-amber-500/25 bg-[#1e1008] px-4 py-2.5">
           <span class="text-xs font-extrabold uppercase tracking-wider text-amber-300">Live Cabinet: Dart Worm Game</span>
-          <button id="closeCabinetBtn" type="button" class="rounded-lg border border-amber-400/40 bg-[#140a04] px-2.5 py-1 text-xs font-bold text-amber-200 hover:bg-amber-900/50">
-            Close Cabinet
-          </button>
+          <div class="flex items-center gap-2">
+            <a id="cabinetDirectLink" href="./Dart_Worm_Game/index.html" target="_blank" rel="noopener" class="rounded-lg border border-purple-400/40 bg-purple-950/60 px-2.5 py-1 text-xs font-bold text-purple-200 hover:bg-purple-900/70">
+              Open Tab &#8599;
+            </a>
+            <button id="closeCabinetBtn" type="button" class="rounded-lg border border-amber-400/40 bg-[#140a04] px-2.5 py-1 text-xs font-bold text-amber-200 hover:bg-amber-900/50">
+              Close Cabinet
+            </button>
+          </div>
         </div>
+        <div id="cabinetErrorBanner" class="hidden border-b border-rose-500/40 bg-rose-950/80 px-4 py-2.5 text-xs font-semibold text-rose-200"></div>
         <iframe id="gameFrame" src="about:blank" title="Dart Worm Game" class="h-[620px] w-full border-0"></iframe>
       </div>
     </section>
@@ -292,8 +298,10 @@
       activeGamePath = path;
       localStorage.setItem(KEYS.gamePath, path);
       const link = document.getElementById('fullscreenGameLink');
+      const directLink = document.getElementById('cabinetDirectLink');
       const badge = document.getElementById('detectedPathBadge');
       if (link) link.href = path;
+      if (directLink) directLink.href = path;
       if (badge) badge.textContent = `Path: ${path}`;
     }
 
@@ -432,12 +440,78 @@
 
     const cabinetWrap = document.getElementById('cabinetWrap');
     const gameFrame = document.getElementById('gameFrame');
-    document.getElementById('playEmbeddedBtn').addEventListener('click', () => {
-      gameFrame.src = activeGamePath;
+    const cabinetErrorBanner = document.getElementById('cabinetErrorBanner');
+    let cabinetLoadTimer = null;
+
+    function showCabinetError(msg) {
+      cabinetErrorBanner.textContent = msg;
+      cabinetErrorBanner.classList.remove('hidden');
+    }
+
+    function clearCabinetError() {
+      cabinetErrorBanner.textContent = '';
+      cabinetErrorBanner.classList.add('hidden');
+    }
+
+    async function resolveWorkingGamePath() {
+      const order = [activeGamePath, ...CANDIDATE_PATHS.filter(p => p !== activeGamePath)];
+      for (const candidate of order) {
+        try {
+          const res = await fetch(candidate, { method: 'GET', cache: 'no-store' });
+          if (res.ok) {
+            const text = await res.text();
+            // Guard against SPA/Worker fallbacks that return the hub HTML instead of the game
+            if (text.includes('gameCanvas') || text.includes('Dart Worm Game')) {
+              return candidate;
+            }
+          }
+        } catch (_) {}
+      }
+      return null;
+    }
+
+    gameFrame.addEventListener('load', () => {
+      if (cabinetLoadTimer) {
+        clearTimeout(cabinetLoadTimer);
+        cabinetLoadTimer = null;
+      }
+      const currentSrc = gameFrame.getAttribute('src') || '';
+      if (!currentSrc || currentSrc === 'about:blank') return;
+      try {
+        const doc = gameFrame.contentDocument;
+        if (doc && doc.body && !doc.getElementById('gameCanvas')) {
+          showCabinetError(`Loaded ${currentSrc}, but it does not contain the Dart Worm Game canvas. Check your Worker route or click Set Custom Path.`);
+        }
+      } catch (_) {
+        // Cross-origin frame loaded; leave banner clear
+      }
+    });
+
+    document.getElementById('playEmbeddedBtn').addEventListener('click', async () => {
+      clearCabinetError();
       cabinetWrap.classList.remove('hidden');
       cabinetWrap.scrollIntoView({ behavior: 'smooth', block: 'start' });
+      showStatus('Loading Dart Worm Game into live cabinet...');
+
+      const workingPath = await resolveWorkingGamePath();
+      const targetPath = workingPath || activeGamePath;
+      if (workingPath && workingPath !== activeGamePath) {
+        applyGamePath(workingPath);
+      }
+
+      gameFrame.src = targetPath;
+      if (cabinetLoadTimer) clearTimeout(cabinetLoadTimer);
+      cabinetLoadTimer = setTimeout(() => {
+        showCabinetError(`If the cabinet stays blank, your Worker may be 404ing or blocking ${targetPath}. Try Open Tab or Set Custom Path.`);
+      }, 3500);
     });
+
     document.getElementById('closeCabinetBtn').addEventListener('click', () => {
+      if (cabinetLoadTimer) {
+        clearTimeout(cabinetLoadTimer);
+        cabinetLoadTimer = null;
+      }
+      clearCabinetError();
       cabinetWrap.classList.add('hidden');
       gameFrame.src = 'about:blank';
     });
