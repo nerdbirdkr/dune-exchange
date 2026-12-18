@@ -442,6 +442,151 @@
     const gameFrame = document.getElementById('gameFrame');
     const cabinetErrorBanner = document.getElementById('cabinetErrorBanner');
     let cabinetLoadTimer = null;
+    let cabinetBlobUrl = null;
+
+    function revokeCabinetBlob() {
+      if (cabinetBlobUrl) {
+        URL.revokeObjectURL(cabinetBlobUrl);
+        cabinetBlobUrl = null;
+      }
+    }
+
+    function buildInlineDartWormHtml() {
+      const origin = window.location.origin;
+      return `<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>Dart Worm Game: Dust World</title>
+  <style>
+    * { box-sizing: border-box; }
+    html, body { margin: 0; padding: 0; width: 100%; height: 100%; overflow: hidden; background: #1c1008; color: #fef3c7; font-family: system-ui, sans-serif; }
+    canvas { display: block; width: 100%; height: 100%; cursor: crosshair; touch-action: none; }
+    .hud { position: fixed; top: 10px; left: 10px; right: 10px; display: flex; flex-wrap: wrap; justify-content: space-between; gap: 8px; pointer-events: none; z-index: 10; }
+    .pill { background: rgba(28,16,8,0.88); border: 1px solid rgba(251,191,36,0.5); border-radius: 999px; padding: 5px 11px; font-size: 12px; font-weight: 800; }
+    .overlay { position: fixed; inset: 0; background: rgba(15,8,4,0.82); display: flex; align-items: center; justify-content: center; z-index: 20; padding: 16px; }
+    .hidden { display: none; }
+    .card { max-width: 460px; width: 100%; background: #27150a; border: 2px solid #f59e0b; border-radius: 16px; padding: 20px; text-align: center; }
+    button { font-weight: 800; border-radius: 10px; border: 1px solid rgba(251,191,36,0.5); background: #d97706; color: #1c1008; padding: 10px 16px; cursor: pointer; }
+  </style>
+</head>
+<body>
+  <canvas id="gameCanvas"></canvas>
+  <div class="hud">
+    <div class="pill">SCORE <span id="scoreVal">0</span></div>
+    <div class="pill">TIME <span id="timeVal">60</span>s</div>
+    <div class="pill">SOL <span id="creditsVal">0</span></div>
+  </div>
+  <div id="startOverlay" class="overlay">
+    <div class="card">
+      <h2 style="margin:0 0 8px;color:#fbbf24;">Dart Worm Game</h2>
+      <p style="margin:0 0 14px;font-size:13px;opacity:0.9;">Click or tap worms popping out of craters. Avoid blue-goggled nomads.</p>
+      <button id="startBtn" type="button">START MISSION</button>
+    </div>
+  </div>
+  <div id="endOverlay" class="overlay hidden">
+    <div class="card">
+      <h2 style="margin:0 0 8px;color:#fbbf24;">RUN COMPLETE</h2>
+      <p style="margin:0 0 14px;font-size:14px;">Score: <strong id="finalScore">0</strong></p>
+      <button id="retryBtn" type="button">PLAY AGAIN</button>
+    </div>
+  </div>
+  <script>
+    const TARGET_ORIGIN = ${JSON.stringify(origin)};
+    const canvas = document.getElementById('gameCanvas');
+    const ctx = canvas.getContext('2d');
+    let w = 0, h = 0, state = 'menu', score = 0, credits = Number(localStorage.getItem('whackAWormCredits') || 0), timeLeft = 60, last = 0;
+    const holes = [];
+    function resize() {
+      const dpr = Math.min(window.devicePixelRatio || 1, 2);
+      w = canvas.clientWidth || window.innerWidth;
+      h = canvas.clientHeight || window.innerHeight;
+      canvas.width = Math.floor(w * dpr); canvas.height = Math.floor(h * dpr);
+      ctx.setTransform(dpr, 0, 0, dpr, 0, 0);
+      holes.length = 0;
+      for (let r = 0; r < 3; r++) for (let c = 0; c < 3; c++) {
+        holes.push({ x: w * (0.2 + c * 0.3), y: h * (0.34 + r * 0.2), r: Math.min(w, h) * 0.075, phase: 0, dir: 0, timer: 0.4 + Math.random() * 1.2, nomad: false });
+      }
+    }
+    function sync(submit) {
+      localStorage.setItem('whackAWormCredits', String(credits));
+      window.parent.postMessage({ source: 'dart-worm-game', type: 'SYNC_STATE', credits, unlockedGuns: ['peashooter'], equippedGunId: 'peashooter', highScore: score }, TARGET_ORIGIN);
+      if (submit) window.parent.postMessage({ source: 'dart-worm-game', type: 'SUBMIT_SCORE', gameId: 'dart-worm-game', gameName: 'Dart Worm Game', score, level: 1 }, TARGET_ORIGIN);
+    }
+    function hud() {
+      document.getElementById('scoreVal').textContent = score;
+      document.getElementById('timeVal').textContent = Math.max(0, Math.ceil(timeLeft));
+      document.getElementById('creditsVal').textContent = credits;
+    }
+    function start() {
+      score = 0; timeLeft = 60; state = 'playing';
+      for (const ho of holes) { ho.phase = 0; ho.dir = 0; ho.timer = 0.2 + Math.random(); }
+      document.getElementById('startOverlay').classList.add('hidden');
+      document.getElementById('endOverlay').classList.add('hidden');
+      hud();
+    }
+    function update(dt) {
+      if (state !== 'playing') return;
+      timeLeft -= dt;
+      for (const ho of holes) {
+        if (ho.dir === 0) { ho.timer -= dt; if (ho.timer <= 0) { ho.dir = 1; ho.nomad = Math.random() < 0.2; } }
+        else if (ho.dir === 1) { ho.phase = Math.min(1, ho.phase + dt * 3.2); if (ho.phase >= 1) { ho.dir = -1; ho.timer = 0.5; } }
+        else { if (ho.timer > 0) { ho.timer -= dt; } else { ho.phase = Math.max(0, ho.phase - dt * 3.5); if (ho.phase <= 0) { ho.dir = 0; ho.timer = 0.5 + Math.random() * 1.1; } } }
+      }
+      if (timeLeft <= 0) {
+        timeLeft = 0; state = 'end';
+        document.getElementById('finalScore').textContent = score;
+        document.getElementById('endOverlay').classList.remove('hidden');
+        sync(true);
+      }
+      hud();
+    }
+    function render() {
+      ctx.fillStyle = '#3b1d0a'; ctx.fillRect(0, 0, w, h);
+      for (const ho of holes) {
+        ctx.fillStyle = '#2e1065'; ctx.strokeStyle = '#c084fc'; ctx.lineWidth = 3;
+        ctx.beginPath(); ctx.ellipse(ho.x, ho.y, ho.r, ho.r * 0.55, 0, 0, Math.PI * 2); ctx.fill(); ctx.stroke();
+        if (ho.phase > 0.05) {
+          const y = ho.y - ho.phase * ho.r * 0.9;
+          ctx.fillStyle = ho.nomad ? '#38bdf8' : '#ea580c';
+          ctx.beginPath(); ctx.arc(ho.x, y, ho.r * 0.5, 0, Math.PI * 2); ctx.fill();
+        }
+      }
+    }
+    function loop(ts) {
+      if (!last) last = ts;
+      update(Math.min(0.05, (ts - last) / 1000)); last = ts; render(); requestAnimationFrame(loop);
+    }
+    canvas.addEventListener('pointerdown', e => {
+      if (state !== 'playing') return;
+      const rect = canvas.getBoundingClientRect();
+      const px = e.clientX - rect.left, py = e.clientY - rect.top;
+      for (const ho of holes) {
+        if (ho.phase > 0.2 && Math.hypot(px - ho.x, py - (ho.y - ho.phase * ho.r * 0.9)) <= ho.r * 0.9) {
+          if (ho.nomad) { score = Math.max(0, score - 150); }
+          else { score += 100; credits += 5; sync(false); }
+          ho.phase = 0; ho.dir = 0; ho.timer = 0.6; hud(); break;
+        }
+      }
+    });
+    document.getElementById('startBtn').addEventListener('click', start);
+    document.getElementById('retryBtn').addEventListener('click', start);
+    window.addEventListener('resize', resize); resize(); hud(); requestAnimationFrame(loop);
+  <\/script>
+</body>
+</html>`;
+    }
+
+    function launchInlineFallback(reason) {
+      revokeCabinetBlob();
+      showCabinetError(reason);
+      const html = buildInlineDartWormHtml();
+      const blob = new Blob([html], { type: 'text/html' });
+      cabinetBlobUrl = URL.createObjectURL(blob);
+      gameFrame.removeAttribute('srcdoc');
+      gameFrame.src = cabinetBlobUrl;
+    }
 
     function showCabinetError(msg) {
       cabinetErrorBanner.textContent = msg;
@@ -477,15 +622,14 @@
         cabinetLoadTimer = null;
       }
       const currentSrc = gameFrame.getAttribute('src') || '';
-      if (!currentSrc || currentSrc === 'about:blank') return;
+      if (!currentSrc || currentSrc === 'about:blank' || currentSrc.startsWith('blob:')) return;
       try {
         const doc = gameFrame.contentDocument;
         if (doc && doc.body) {
-          const bodyText = doc.body.innerText || '';
           const hasCanvas = Boolean(doc.getElementById('gameCanvas') || doc.querySelector('canvas'));
-          const isHubFallback = bodyText.includes('Arcade Lineup') && bodyText.includes('Persistent Armory Vault');
+          const isHubFallback = (doc.body.innerText || '').includes('Arcade Lineup') && (doc.body.innerText || '').includes('Persistent Armory Vault');
           if (isHubFallback || !hasCanvas) {
-            showCabinetError(`Loaded ${currentSrc}, but your Worker returned the hub/fallback page instead of Dart Worm Game. Check Worker routing for ${currentSrc} or click Set Custom Path.`);
+            launchInlineFallback(`Worker returned the hub instead of ${currentSrc} — running standalone cabinet fallback so you can play now.`);
           } else {
             clearCabinetError();
           }
@@ -497,23 +641,24 @@
 
     document.getElementById('playEmbeddedBtn').addEventListener('click', async () => {
       clearCabinetError();
+      revokeCabinetBlob();
       cabinetWrap.classList.remove('hidden');
       cabinetWrap.scrollIntoView({ behavior: 'smooth', block: 'start' });
       showStatus('Loading Dart Worm Game into live cabinet...');
 
       const workingPath = await resolveWorkingGamePath();
-      const targetPath = workingPath || activeGamePath;
       if (!workingPath) {
-        showCabinetError(`Could not verify a standalone game file at ${activeGamePath}. Attempting load anyway—if it stays blank, your Worker is rewriting sub-paths to the hub.`);
+        launchInlineFallback(`Your Worker is rewriting ${activeGamePath} to the hub — running standalone cabinet fallback so you can play now.`);
+        return;
       }
-      if (workingPath && workingPath !== activeGamePath) {
+      if (workingPath !== activeGamePath) {
         applyGamePath(workingPath);
       }
 
-      gameFrame.src = targetPath;
+      gameFrame.src = workingPath;
       if (cabinetLoadTimer) clearTimeout(cabinetLoadTimer);
       cabinetLoadTimer = setTimeout(() => {
-        showCabinetError(`If the cabinet stays blank, your Worker may be 404ing or rewriting ${targetPath}. Try Open Tab or Set Custom Path.`);
+        launchInlineFallback(`Timed out loading ${workingPath} — running standalone cabinet fallback.`);
       }, 3500);
     });
 
@@ -522,6 +667,7 @@
         clearTimeout(cabinetLoadTimer);
         cabinetLoadTimer = null;
       }
+      revokeCabinetBlob();
       clearCabinetError();
       cabinetWrap.classList.add('hidden');
       gameFrame.src = 'about:blank';
