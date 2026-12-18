@@ -107,6 +107,14 @@
           <h3 class="arcade-font text-xl text-amber-300">Arcade Lineup</h3>
           <p class="text-sm text-amber-100/70">Launch directly or play inside the embedded cabinet below.</p>
         </div>
+        <div class="flex flex-wrap items-center gap-2 text-xs">
+          <span id="detectedPathBadge" class="rounded-full border border-amber-400/35 bg-[#1a0d06] px-3 py-1 font-semibold text-amber-200">
+            Path: auto-detecting...
+          </span>
+          <button id="changePathBtn" type="button" class="rounded-full border border-purple-400/40 bg-purple-950/60 px-3 py-1 font-bold text-purple-200 hover:bg-purple-900/70">
+            Set Custom Path
+          </button>
+        </div>
       </div>
 
       <div class="grid gap-4 md:grid-cols-3">
@@ -126,7 +134,7 @@
             <button id="playEmbeddedBtn" type="button" class="flex-1 rounded-xl bg-amber-500 px-3 py-2.5 text-sm font-extrabold text-[#140a04] hover:bg-amber-400 transition">
               Play in Hub
             </button>
-            <a href="./whack-a-worm/index.html" class="rounded-xl border border-amber-400/40 bg-[#140a04] px-3 py-2.5 text-sm font-bold text-amber-200 hover:bg-amber-900/50 transition">
+            <a id="fullscreenGameLink" href="./Dart_Worm_Game/index.html" class="rounded-xl border border-amber-400/40 bg-[#140a04] px-3 py-2.5 text-sm font-bold text-amber-200 hover:bg-amber-900/50 transition">
               Full Screen &#8599;
             </a>
           </div>
@@ -265,8 +273,46 @@
       credits: 'whackAWormCredits',
       unlocked: 'whackAWormUnlockedGuns',
       equipped: 'whackAWormEquippedGun',
-      high: 'whackAWormHigh'
+      high: 'whackAWormHigh',
+      gamePath: 'birdhouseDartWormPath'
     };
+
+    const CANDIDATE_PATHS = [
+      './Dart_Worm_Game/index.html',
+      './Dart_Worm_Game/',
+      './whack-a-worm/index.html',
+      './whack-a-worm.html',
+      './dart-worm-game/index.html',
+      './dart-worm-game.html'
+    ];
+
+    let activeGamePath = localStorage.getItem(KEYS.gamePath) || './Dart_Worm_Game/index.html';
+
+    function applyGamePath(path) {
+      activeGamePath = path;
+      localStorage.setItem(KEYS.gamePath, path);
+      const link = document.getElementById('fullscreenGameLink');
+      const badge = document.getElementById('detectedPathBadge');
+      if (link) link.href = path;
+      if (badge) badge.textContent = `Path: ${path}`;
+    }
+
+    async function detectGamePath() {
+      if (localStorage.getItem(KEYS.gamePath)) {
+        applyGamePath(activeGamePath);
+        return;
+      }
+      for (const candidate of CANDIDATE_PATHS) {
+        try {
+          const res = await fetch(candidate, { method: 'HEAD', cache: 'no-store' });
+          if (res.ok) {
+            applyGamePath(candidate);
+            return;
+          }
+        } catch (_) {}
+      }
+      applyGamePath(CANDIDATE_PATHS[0]);
+    }
 
     function readState() {
       let profile = { tag: 'Pilot' };
@@ -387,7 +433,7 @@
     const cabinetWrap = document.getElementById('cabinetWrap');
     const gameFrame = document.getElementById('gameFrame');
     document.getElementById('playEmbeddedBtn').addEventListener('click', () => {
-      gameFrame.src = './whack-a-worm/index.html';
+      gameFrame.src = activeGamePath;
       cabinetWrap.classList.remove('hidden');
       cabinetWrap.scrollIntoView({ behavior: 'smooth', block: 'start' });
     });
@@ -401,6 +447,15 @@
     const ioTextarea = document.getElementById('ioTextarea');
     const ioConfirmBtn = document.getElementById('ioConfirmBtn');
     let ioMode = 'export';
+
+    document.getElementById('changePathBtn').addEventListener('click', () => {
+      ioMode = 'path';
+      ioTitle.textContent = 'Set Dart Worm Game Path';
+      ioTextarea.value = activeGamePath;
+      ioConfirmBtn.textContent = 'Save Path';
+      ioModal.classList.remove('hidden');
+      ioModal.classList.add('flex');
+    });
 
     document.getElementById('exportSaveBtn').addEventListener('click', () => {
       ioMode = 'export';
@@ -429,7 +484,13 @@
     });
 
     ioConfirmBtn.addEventListener('click', () => {
-      if (ioMode === 'export') {
+      if (ioMode === 'path') {
+        const nextPath = (ioTextarea.value || '').trim();
+        if (nextPath) {
+          applyGamePath(nextPath);
+          showStatus(`Updated Dart Worm Game path to ${nextPath}`);
+        }
+      } else if (ioMode === 'export') {
         ioTextarea.select();
         document.execCommand('copy');
         showStatus('Save code copied to clipboard.');
@@ -458,6 +519,7 @@
     });
 
     renderHub();
+    detectGamePath();
   </script>
 </body>
 </html>
