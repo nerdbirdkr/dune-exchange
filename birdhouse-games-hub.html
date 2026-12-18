@@ -105,7 +105,7 @@
         </div>
         <div class="flex flex-wrap items-center gap-2 text-xs">
           <span id="detectedPathBadge" class="rounded-full border border-amber-400/35 bg-[#1a0d06] px-3 py-1 font-semibold text-amber-200">
-            Route: ./Dart_Worm_Game/index.html
+            Route: ./Dart_Worm_Game.html
           </span>
           <button id="changePathBtn" type="button" class="rounded-full border border-purple-400/40 bg-purple-950/60 px-3 py-1 font-bold text-purple-200 hover:bg-purple-900/70">
             Set Custom Route
@@ -126,7 +126,7 @@
             </p>
           </div>
           <div class="mt-5">
-            <a id="launchGameLink" href="./Dart_Worm_Game/index.html" target="_blank" rel="noopener" class="block w-full rounded-xl bg-amber-500 px-3 py-2.5 text-center text-sm font-extrabold text-[#140a04] hover:bg-amber-400 transition">
+            <a id="launchGameLink" href="./Dart_Worm_Game.html" target="_blank" rel="noopener" class="block w-full rounded-xl bg-amber-500 px-3 py-2.5 text-center text-sm font-extrabold text-[#140a04] hover:bg-amber-400 transition">
               Play Dart Worm Game &#8599;
             </a>
           </div>
@@ -175,14 +175,19 @@
         <div class="flex flex-wrap items-center justify-between gap-2">
           <div>
             <h3 class="arcade-font text-lg text-amber-300">High Scoreboard</h3>
-            <p class="text-xs text-amber-100/70">Updates from finished runs in this browser &amp; synced tabs.</p>
+            <p id="boardSyncBadge" class="text-xs text-amber-100/70">Local cache only (add Supabase URL &amp; anon key for global board).</p>
           </div>
-          <select id="boardGameFilter" class="rounded-xl border border-amber-400/40 bg-[#140a04] px-3 py-1.5 text-xs font-bold text-amber-200">
-            <option value="all">All Games</option>
-            <option value="dart-worm-game">Dart Worm Game</option>
-            <option value="spice-runner-2d">Spice Runner 2D</option>
-            <option value="sietch-defense">Sietch Defense</option>
-          </select>
+          <div class="flex items-center gap-2">
+            <button id="refreshBoardBtn" type="button" class="rounded-xl border border-amber-400/40 bg-[#140a04] px-2.5 py-1.5 text-xs font-bold text-amber-200 hover:bg-amber-900/40 transition">
+              Refresh
+            </button>
+            <select id="boardGameFilter" class="rounded-xl border border-amber-400/40 bg-[#140a04] px-3 py-1.5 text-xs font-bold text-amber-200">
+              <option value="all">All Games</option>
+              <option value="dart-worm-game">Dart Worm Game</option>
+              <option value="spice-runner-2d">Spice Runner 2D</option>
+              <option value="sietch-defense">Sietch Defense</option>
+            </select>
+          </div>
         </div>
 
         <div class="mt-4 overflow-x-auto">
@@ -251,6 +256,16 @@
       gamePath: 'birdhouseDartWormPath'
     };
 
+    // Paste your Supabase Project URL and anon key from Project Settings -> API
+    const SUPABASE_CONFIG = {
+      url: '', // e.g. 'https://YOUR_PROJECT_REF.supabase.co'
+      anonKey: '' // e.g. 'eyJ...'
+    };
+
+    function hasSupabase() {
+      return Boolean(SUPABASE_CONFIG.url && SUPABASE_CONFIG.anonKey);
+    }
+
     let activeGamePath = localStorage.getItem(KEYS.gamePath) || './Dart_Worm_Game.html';
 
     function applyGamePath(path) {
@@ -278,25 +293,119 @@
       return { profile, unlocked, scores, credits, equipped, high };
     }
 
-    function showStatus(msg) {
+    function showStatus(msg, isError = false) {
       const el = document.getElementById('hubStatusMsg');
       el.textContent = msg;
+      el.className = isError
+        ? 'mt-3 rounded-xl border border-rose-400/40 bg-rose-950/60 px-3 py-2 text-xs font-semibold text-rose-200'
+        : 'mt-3 rounded-xl border border-emerald-400/40 bg-emerald-950/50 px-3 py-2 text-xs font-semibold text-emerald-200';
       el.classList.remove('hidden');
+    }
+
+    function setBoardSyncBadge(text) {
+      const el = document.getElementById('boardSyncBadge');
+      if (el) el.textContent = text;
+    }
+
+    async function submitScoreToSupabase(entry) {
+      if (!hasSupabase()) return false;
+      const endpoint = `${SUPABASE_CONFIG.url.replace(/\/+$/, '')}/rest/v1/leaderboard_scores`;
+      const res = await fetch(endpoint, {
+        method: 'POST',
+        headers: {
+          'apikey': SUPABASE_CONFIG.anonKey,
+          'Authorization': `Bearer ${SUPABASE_CONFIG.anonKey}`,
+          'Content-Type': 'application/json',
+          'Prefer': 'return=minimal'
+        },
+        body: JSON.stringify({
+          pilot: entry.pilot,
+          game_id: entry.gameId,
+          game_name: entry.gameName,
+          score: entry.score,
+          level: entry.level
+        })
+      });
+      return res.ok;
+    }
+
+    async function syncRemoteScores() {
+      if (!hasSupabase()) {
+        setBoardSyncBadge('Local cache only (add Supabase URL & anon key for global board).');
+        return;
+      }
+      setBoardSyncBadge('Syncing global leaderboard with Supabase...');
+      try {
+        const endpoint = `${SUPABASE_CONFIG.url.replace(/\/+$/, '')}/rest/v1/leaderboard_scores?select=pilot,game_id,game_name,score,level,created_at&order=score.desc&limit=50`;
+        const res = await fetch(endpoint, {
+          cache: 'no-store',
+          headers: {
+            'apikey': SUPABASE_CONFIG.anonKey,
+            'Authorization': `Bearer ${SUPABASE_CONFIG.anonKey}`
+          }
+        });
+        if (!res.ok) {
+          setBoardSyncBadge(`Supabase sync error (${res.status}) — showing local cache.`);
+          return;
+        }
+        const rows = await res.json();
+        if (!Array.isArray(rows)) return;
+
+        const remoteScores = rows.map(r => ({
+          pilot: r.pilot || 'Pilot',
+          gameId: r.game_id || 'dart-worm-game',
+          gameName: r.game_name || 'Dart Worm Game',
+          score: Number(r.score) || 0,
+          level: Number(r.level) || 1,
+          ts: r.created_at ? Date.parse(r.created_at) : Date.now()
+        }));
+
+        const state = readState();
+        const merged = [...remoteScores, ...state.scores];
+        const seen = new Set();
+        const deduped = merged.filter(item => {
+          const key = `${item.pilot || 'Pilot'}|${item.gameId || 'dart-worm-game'}|${item.score}|${item.level}|${item.ts || 0}`;
+          if (seen.has(key)) return false;
+          seen.add(key);
+          return true;
+        });
+        localStorage.setItem(KEYS.scores, JSON.stringify(deduped.slice(-150)));
+        setBoardSyncBadge(`Live Supabase leaderboard (${remoteScores.length} global runs).`);
+        renderHub();
+      } catch (_) {
+        setBoardSyncBadge('Offline / unreachable — showing local cache.');
+      }
     }
 
     function recordScore(data) {
       const state = readState();
-      state.scores.push({
+      const entry = {
         pilot: state.profile.tag || 'Pilot',
         gameId: data.gameId || 'dart-worm-game',
         gameName: data.gameName || 'Dart Worm Game',
-        score: Number(data.score) || 0,
-        level: Number(data.level) || 1,
+        score: Math.max(0, Math.min(99999999, Number(data.score) || 0)),
+        level: Math.max(1, Math.min(999, Number(data.level) || 1)),
         ts: Date.now()
-      });
-      localStorage.setItem(KEYS.scores, JSON.stringify(state.scores.slice(-100)));
+      };
+      state.scores.push(entry);
+      localStorage.setItem(KEYS.scores, JSON.stringify(state.scores.slice(-150)));
       renderHub();
-      showStatus(`Posted ${Number(data.score || 0).toLocaleString()} pts for ${state.profile.tag || 'Pilot'}!`);
+
+      if (hasSupabase()) {
+        submitScoreToSupabase(entry)
+          .then(ok => {
+            if (ok) {
+              showStatus(`Posted ${entry.score.toLocaleString()} pts to global Supabase board for ${entry.pilot}!`);
+              return syncRemoteScores();
+            }
+            showStatus(`Saved ${entry.score.toLocaleString()} pts locally (Supabase insert rejected).`, true);
+          })
+          .catch(() => {
+            showStatus(`Saved ${entry.score.toLocaleString()} pts locally (network error).`, true);
+          });
+      } else {
+        showStatus(`Posted ${entry.score.toLocaleString()} pts locally for ${entry.pilot}.`);
+      }
     }
 
     function handleGameMessage(data) {
@@ -381,6 +490,10 @@
       showStatus(`Saved pilot tag: ${tag}`);
     });
 
+    document.getElementById('refreshBoardBtn').addEventListener('click', () => {
+      syncRemoteScores();
+    });
+
     document.getElementById('boardGameFilter').addEventListener('change', renderHub);
 
     const ioModal = document.getElementById('ioModal');
@@ -447,7 +560,7 @@
           renderHub();
           showStatus('Save restored!');
         } catch (_) {
-          showStatus('Invalid save code.');
+          showStatus('Invalid save code.', true);
         }
       }
       ioModal.classList.add('hidden');
@@ -461,6 +574,7 @@
 
     applyGamePath(activeGamePath);
     renderHub();
+    syncRemoteScores();
   </script>
 </body>
 </html>
