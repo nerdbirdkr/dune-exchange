@@ -236,12 +236,19 @@
 
     // Paste your Supabase Project URL and anon key from Project Settings -> API
     const SUPABASE_CONFIG = {
-      url: 'https://vblstrdfmromxozcbrdm.supabase.co/rest/v1/',
-      anonKey: 'sb_publishable_Vg7DY4FlzWeia9T5brINaA_5XHRLtJG'
+      url: '',
+      anonKey: ''
     };
 
     function hasSupabase() {
-      return Boolean(SUPABASE_CONFIG.url && SUPABASE_CONFIG.anonKey);
+      return Boolean(getSupabaseBaseUrl() && SUPABASE_CONFIG.anonKey);
+    }
+
+    function getSupabaseBaseUrl() {
+      return String(SUPABASE_CONFIG.url || '')
+        .trim()
+        .replace(/\/+$/, '')
+        .replace(/\/rest\/v1$/i, '');
     }
 
     let activeGamePath = localStorage.getItem(KEYS.gamePath) || './Dart_Worm_Game';
@@ -291,7 +298,7 @@
 
     async function submitScoreToSupabase(entry) {
       if (!hasSupabase()) return false;
-      const endpoint = `${SUPABASE_CONFIG.url.replace(/\/+$/, '')}/rest/v1/leaderboard_scores`;
+      const endpoint = `${getSupabaseBaseUrl()}/rest/v1/leaderboard_scores`;
       const res = await fetch(endpoint, {
         method: 'POST',
         headers: {
@@ -318,7 +325,7 @@
       }
       setBoardSyncBadge('Syncing global leaderboard with Supabase...');
       try {
-        const endpoint = `${SUPABASE_CONFIG.url.replace(/\/+$/, '')}/rest/v1/leaderboard_scores?select=pilot,game_id,game_name,score,level,created_at&order=score.desc&limit=50`;
+        const endpoint = `${getSupabaseBaseUrl()}/rest/v1/leaderboard_scores?select=pilot,game_id,game_name,score,level,created_at&order=score.desc&limit=50`;
         const res = await fetch(endpoint, {
           cache: 'no-store',
           headers: {
