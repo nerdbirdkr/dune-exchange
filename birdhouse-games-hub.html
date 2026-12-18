@@ -23,14 +23,13 @@
   </style>
 </head>
 <body class="min-h-screen flex flex-col">
-  <!-- Top Navigation & Marketplace Cross-Link -->
   <header class="sticky top-0 z-30 border-b border-amber-500/30 bg-[#1a0d06]/90 backdrop-blur">
     <div class="mx-auto flex max-w-6xl flex-wrap items-center justify-between gap-3 px-4 py-3">
       <div class="flex items-center gap-3">
         <span class="inline-flex h-10 w-10 items-center justify-center rounded-xl border border-purple-400/50 bg-purple-950/80 text-xl">🪱</span>
         <div>
           <h1 class="arcade-font text-base sm:text-lg tracking-wide text-amber-300">Birdhouse Games</h1>
-          <p class="text-xs text-amber-100/70">Community Arcade Hub &bull; Persistent Armory &amp; Scores</p>
+          <p class="text-xs text-amber-100/70">Community Arcade Hub &bull; Scoreboard &amp; Armory Vault</p>
         </div>
       </div>
 
@@ -44,7 +43,6 @@
   </header>
 
   <main class="mx-auto w-full max-w-6xl flex-1 space-y-8 px-4 py-6 sm:py-8">
-    <!-- Player Profile & Sync Bar -->
     <section class="rounded-2xl border border-amber-400/35 bg-[#241309]/90 p-4 sm:p-6 shadow-xl">
       <div class="flex flex-col gap-4 md:flex-row md:items-center md:justify-between">
         <div>
@@ -53,7 +51,7 @@
           </span>
           <h2 class="arcade-font mt-2 text-2xl sm:text-3xl text-amber-300">Keep Your Darts. Climb The Board.</h2>
           <p class="mt-1 max-w-2xl text-sm text-amber-100/80">
-            Every weapon you unlock in <strong>Birdhouse Games</strong> stays linked to your player profile across future mini-games in this hub.
+            Launch games in their own tab, finish a run, and your Sol-Credits, unlocked weapons, and scores sync back to this hub.
           </p>
         </div>
 
@@ -77,7 +75,6 @@
         </div>
       </div>
 
-      <!-- Summary Stats -->
       <div class="mt-5 grid grid-cols-2 gap-3 sm:grid-cols-4">
         <div class="rounded-xl border border-amber-500/25 bg-[#150b05] p-3.5">
           <div class="text-xs font-bold uppercase text-amber-200/60">Sol-Credits</div>
@@ -100,29 +97,23 @@
       <div id="hubStatusMsg" class="mt-3 hidden rounded-xl border border-emerald-400/40 bg-emerald-950/50 px-3 py-2 text-xs font-semibold text-emerald-200"></div>
     </section>
 
-    <!-- Games Directory -->
     <section id="games" class="space-y-4">
       <div class="flex flex-wrap items-end justify-between gap-2">
         <div>
           <h3 class="arcade-font text-xl text-amber-300">Arcade Lineup</h3>
-          <p class="text-sm text-amber-100/70">Launch directly or play inside the embedded cabinet below.</p>
+          <p class="text-sm text-amber-100/70">Open any game in a new tab to play. Scores and Armory state sync automatically.</p>
         </div>
         <div class="flex flex-wrap items-center gap-2 text-xs">
           <span id="detectedPathBadge" class="rounded-full border border-amber-400/35 bg-[#1a0d06] px-3 py-1 font-semibold text-amber-200">
-            Path: auto-detecting...
+            Route: ./Dart_Worm_Game/index.html
           </span>
           <button id="changePathBtn" type="button" class="rounded-full border border-purple-400/40 bg-purple-950/60 px-3 py-1 font-bold text-purple-200 hover:bg-purple-900/70">
-            Set Custom Path
+            Set Custom Route
           </button>
-          <label class="cursor-pointer rounded-full border border-emerald-400/40 bg-emerald-950/60 px-3 py-1 font-bold text-emerald-200 hover:bg-emerald-900/70">
-            Load Local Game File
-            <input id="localGameFileInput" type="file" accept=".html,.txt" class="hidden" />
-          </label>
         </div>
       </div>
 
       <div class="grid gap-4 md:grid-cols-3">
-        <!-- Active Game: Dart Worm Game -->
         <article class="flex flex-col justify-between rounded-2xl border-2 border-amber-400/60 bg-[#241309] p-5 shadow-lg">
           <div>
             <div class="flex items-center justify-between gap-2">
@@ -131,20 +122,16 @@
             </div>
             <h4 class="arcade-font mt-3 text-lg text-amber-200">Dart Worm Game</h4>
             <p class="mt-1.5 text-sm text-amber-100/75">
-              Blast Dustworms out of purple spice craters, down Tax-Shuttles, Baron Blimps, and Spice Sand Crawlers, and keep your 10-gun Armory.
+              Blast Dustworms out of purple spice craters, down Tax-Shuttles, Baron Blimps, and Spice Sand Crawlers, and post to the board.
             </p>
           </div>
-          <div class="mt-5 flex flex-wrap gap-2">
-            <button id="playEmbeddedBtn" type="button" class="flex-1 rounded-xl bg-amber-500 px-3 py-2.5 text-sm font-extrabold text-[#140a04] hover:bg-amber-400 transition">
-              Play in Hub
-            </button>
-            <a id="fullscreenGameLink" href="./Dart_Worm_Game/index.html" class="rounded-xl border border-amber-400/40 bg-[#140a04] px-3 py-2.5 text-sm font-bold text-amber-200 hover:bg-amber-900/50 transition">
-              Full Screen &#8599;
+          <div class="mt-5">
+            <a id="launchGameLink" href="./Dart_Worm_Game/index.html" target="_blank" rel="noopener" class="block w-full rounded-xl bg-amber-500 px-3 py-2.5 text-center text-sm font-extrabold text-[#140a04] hover:bg-amber-400 transition">
+              Play Dart Worm Game &#8599;
             </a>
           </div>
         </article>
 
-        <!-- Upcoming Mini-Game Slot 2 -->
         <article class="flex flex-col justify-between rounded-2xl border border-amber-500/25 bg-[#1b0f08]/80 p-5 opacity-90">
           <div>
             <div class="flex items-center justify-between gap-2">
@@ -153,7 +140,7 @@
             </div>
             <h4 class="arcade-font mt-3 text-lg text-amber-100">Spice Runner 2D</h4>
             <p class="mt-1.5 text-sm text-amber-100/65">
-              Side-scrolling harvester escape where your unlocked Dart Worm weapons carry over for convoy defense.
+              Side-scrolling harvester escape linked to the same pilot profile and leaderboard.
             </p>
           </div>
           <div class="mt-5">
@@ -163,7 +150,6 @@
           </div>
         </article>
 
-        <!-- Upcoming Mini-Game Slot 3 -->
         <article class="flex flex-col justify-between rounded-2xl border border-amber-500/25 bg-[#1b0f08]/80 p-5 opacity-90">
           <div>
             <div class="flex items-center justify-between gap-2">
@@ -172,7 +158,7 @@
             </div>
             <h4 class="arcade-font mt-3 text-lg text-amber-100">Sietch Defense</h4>
             <p class="mt-1.5 text-sm text-amber-100/65">
-              Wave-based parody turret defense feeding points straight into the central community scoreboard.
+              Wave-based turret defense feeding points into the central community scoreboard.
             </p>
           </div>
           <div class="mt-5">
@@ -182,33 +168,14 @@
           </div>
         </article>
       </div>
-
-      <!-- Optional Embedded Cabinet -->
-      <div id="cabinetWrap" class="hidden overflow-hidden rounded-2xl border-2 border-purple-400/40 bg-[#0d0603] shadow-2xl">
-        <div class="flex items-center justify-between border-b border-amber-500/25 bg-[#1e1008] px-4 py-2.5">
-          <span class="text-xs font-extrabold uppercase tracking-wider text-amber-300">Live Cabinet: Dart Worm Game</span>
-          <div class="flex items-center gap-2">
-            <a id="cabinetDirectLink" href="./Dart_Worm_Game/index.html" target="_blank" rel="noopener" class="rounded-lg border border-purple-400/40 bg-purple-950/60 px-2.5 py-1 text-xs font-bold text-purple-200 hover:bg-purple-900/70">
-              Open Tab &#8599;
-            </a>
-            <button id="closeCabinetBtn" type="button" class="rounded-lg border border-amber-400/40 bg-[#140a04] px-2.5 py-1 text-xs font-bold text-amber-200 hover:bg-amber-900/50">
-              Close Cabinet
-            </button>
-          </div>
-        </div>
-        <div id="cabinetErrorBanner" class="hidden border-b border-rose-500/40 bg-rose-950/80 px-4 py-2.5 text-xs font-semibold text-rose-200"></div>
-        <iframe id="gameFrame" src="about:blank" title="Dart Worm Game" class="h-[620px] w-full border-0"></iframe>
-      </div>
     </section>
 
-    <!-- Scoreboard & Armory Vault -->
     <div class="grid gap-6 lg:grid-cols-2">
-      <!-- Scoreboard -->
       <section id="scoreboard" class="rounded-2xl border border-amber-500/30 bg-[#241309]/90 p-5">
         <div class="flex flex-wrap items-center justify-between gap-2">
           <div>
             <h3 class="arcade-font text-lg text-amber-300">High Scoreboard</h3>
-            <p class="text-xs text-amber-100/70">Local + synced runs (connect shared DB/API for global Discord rankings).</p>
+            <p class="text-xs text-amber-100/70">Updates from finished runs in this browser &amp; synced tabs.</p>
           </div>
           <select id="boardGameFilter" class="rounded-xl border border-amber-400/40 bg-[#140a04] px-3 py-1.5 text-xs font-bold text-amber-200">
             <option value="all">All Games</option>
@@ -234,7 +201,6 @@
         </div>
       </section>
 
-      <!-- Persistent Armory Vault -->
       <section id="armory" class="rounded-2xl border border-purple-400/35 bg-[#241309]/90 p-5">
         <h3 class="arcade-font text-lg text-purple-300">Persistent Armory Vault</h3>
         <p class="text-xs text-amber-100/70">Weapons owned in your shared profile stay unlocked across sessions.</p>
@@ -243,7 +209,6 @@
     </div>
   </main>
 
-  <!-- Marketplace Promo Footer -->
   <footer class="border-t border-amber-500/25 bg-[#150b05] px-4 py-5 text-sm text-amber-100/75">
     <div class="mx-auto flex max-w-6xl flex-wrap items-center justify-between gap-3">
       <p>Playing for Sol-Credits? Visit the community <a href="./" class="font-bold text-amber-300 underline hover:text-amber-200">Marketplace</a> for gear, guides, and community drops.</p>
@@ -251,7 +216,6 @@
     </div>
   </footer>
 
-  <!-- Backup / Restore Modal -->
   <div id="ioModal" class="fixed inset-0 z-50 hidden items-center justify-center bg-black/75 p-4">
     <div class="w-full max-w-lg rounded-2xl border-2 border-amber-400 bg-[#241309] p-5">
       <h4 id="ioTitle" class="arcade-font text-base text-amber-300">Save Code</h4>
@@ -284,48 +248,18 @@
       unlocked: 'whackAWormUnlockedGuns',
       equipped: 'whackAWormEquippedGun',
       high: 'whackAWormHigh',
-      gamePath: 'birdhouseDartWormPath',
-      localGameHtml: 'birdhouseDartWormLocalHtml'
+      gamePath: 'birdhouseDartWormPath'
     };
-
-    const CANDIDATE_PATHS = [
-      './Dart_Worm_Game/index.html',
-      './Dart_Worm_Game/',
-      './Dart_Worm_Game.txt',
-      './whack-a-worm/index.html',
-      './whack-a-worm.html',
-      './dart-worm-game/index.html',
-      './dart-worm-game.html'
-    ];
 
     let activeGamePath = localStorage.getItem(KEYS.gamePath) || './Dart_Worm_Game/index.html';
 
     function applyGamePath(path) {
       activeGamePath = path;
       localStorage.setItem(KEYS.gamePath, path);
-      const link = document.getElementById('fullscreenGameLink');
-      const directLink = document.getElementById('cabinetDirectLink');
+      const link = document.getElementById('launchGameLink');
       const badge = document.getElementById('detectedPathBadge');
       if (link) link.href = path;
-      if (directLink) directLink.href = path;
-      if (badge) badge.textContent = `Path: ${path}`;
-    }
-
-    async function detectGamePath() {
-      if (localStorage.getItem(KEYS.gamePath)) {
-        applyGamePath(activeGamePath);
-        return;
-      }
-      for (const candidate of CANDIDATE_PATHS) {
-        try {
-          const res = await fetch(candidate, { method: 'HEAD', cache: 'no-store' });
-          if (res.ok) {
-            applyGamePath(candidate);
-            return;
-          }
-        } catch (_) {}
-      }
-      applyGamePath(CANDIDATE_PATHS[0]);
+      if (badge) badge.textContent = `Route: ${path}`;
     }
 
     function readState() {
@@ -348,6 +282,35 @@
       const el = document.getElementById('hubStatusMsg');
       el.textContent = msg;
       el.classList.remove('hidden');
+    }
+
+    function recordScore(data) {
+      const state = readState();
+      state.scores.push({
+        pilot: state.profile.tag || 'Pilot',
+        gameId: data.gameId || 'dart-worm-game',
+        gameName: data.gameName || 'Dart Worm Game',
+        score: Number(data.score) || 0,
+        level: Number(data.level) || 1,
+        ts: Date.now()
+      });
+      localStorage.setItem(KEYS.scores, JSON.stringify(state.scores.slice(-100)));
+      renderHub();
+      showStatus(`Posted ${Number(data.score || 0).toLocaleString()} pts for ${state.profile.tag || 'Pilot'}!`);
+    }
+
+    function handleGameMessage(data) {
+      if (!data || typeof data !== 'object' || data.source !== 'dart-worm-game') return;
+      if (data.type === 'SYNC_STATE') {
+        if (typeof data.credits === 'number') localStorage.setItem(KEYS.credits, String(Math.max(0, data.credits)));
+        if (Array.isArray(data.unlockedGuns)) localStorage.setItem(KEYS.unlocked, JSON.stringify(data.unlockedGuns));
+        if (data.equippedGunId) localStorage.setItem(KEYS.equipped, data.equippedGunId);
+        if (typeof data.highScore === 'number') localStorage.setItem(KEYS.high, String(Math.max(0, data.highScore)));
+        renderHub();
+      }
+      if (data.type === 'SUBMIT_SCORE') {
+        recordScore(data);
+      }
     }
 
     function renderHub() {
@@ -390,7 +353,7 @@
       const tbody = document.getElementById('scoreboardBody');
       tbody.innerHTML = '';
       if (!rows.length) {
-        tbody.innerHTML = '<tr><td colspan="5" class="py-4 text-center text-xs text-amber-100/60">No scores recorded yet. Play a Birdhouse Games title to post your first run!</td></tr>';
+        tbody.innerHTML = '<tr><td colspan="5" class="py-4 text-center text-xs text-amber-100/60">No scores recorded yet. Launch Dart Worm Game to post your first run.</td></tr>';
         return;
       }
       rows.forEach((entry, idx) => {
@@ -398,7 +361,7 @@
         tr.innerHTML = `
           <td class="py-2 pr-2 font-extrabold text-amber-300">${idx + 1}</td>
           <td class="py-2 px-2 font-bold">${entry.pilot || 'Pilot'}</td>
-          <td class="py-2 px-2 text-xs text-purple-200">${entry.gameName || 'Birdhouse Game'}</td>
+          <td class="py-2 px-2 text-xs text-purple-200">${entry.gameName || 'Dart Worm Game'}</td>
           <td class="py-2 px-2 text-right text-xs text-amber-100/80">${entry.level || 1}</td>
           <td class="py-2 pl-2 text-right font-extrabold text-amber-300">${Number(entry.score || 0).toLocaleString()}</td>
         `;
@@ -406,33 +369,9 @@
       });
     }
 
-    // Listen for messages from embedded Birdhouse Games iframes
-    window.addEventListener('message', event => {
-      const data = event.data;
-      if (!data || typeof data !== 'object' || data.source !== 'dart-worm-game') return;
-
-      if (data.type === 'SYNC_STATE') {
-        if (typeof data.credits === 'number') localStorage.setItem(KEYS.credits, String(Math.max(0, data.credits)));
-        if (Array.isArray(data.unlockedGuns)) localStorage.setItem(KEYS.unlocked, JSON.stringify(data.unlockedGuns));
-        if (data.equippedGunId) localStorage.setItem(KEYS.equipped, data.equippedGunId);
-        if (typeof data.highScore === 'number') localStorage.setItem(KEYS.high, String(Math.max(0, data.highScore)));
-        renderHub();
-      }
-
-      if (data.type === 'SUBMIT_SCORE') {
-        const state = readState();
-        state.scores.push({
-          pilot: state.profile.tag || 'Pilot',
-          gameId: data.gameId || 'dart-worm-game',
-          gameName: data.gameName || 'Dart Worm Game',
-          score: Number(data.score) || 0,
-          level: Number(data.level) || 1,
-          ts: Date.now()
-        });
-        localStorage.setItem(KEYS.scores, JSON.stringify(state.scores.slice(-100)));
-        renderHub();
-        showStatus(`Posted ${Number(data.score).toLocaleString()} pts for ${state.profile.tag || 'Pilot'}!`);
-      }
+    window.addEventListener('message', event => handleGameMessage(event.data));
+    window.addEventListener('storage', event => {
+      if (event.key && Object.values(KEYS).includes(event.key)) renderHub();
     });
 
     document.getElementById('saveProfileBtn').addEventListener('click', () => {
@@ -444,267 +383,6 @@
 
     document.getElementById('boardGameFilter').addEventListener('change', renderHub);
 
-    const cabinetWrap = document.getElementById('cabinetWrap');
-    const gameFrame = document.getElementById('gameFrame');
-    const cabinetErrorBanner = document.getElementById('cabinetErrorBanner');
-    let cabinetLoadTimer = null;
-    let cabinetBlobUrl = null;
-
-    function revokeCabinetBlob() {
-      if (cabinetBlobUrl) {
-        URL.revokeObjectURL(cabinetBlobUrl);
-        cabinetBlobUrl = null;
-      }
-    }
-
-    function buildInlineDartWormHtml() {
-      const origin = window.location.origin;
-      return `<!DOCTYPE html>
-<html lang="en">
-<head>
-  <meta charset="UTF-8" />
-  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
-  <title>Dart Worm Game: Dust World</title>
-  <style>
-    * { box-sizing: border-box; }
-    html, body { margin: 0; padding: 0; width: 100%; height: 100%; overflow: hidden; background: #1c1008; color: #fef3c7; font-family: system-ui, sans-serif; }
-    canvas { display: block; width: 100%; height: 100%; cursor: crosshair; touch-action: none; }
-    .hud { position: fixed; top: 10px; left: 10px; right: 10px; display: flex; flex-wrap: wrap; justify-content: space-between; gap: 8px; pointer-events: none; z-index: 10; }
-    .pill { background: rgba(28,16,8,0.88); border: 1px solid rgba(251,191,36,0.5); border-radius: 999px; padding: 5px 11px; font-size: 12px; font-weight: 800; }
-    .overlay { position: fixed; inset: 0; background: rgba(15,8,4,0.82); display: flex; align-items: center; justify-content: center; z-index: 20; padding: 16px; }
-    .hidden { display: none; }
-    .card { max-width: 460px; width: 100%; background: #27150a; border: 2px solid #f59e0b; border-radius: 16px; padding: 20px; text-align: center; }
-    button { font-weight: 800; border-radius: 10px; border: 1px solid rgba(251,191,36,0.5); background: #d97706; color: #1c1008; padding: 10px 16px; cursor: pointer; }
-  </style>
-</head>
-<body>
-  <canvas id="gameCanvas"></canvas>
-  <div class="hud">
-    <div class="pill">SCORE <span id="scoreVal">0</span></div>
-    <div class="pill">TIME <span id="timeVal">60</span>s</div>
-    <div class="pill">SOL <span id="creditsVal">0</span></div>
-  </div>
-  <div id="startOverlay" class="overlay">
-    <div class="card">
-      <h2 style="margin:0 0 8px;color:#fbbf24;">Dart Worm Game</h2>
-      <p style="margin:0 0 14px;font-size:13px;opacity:0.9;">Click or tap worms popping out of craters. Avoid blue-goggled nomads.</p>
-      <button id="startBtn" type="button">START MISSION</button>
-    </div>
-  </div>
-  <div id="endOverlay" class="overlay hidden">
-    <div class="card">
-      <h2 style="margin:0 0 8px;color:#fbbf24;">RUN COMPLETE</h2>
-      <p style="margin:0 0 14px;font-size:14px;">Score: <strong id="finalScore">0</strong></p>
-      <button id="retryBtn" type="button">PLAY AGAIN</button>
-    </div>
-  </div>
-  <script>
-    const TARGET_ORIGIN = ${JSON.stringify(origin)};
-    const canvas = document.getElementById('gameCanvas');
-    const ctx = canvas.getContext('2d');
-    let w = 0, h = 0, state = 'menu', score = 0, credits = Number(localStorage.getItem('whackAWormCredits') || 0), timeLeft = 60, last = 0;
-    const holes = [];
-    function resize() {
-      const dpr = Math.min(window.devicePixelRatio || 1, 2);
-      w = canvas.clientWidth || window.innerWidth;
-      h = canvas.clientHeight || window.innerHeight;
-      canvas.width = Math.floor(w * dpr); canvas.height = Math.floor(h * dpr);
-      ctx.setTransform(dpr, 0, 0, dpr, 0, 0);
-      holes.length = 0;
-      for (let r = 0; r < 3; r++) for (let c = 0; c < 3; c++) {
-        holes.push({ x: w * (0.2 + c * 0.3), y: h * (0.34 + r * 0.2), r: Math.min(w, h) * 0.075, phase: 0, dir: 0, timer: 0.4 + Math.random() * 1.2, nomad: false });
-      }
-    }
-    function sync(submit) {
-      localStorage.setItem('whackAWormCredits', String(credits));
-      window.parent.postMessage({ source: 'dart-worm-game', type: 'SYNC_STATE', credits, unlockedGuns: ['peashooter'], equippedGunId: 'peashooter', highScore: score }, TARGET_ORIGIN);
-      if (submit) window.parent.postMessage({ source: 'dart-worm-game', type: 'SUBMIT_SCORE', gameId: 'dart-worm-game', gameName: 'Dart Worm Game', score, level: 1 }, TARGET_ORIGIN);
-    }
-    function hud() {
-      document.getElementById('scoreVal').textContent = score;
-      document.getElementById('timeVal').textContent = Math.max(0, Math.ceil(timeLeft));
-      document.getElementById('creditsVal').textContent = credits;
-    }
-    function start() {
-      score = 0; timeLeft = 60; state = 'playing';
-      for (const ho of holes) { ho.phase = 0; ho.dir = 0; ho.timer = 0.2 + Math.random(); }
-      document.getElementById('startOverlay').classList.add('hidden');
-      document.getElementById('endOverlay').classList.add('hidden');
-      hud();
-    }
-    function update(dt) {
-      if (state !== 'playing') return;
-      timeLeft -= dt;
-      for (const ho of holes) {
-        if (ho.dir === 0) { ho.timer -= dt; if (ho.timer <= 0) { ho.dir = 1; ho.nomad = Math.random() < 0.2; } }
-        else if (ho.dir === 1) { ho.phase = Math.min(1, ho.phase + dt * 3.2); if (ho.phase >= 1) { ho.dir = -1; ho.timer = 0.5; } }
-        else { if (ho.timer > 0) { ho.timer -= dt; } else { ho.phase = Math.max(0, ho.phase - dt * 3.5); if (ho.phase <= 0) { ho.dir = 0; ho.timer = 0.5 + Math.random() * 1.1; } } }
-      }
-      if (timeLeft <= 0) {
-        timeLeft = 0; state = 'end';
-        document.getElementById('finalScore').textContent = score;
-        document.getElementById('endOverlay').classList.remove('hidden');
-        sync(true);
-      }
-      hud();
-    }
-    function render() {
-      ctx.fillStyle = '#3b1d0a'; ctx.fillRect(0, 0, w, h);
-      for (const ho of holes) {
-        ctx.fillStyle = '#2e1065'; ctx.strokeStyle = '#c084fc'; ctx.lineWidth = 3;
-        ctx.beginPath(); ctx.ellipse(ho.x, ho.y, ho.r, ho.r * 0.55, 0, 0, Math.PI * 2); ctx.fill(); ctx.stroke();
-        if (ho.phase > 0.05) {
-          const y = ho.y - ho.phase * ho.r * 0.9;
-          ctx.fillStyle = ho.nomad ? '#38bdf8' : '#ea580c';
-          ctx.beginPath(); ctx.arc(ho.x, y, ho.r * 0.5, 0, Math.PI * 2); ctx.fill();
-        }
-      }
-    }
-    function loop(ts) {
-      if (!last) last = ts;
-      update(Math.min(0.05, (ts - last) / 1000)); last = ts; render(); requestAnimationFrame(loop);
-    }
-    canvas.addEventListener('pointerdown', e => {
-      if (state !== 'playing') return;
-      const rect = canvas.getBoundingClientRect();
-      const px = e.clientX - rect.left, py = e.clientY - rect.top;
-      for (const ho of holes) {
-        if (ho.phase > 0.2 && Math.hypot(px - ho.x, py - (ho.y - ho.phase * ho.r * 0.9)) <= ho.r * 0.9) {
-          if (ho.nomad) { score = Math.max(0, score - 150); }
-          else { score += 100; credits += 5; sync(false); }
-          ho.phase = 0; ho.dir = 0; ho.timer = 0.6; hud(); break;
-        }
-      }
-    });
-    document.getElementById('startBtn').addEventListener('click', start);
-    document.getElementById('retryBtn').addEventListener('click', start);
-    window.addEventListener('resize', resize); resize(); hud(); requestAnimationFrame(loop);
-  <\/script>
-</body>
-</html>`;
-    }
-
-    function launchInlineFallback(reason) {
-      revokeCabinetBlob();
-      showCabinetError(reason);
-      const savedHtml = localStorage.getItem(KEYS.localGameHtml);
-      if (savedHtml && savedHtml.includes('gameCanvas')) {
-        const blob = new Blob([savedHtml], { type: 'text/html' });
-        cabinetBlobUrl = URL.createObjectURL(blob);
-        gameFrame.removeAttribute('srcdoc');
-        gameFrame.src = cabinetBlobUrl;
-        return;
-      }
-      gameFrame.removeAttribute('srcdoc');
-      gameFrame.src = 'about:blank';
-    }
-
-    document.getElementById('localGameFileInput').addEventListener('change', event => {
-      const file = event.target.files && event.target.files[0];
-      if (!file) return;
-      const reader = new FileReader();
-      reader.onload = () => {
-        const content = String(reader.result || '');
-        if (!content.includes('<html') && !content.includes('gameCanvas')) {
-          showStatus('That file does not look like Dart Worm Game HTML.');
-          return;
-        }
-        try {
-          localStorage.setItem(KEYS.localGameHtml, content);
-        } catch (_) {}
-        cabinetWrap.classList.remove('hidden');
-        cabinetWrap.scrollIntoView({ behavior: 'smooth', block: 'start' });
-        launchInlineFallback(`Loaded local file (${file.name}) into the cabinet. Note: your Worker still needs a route for /Dart_Worm_Game/index.html for other visitors.`);
-      };
-      reader.readAsText(file);
-    });
-
-    function showCabinetError(msg) {
-      cabinetErrorBanner.textContent = msg;
-      cabinetErrorBanner.classList.remove('hidden');
-    }
-
-    function clearCabinetError() {
-      cabinetErrorBanner.textContent = '';
-      cabinetErrorBanner.classList.add('hidden');
-    }
-
-    async function resolveWorkingGamePath() {
-      const order = [activeGamePath, ...CANDIDATE_PATHS.filter(p => p !== activeGamePath)];
-      for (const candidate of order) {
-        try {
-          const res = await fetch(candidate, { method: 'GET', cache: 'no-store' });
-          if (res.ok) {
-            const text = await res.text();
-            // Reject SPA/Worker fallbacks that return the hub HTML instead of the game
-            const looksLikeHub = text.includes('Arcade Lineup') && text.includes('Persistent Armory Vault');
-            const isRedirectedToHub = res.redirected && /birdhouse-games-hub/i.test(res.url || '');
-            if (!looksLikeHub && !isRedirectedToHub && (text.includes('gameCanvas') || text.includes('Dart Worm Game') || text.includes('Whack-a-Worm'))) {
-              return candidate;
-            }
-          }
-        } catch (_) {}
-      }
-      return null;
-    }
-
-    gameFrame.addEventListener('load', () => {
-      if (cabinetLoadTimer) {
-        clearTimeout(cabinetLoadTimer);
-        cabinetLoadTimer = null;
-      }
-      const currentSrc = gameFrame.getAttribute('src') || '';
-      if (!currentSrc || currentSrc === 'about:blank' || currentSrc.startsWith('blob:')) return;
-      try {
-        const doc = gameFrame.contentDocument;
-        if (doc && doc.body) {
-          const hasCanvas = Boolean(doc.getElementById('gameCanvas') || doc.querySelector('canvas'));
-          const isHubFallback = (doc.body.innerText || '').includes('Arcade Lineup') && (doc.body.innerText || '').includes('Persistent Armory Vault');
-          if (isHubFallback || !hasCanvas) {
-            launchInlineFallback(`Worker returned the hub instead of ${currentSrc}. Use Load Local Game File or fix the Worker route.`);
-          } else {
-            clearCabinetError();
-          }
-        }
-      } catch (_) {
-        // Cross-origin frame loaded; leave banner clear
-      }
-    });
-
-    document.getElementById('playEmbeddedBtn').addEventListener('click', async () => {
-      clearCabinetError();
-      revokeCabinetBlob();
-      cabinetWrap.classList.remove('hidden');
-      cabinetWrap.scrollIntoView({ behavior: 'smooth', block: 'start' });
-      showStatus('Loading Dart Worm Game into live cabinet...');
-
-      const workingPath = await resolveWorkingGamePath();
-      if (!workingPath) {
-        launchInlineFallback(`Worker is rewriting ${activeGamePath} to the hub. Use Load Local Game File to run your saved game here.`);
-        return;
-      }
-      if (workingPath !== activeGamePath) {
-        applyGamePath(workingPath);
-      }
-
-      gameFrame.src = workingPath;
-      if (cabinetLoadTimer) clearTimeout(cabinetLoadTimer);
-      cabinetLoadTimer = setTimeout(() => {
-        launchInlineFallback(`Timed out loading ${workingPath}. Use Load Local Game File or check your Worker route.`);
-      }, 3500);
-    });
-
-    document.getElementById('closeCabinetBtn').addEventListener('click', () => {
-      if (cabinetLoadTimer) {
-        clearTimeout(cabinetLoadTimer);
-        cabinetLoadTimer = null;
-      }
-      revokeCabinetBlob();
-      clearCabinetError();
-      cabinetWrap.classList.add('hidden');
-      gameFrame.src = 'about:blank';
-    });
-
     const ioModal = document.getElementById('ioModal');
     const ioTitle = document.getElementById('ioTitle');
     const ioTextarea = document.getElementById('ioTextarea');
@@ -713,9 +391,9 @@
 
     document.getElementById('changePathBtn').addEventListener('click', () => {
       ioMode = 'path';
-      ioTitle.textContent = 'Set Dart Worm Game Path';
+      ioTitle.textContent = 'Set Dart Worm Game Route';
       ioTextarea.value = activeGamePath;
-      ioConfirmBtn.textContent = 'Save Path';
+      ioConfirmBtn.textContent = 'Save Route';
       ioModal.classList.remove('hidden');
       ioModal.classList.add('flex');
     });
@@ -751,7 +429,7 @@
         const nextPath = (ioTextarea.value || '').trim();
         if (nextPath) {
           applyGamePath(nextPath);
-          showStatus(`Updated Dart Worm Game path to ${nextPath}`);
+          showStatus(`Updated Dart Worm Game route to ${nextPath}`);
         }
       } else if (ioMode === 'export') {
         ioTextarea.select();
@@ -781,8 +459,8 @@
       ioModal.classList.remove('flex');
     });
 
+    applyGamePath(activeGamePath);
     renderHub();
-    detectGamePath();
   </script>
 </body>
 </html>
