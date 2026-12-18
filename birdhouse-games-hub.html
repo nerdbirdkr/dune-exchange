@@ -114,6 +114,10 @@
           <button id="changePathBtn" type="button" class="rounded-full border border-purple-400/40 bg-purple-950/60 px-3 py-1 font-bold text-purple-200 hover:bg-purple-900/70">
             Set Custom Path
           </button>
+          <label class="cursor-pointer rounded-full border border-emerald-400/40 bg-emerald-950/60 px-3 py-1 font-bold text-emerald-200 hover:bg-emerald-900/70">
+            Load Local Game File
+            <input id="localGameFileInput" type="file" accept=".html,.txt" class="hidden" />
+          </label>
         </div>
       </div>
 
@@ -280,12 +284,14 @@
       unlocked: 'whackAWormUnlockedGuns',
       equipped: 'whackAWormEquippedGun',
       high: 'whackAWormHigh',
-      gamePath: 'birdhouseDartWormPath'
+      gamePath: 'birdhouseDartWormPath',
+      localGameHtml: 'birdhouseDartWormLocalHtml'
     };
 
     const CANDIDATE_PATHS = [
       './Dart_Worm_Game/index.html',
       './Dart_Worm_Game/',
+      './Dart_Worm_Game.txt',
       './whack-a-worm/index.html',
       './whack-a-worm.html',
       './dart-worm-game/index.html',
@@ -581,12 +587,33 @@
     function launchInlineFallback(reason) {
       revokeCabinetBlob();
       showCabinetError(reason);
-      const html = buildInlineDartWormHtml();
+      const savedHtml = localStorage.getItem(KEYS.localGameHtml);
+      const html = savedHtml && savedHtml.includes('gameCanvas') ? savedHtml : buildInlineDartWormHtml();
       const blob = new Blob([html], { type: 'text/html' });
       cabinetBlobUrl = URL.createObjectURL(blob);
       gameFrame.removeAttribute('srcdoc');
       gameFrame.src = cabinetBlobUrl;
     }
+
+    document.getElementById('localGameFileInput').addEventListener('change', event => {
+      const file = event.target.files && event.target.files[0];
+      if (!file) return;
+      const reader = new FileReader();
+      reader.onload = () => {
+        const content = String(reader.result || '');
+        if (!content.includes('<html') && !content.includes('gameCanvas')) {
+          showStatus('That file does not look like Dart Worm Game HTML.');
+          return;
+        }
+        try {
+          localStorage.setItem(KEYS.localGameHtml, content);
+        } catch (_) {}
+        cabinetWrap.classList.remove('hidden');
+        cabinetWrap.scrollIntoView({ behavior: 'smooth', block: 'start' });
+        launchInlineFallback(`Loaded local file (${file.name}) into the cabinet. Note: your Worker still needs a route for /Dart_Worm_Game/index.html for other visitors.`);
+      };
+      reader.readAsText(file);
+    });
 
     function showCabinetError(msg) {
       cabinetErrorBanner.textContent = msg;
@@ -607,7 +634,8 @@
             const text = await res.text();
             // Reject SPA/Worker fallbacks that return the hub HTML instead of the game
             const looksLikeHub = text.includes('Arcade Lineup') && text.includes('Persistent Armory Vault');
-            if (!looksLikeHub && (text.includes('gameCanvas') || text.includes('Dart Worm Game') || text.includes('Whack-a-Worm'))) {
+            const isRedirectedToHub = res.redirected && /birdhouse-games-hub/i.test(res.url || '');
+            if (!looksLikeHub && !isRedirectedToHub && (text.includes('gameCanvas') || text.includes('Dart Worm Game') || text.includes('Whack-a-Worm'))) {
               return candidate;
             }
           }
