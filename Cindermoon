@@ -1,4 +1,8 @@
-<!doctype html><html><head><meta charset=utf8><meta name=viewport content="width=device-width,initial-scale=1,viewport-fit=cover"><style>:root{color-scheme:light;box-sizing:border-box;padding-top:env(safe-area-inset-top,0px);padding-bottom:env(safe-area-inset-bottom,0px)}html{scroll-padding-top:env(safe-area-inset-top,0px)}body{margin:0;padding:0;font:14px -apple-system,BlinkMacSystemFont,sans-serif;background:#fff;color:#000}img{max-width:100%}[hidden]:not([hidden=until-found i]){display:none!important}</style></head><body>
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0, viewport-fit=cover">
 <title>Cindermoon</title>
 <meta name="claude:search" content="A browser arcade survival game about harvesting glowing glimmer crystals on a desert moon while giant sand wyrms hunt by sound. Steer a hover harvester, haul cargo to a landing pad, drop decoys, and survive waves that grow harder with storms and raiders. Top-down, keyboard, mouse or touch.">
 <link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=IBM+Plex+Mono:wght@400;500&family=Oxanium:wght@400;600;700&display=swap">
@@ -9,7 +13,7 @@
   --display:'Oxanium',system-ui,sans-serif; --mono:'IBM Plex Mono',ui-monospace,monospace;
   color-scheme:dark;
 }
-html,body{height:100%}
+html,body{height:100%;margin:0}
 body{background:var(--ink);color:var(--bone);font-family:var(--display);overflow:hidden;touch-action:none;-webkit-user-select:none;user-select:none}
 #app{position:relative;width:100%;height:100%;overflow:hidden;background:var(--ink)}
 #c{position:absolute;inset:0;width:100%;height:100%;display:block}
@@ -88,6 +92,8 @@ button:focus-visible{outline:2px solid var(--glim);outline-offset:2px}
 @media (prefers-reduced-motion:reduce){#banner.show{animation-duration:.01s}}
 </style>
 
+</head>
+<body>
 <div id="app" data-state="menu">
   <canvas id="c"></canvas>
   <canvas id="mini" aria-hidden="true"></canvas>
@@ -141,7 +147,7 @@ const angDiff=(a,b)=>{let d=b-a;while(d>Math.PI)d-=TAU;while(d<-Math.PI)d+=TAU;r
 let state='menu', G=null, DT=0.016;
 const cam={x:CX,y:CY};
 const keys={}, mouse={down:false,x:0,y:0}, joy={id:null,ox:0,oy:0,x:0,y:0}, touchBtn={boost:false};
-let best=0; try{best=+localStorage.getItem('cindermoon-best')||0}catch(e){}
+let best=0; try{best=Math.max(+localStorage.getItem('cindermoon-best')||0,+localStorage.getItem('cindermoonBestScore')||0)}catch(e){}
 
 function setState(s){state=s;app.dataset.state=s;hud.hidden=(s==='menu');}
 
@@ -304,9 +310,22 @@ function waveClear(){
   const offers=UPG.filter(u=>G.up[u.k]<u.max).sort(()=>Math.random()-.5).slice(0,3);
   setState('upgrade'); showUpgrade(bonus,offers);
 }
+/* Reports a finished run to the Birdhouse Games hub. Same-origin only: the hub picks it up
+   from the broadcast channel when open, or from localStorage the next time it gains focus. */
+function postToHub(score,level){
+  try{localStorage.setItem('cindermoonBestScore',String(best));}catch(e){}
+  try{
+    if('BroadcastChannel' in window){
+      const ch=new BroadcastChannel('birdhouse_arcade');
+      ch.postMessage({type:'SUBMIT_SCORE',game_id:'cindermoon-game',game_name:'Cindermoon',gameId:'cindermoon-game',gameName:'Cindermoon',score:score,level:level});
+      setTimeout(()=>ch.close(),500);
+    }
+  }catch(e){}
+}
 function gameOver(){
   setState('over'); if(rumble)rumble.gain.value=0;
   const s=Math.floor(G.score), nb=s>best; if(nb){best=s;try{localStorage.setItem('cindermoon-best',String(best))}catch(e){}}
+  postToHub(s,G.wave);
   showOver(s,nb);
 }
 
@@ -831,5 +850,5 @@ demoGame(); cam.x=CX; cam.y=CY; showMenu();
 requestAnimationFrame(frame);
 })();
 </script>
-
-</body></html>
+</body>
+</html>
