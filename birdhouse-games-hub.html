@@ -296,6 +296,7 @@
     const KEYS = {
       profile: 'birdhouseHubProfile',
       scores: 'birdhouseHubScores',
+      lastPosted: 'birdhouseHubLastPosted',
       credits: 'whackAWormCredits',
       unlocked: 'whackAWormUnlockedGuns',
       equipped: 'whackAWormEquippedGun',
@@ -316,6 +317,8 @@
       url: '',
       anonKey: ''
     };
+
+    const TOP_LIMIT = 20;
 
     function safeGet(key, fallback = null) {
       try {
@@ -397,6 +400,19 @@
       };
     }
 
+    function readLastPosted() {
+      try {
+        const parsed = JSON.parse(safeGet(KEYS.lastPosted, '{}'));
+        return parsed && typeof parsed === 'object' ? parsed : {};
+      } catch (_) {
+        return {};
+      }
+    }
+
+    function saveLastPosted(map) {
+      safeSet(KEYS.lastPosted, JSON.stringify(map));
+    }
+
     function savePilotTag(rawTag) {
       const tag = String(rawTag || 'Pilot').trim().slice(0, 24) || 'Pilot';
       safeSet(KEYS.profile, JSON.stringify({ tag }));
@@ -442,12 +458,17 @@
 
     async function syncRemoteScores() {
       if (!hasSupabase()) {
-        setBoardSyncBadge('Local cache only (add Supabase URL & anon key for global board).');
+        setBoardSyncBadge('Local cache only (add Supabase URL & anon key for global Top 20 board).');
         return;
       }
-      setBoardSyncBadge('Syncing global leaderboard with Supabase...');
+      setBoardSyncBadge('Syncing global Top 20 leaderboard with Supabase...');
       try {
-        const endpoint = `${getSupabaseBaseUrl()}/rest/v1/leaderboard_scores?select=pilot,game_id,game_name,score,level,created_at&order=score.desc&limit=50`;
+        const filterEl = document.getElementById('boardGameFilter');
+        const selectedFilter = filterEl ? filterEl.value : 'all';
+        const gameQuery = selectedFilter && selectedFilter !== 'all'
+          ? `&game_id=eq.${encodeURIComponent(selectedFilter)}`
+          : '';
+        const endpoint = `${getSupabaseBaseUrl()}/rest/v1/leaderboard_scores?select=pilot,game_id,game_name,score,level,created_at${gameQuery}&order=score.desc&limit=${TOP_LIMIT}`;
         const res = await fetch(endpoint, {
           cache: 'no-store',
           headers: {
@@ -480,37 +501,55 @@
           seen.add(key);
           return true;
         });
-        safeSet(KEYS.scores, JSON.stringify(deduped.slice(-150)));
-        setBoardSyncBadge(`Live Supabase leaderboard (${remoteScores.length} global runs).`);
+        safeSet(KEYS.scores, JSON.stringify(deduped.slice(-200)));
+        setBoardSyncBadge(`Live global Top ${TOP_LIMIT} (${remoteScores.length} shown).`);
         renderHub();
       } catch (_) {
         setBoardSyncBadge('Offline / unreachable — showing local cache.');
       }
     }
 
-    function recordScore(data) {
+    function recordScore(data, options = {}) {
+      const { skipDuplicate = false } = options;
       const state = readState();
       const isWormRider = data.gameId === 'worm-rider-game' || data.source === 'worm-rider-game';
       const isSpiceHunter = data.gameId === 'spice-hunter-game' || data.source === 'spice-hunter-game' || data.source === 'worm-hunter-game';
       const gameId = isSpiceHunter ? 'spice-hunter-game' : isWormRider ? 'worm-rider-game' : (data.gameId || 'dart-worm-game');
       const gameName = isSpiceHunter ? 'Spice Hunter' : isWormRider ? 'Worm Rider' : (data.gameName || 'Dart Worm Game');
+      const score = Math.max(0, Math.min(99999999, Number(data.score) || 0));
+      const level = Math.max(1, Math.min(999, Number(data.level) || 1));
+      if (score <= 0) return;
+
+      if (skipDuplicate) {
+        const lastMap = readLastPosted();
+        if (Number(lastMap[gameId] || 0) >= score) return;
+        lastMap[gameId] = score;
+        saveLastPosted(lastMap);
+      } else {
+        const lastMap = readLastPosted();
+        if (score > Number(lastMap[gameId] || 0)) {
+          lastMap[gameId] = score;
+          saveLastPosted(lastMap);
+        }
+      }
+
       const entry = {
         pilot: state.profile.tag || 'Pilot',
         gameId,
         gameName,
-        score: Math.max(0, Math.min(99999999, Number(data.score) || 0)),
-        level: Math.max(1, Math.min(999, Number(data.level) || 1)),
+        score,
+        level,
         ts: Date.now()
       };
       state.scores.push(entry);
-      safeSet(KEYS.scores, JSON.stringify(state.scores.slice(-150)));
+      safeSet(KEYS.scores, JSON.stringify(state.scores.slice(-200)));
       renderHub();
 
       if (hasSupabase()) {
         submitScoreToSupabase(entry)
           .then(ok => {
             if (ok) {
-              showStatus(`Posted ${entry.score.toLocaleString()} pts (${entry.gameName}) to global Supabase board for ${entry.pilot}!`);
+              showStatus(`Auto-posted ${entry.score.toLocaleString()} pts (${entry.gameName}) to global Top ${TOP_LIMIT} for ${entry.pilot}!`);
               return syncRemoteScores();
             }
             showStatus(`Saved ${entry.score.toLocaleString()} pts locally (Supabase insert rejected).`, true);
@@ -523,6 +562,19 @@
       }
     }
 
+    function autoPostNewLocalBests() {
+      const state = readState();
+      if (state.high > 0) {
+        recordScore({ gameId: 'dart-worm-game', gameName: 'Dart Worm Game', score: state.high, level: 1 }, { skipDuplicate: true });
+      }
+      if (state.wormBest > 0) {
+        recordScore({ gameId: 'worm-rider-game', gameName: 'Worm Rider', score: state.wormBest, level: 1 }, { skipDuplicate: true });
+      }
+      if (state.hunterBest > 0) {
+        recordScore({ gameId: 'spice-hunter-game', gameName: 'Spice Hunter', score: state.hunterBest, level: 1 }, { skipDuplicate: true });
+      }
+    }
+
     function handleGameMessage(data) {
       if (!data || typeof data !== 'object') return;
       if (data.source === 'dart-worm-game') {
@@ -532,6 +584,7 @@
           if (data.equippedGunId) safeSet(KEYS.equipped, data.equippedGunId);
           if (typeof data.highScore === 'number') safeSet(KEYS.high, String(Math.max(0, data.highScore)));
           renderHub();
+          autoPostNewLocalBests();
         }
         if (data.type === 'SUBMIT_SCORE') {
           recordScore({
@@ -548,6 +601,7 @@
           if (data.equippedSkinId) safeSet(KEYS.wormEquippedSkin, data.equippedSkinId);
           if (typeof data.bestScore === 'number') safeSet(KEYS.wormBest, String(Math.max(0, data.bestScore)));
           renderHub();
+          autoPostNewLocalBests();
         }
         if (data.type === 'SUBMIT_SCORE') {
           recordScore({
@@ -564,6 +618,7 @@
           if (data.equippedSkinId) safeSet(KEYS.hunterEquippedSkin, data.equippedSkinId);
           if (typeof data.bestScore === 'number') safeSet(KEYS.hunterBest, String(Math.max(0, data.bestScore)));
           renderHub();
+          autoPostNewLocalBests();
         }
         if (data.type === 'SUBMIT_SCORE') {
           recordScore({
@@ -673,7 +728,7 @@
         const rows = state.scores
           .filter(entry => filter === 'all' || entry.gameId === filter)
           .sort((a, b) => (Number(b.score) || 0) - (Number(a.score) || 0))
-          .slice(0, 15);
+          .slice(0, TOP_LIMIT);
 
         const tbody = document.getElementById('scoreboardBody');
         tbody.innerHTML = '';
@@ -699,7 +754,15 @@
 
     window.addEventListener('message', event => handleGameMessage(event.data));
     window.addEventListener('storage', event => {
-      if (event.key && Object.values(KEYS).includes(event.key)) renderHub();
+      if (!event.key || !Object.values(KEYS).includes(event.key)) return;
+      renderHub();
+      if (event.key === KEYS.high || event.key === KEYS.wormBest || event.key === KEYS.hunterBest) {
+        autoPostNewLocalBests();
+      }
+    });
+    window.addEventListener('focus', () => {
+      autoPostNewLocalBests();
+      syncRemoteScores();
     });
 
     const playerNameInput = document.getElementById('playerNameInput');
@@ -783,11 +846,15 @@
 
     const boardGameFilter = document.getElementById('boardGameFilter');
     if (boardGameFilter) {
-      boardGameFilter.addEventListener('change', renderHub);
+      boardGameFilter.addEventListener('change', () => {
+        renderHub();
+        syncRemoteScores();
+      });
     }
 
     applyGamePath(activeGamePath);
     renderHub();
+    autoPostNewLocalBests();
     syncRemoteScores();
   </script>
 </body>
