@@ -1,0 +1,1221 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no" />
+  <title>Sands of Arrakis — Harvester Run</title>
+  <script src="https://cdn.tailwindcss.com"></script>
+  <style>
+    @import url('https://fonts.googleapis.com/css2?family=Cinzel:wght@600;800;900&family=Inter:wght@400;600;700;900&display=swap');
+
+    * {
+      box-sizing: border-box;
+      user-select: none;
+      -webkit-user-select: none;
+    }
+
+    html, body {
+      margin: 0;
+      padding: 0;
+      width: 100%;
+      height: 100%;
+      overflow: hidden;
+      background: #140c07;
+      font-family: 'Inter', system-ui, sans-serif;
+      color: #f6e7cf;
+    }
+
+    .font-dune {
+      font-family: 'Cinzel', Georgia, serif;
+    }
+
+    #gameCanvas {
+      display: block;
+      width: 100%;
+      height: 100%;
+      touch-action: none;
+      cursor: crosshair;
+    }
+
+    .panel {
+      background: linear-gradient(180deg, rgba(33, 19, 11, 0.9) 0%, rgba(16, 9, 5, 0.95) 100%);
+      border: 1.5px solid rgba(226, 152, 77, 0.55);
+      box-shadow: 0 12px 32px rgba(0, 0, 0, 0.65), inset 0 1px 0 rgba(255, 224, 178, 0.14);
+    }
+
+    .btn-spice {
+      background: linear-gradient(180deg, #e0762e 0%, #993910 100%);
+      border: 1.5px solid #ffb36b;
+      box-shadow: 0 4px 0 #471604, 0 10px 22px rgba(0, 0, 0, 0.55);
+      transition: transform 0.08s ease, filter 0.12s ease;
+    }
+    .btn-spice:hover { filter: brightness(1.09); }
+    .btn-spice:active { transform: translateY(2px); box-shadow: 0 2px 0 #471604; }
+
+    .btn-iron {
+      background: linear-gradient(180deg, #4b392c 0%, #2a1e16 100%);
+      border: 1.5px solid rgba(214, 165, 115, 0.45);
+      box-shadow: 0 3px 0 #130c08;
+      transition: transform 0.08s ease, filter 0.12s ease;
+    }
+    .btn-iron:hover { filter: brightness(1.14); }
+    .btn-iron:active { transform: translateY(2px); }
+  </style>
+</head>
+<body class="relative w-full h-full overflow-hidden">
+  <canvas id="gameCanvas"></canvas>
+
+  <!-- Top Arcade HUD -->
+  <div id="hud" class="pointer-events-none fixed inset-x-0 top-0 z-20 flex flex-wrap items-start justify-between gap-2 p-3 opacity-0 transition-opacity duration-300">
+    <div class="panel rounded-2xl px-4 py-2 flex flex-wrap items-center gap-3 sm:gap-4 text-xs sm:text-sm font-bold">
+      <div>
+        <div class="text-[10px] font-bold uppercase tracking-widest text-[#d49d64]">Spice</div>
+        <div id="hudSpice" class="text-base sm:text-lg font-black text-[#ffd48a]">0 / 150</div>
+      </div>
+      <div class="h-7 w-px bg-[#694424]"></div>
+      <div>
+        <div class="text-[10px] font-bold uppercase tracking-widest text-[#d49d64]">Points</div>
+        <div id="hudPoints" class="text-base sm:text-lg font-black text-[#ffe9c4]">0</div>
+      </div>
+      <div class="h-7 w-px bg-[#694424]"></div>
+      <div>
+        <div class="text-[10px] font-bold uppercase tracking-widest text-[#d49d64]">Best</div>
+        <div id="hudBest" class="text-base sm:text-lg font-black text-[#7fffe0]">0</div>
+      </div>
+      <div class="h-7 w-px bg-[#694424]"></div>
+      <div>
+        <div class="text-[10px] font-bold uppercase tracking-widest text-[#d49d64]">Wave</div>
+        <div id="hudWave" class="text-base sm:text-lg font-black text-white">1</div>
+      </div>
+      <div class="h-7 w-px bg-[#694424]"></div>
+      <div class="min-w-[96px]">
+        <div class="flex justify-between text-[10px] font-bold uppercase tracking-widest text-[#ff8b66]">
+          <span>Tremor</span>
+          <span id="hudTremorPct">0%</span>
+        </div>
+        <div class="mt-1 h-2.5 w-full rounded-full bg-black/60 border border-[#6e4028] overflow-hidden">
+          <div id="hudTremorBar" class="h-full rounded-full bg-gradient-to-r from-[#e89d3c] via-[#e65c29] to-[#ff2e2e]" style="width:0%"></div>
+        </div>
+      </div>
+      <div class="h-7 w-px bg-[#694424] hidden sm:block"></div>
+      <div class="hidden sm:block">
+        <div class="text-[10px] font-bold uppercase tracking-widest text-[#d49d64]">Hull</div>
+        <div id="hudHull" class="text-base sm:text-lg font-black text-[#7fffe0]">100%</div>
+      </div>
+    </div>
+
+    <div class="pointer-events-auto flex items-center gap-2">
+      <button id="thumperBtn" type="button" class="btn-spice rounded-xl px-3.5 py-2 text-xs sm:text-sm font-black text-white flex items-center gap-1.5">
+        <span>Thumper</span>
+        <span id="hudThumpers" class="rounded bg-black/35 px-1.5 py-0.5 text-[11px]">3</span>
+        <span id="hudThumperCd" class="text-[10px] text-[#ffe9c4] hidden">0s</span>
+      </button>
+      <button id="muteBtn" type="button" class="btn-iron rounded-xl px-3 py-2 text-xs font-bold text-[#f6e7cf]">
+        SFX
+      </button>
+    </div>
+  </div>
+
+  <!-- Bottom Hint -->
+  <div id="hintBar" class="pointer-events-none fixed inset-x-0 bottom-3 z-20 flex justify-center px-3 opacity-0 transition-opacity duration-300">
+    <div class="panel rounded-full px-4 py-1.5 text-[11px] text-[#e7cca6] flex flex-wrap items-center justify-center gap-x-3 gap-y-1">
+      <span><kbd class="px-1.5 py-0.5 rounded bg-black/50 border border-[#7c532c] font-bold">WASD / Arrows</kbd> Pilot</span>
+      <span><kbd class="px-1.5 py-0.5 rounded bg-black/50 border border-[#7c532c] font-bold">Shift</kbd> Dash</span>
+      <span><kbd class="px-1.5 py-0.5 rounded bg-black/50 border border-[#7c532c] font-bold">Space / Click</kbd> Drop Thumper Decoy</span>
+      <span>Reach <strong class="text-[#ffd48a]">Rock Outcrops</strong> to cool tremors</span>
+    </div>
+  </div>
+
+  <!-- Touch Joystick / Action for Mobile -->
+  <div id="mobilePad" class="pointer-events-none fixed bottom-12 inset-x-3 z-20 flex sm:hidden justify-between items-end opacity-0 transition-opacity">
+    <div class="pointer-events-auto grid grid-cols-3 gap-1.5">
+      <div></div>
+      <button data-key="w" type="button" class="btn-iron w-12 h-12 rounded-xl font-black text-sm">▲</button>
+      <div></div>
+      <button data-key="a" type="button" class="btn-iron w-12 h-12 rounded-xl font-black text-sm">◀</button>
+      <button data-key="s" type="button" class="btn-iron w-12 h-12 rounded-xl font-black text-sm">▼</button>
+      <button data-key="d" type="button" class="btn-iron w-12 h-12 rounded-xl font-black text-sm">▶</button>
+    </div>
+    <div class="pointer-events-auto flex flex-col gap-2">
+      <button data-key="shift" type="button" class="btn-iron w-14 h-12 rounded-xl font-black text-xs uppercase">Dash</button>
+      <button id="mobileThumper" type="button" class="btn-spice w-16 h-16 rounded-full font-black text-[11px] uppercase">Bait</button>
+    </div>
+  </div>
+
+  <!-- Start Screen -->
+  <div id="startOverlay" class="fixed inset-0 z-40 flex items-center justify-center bg-black/65 backdrop-blur-[2px] p-4">
+    <div class="panel rounded-3xl max-w-md w-full p-7 text-center flex flex-col items-center gap-4">
+      <div class="text-[10px] font-black uppercase tracking-[0.26em] text-[#e8a35d] border border-[#8c5a2b] rounded-full px-3.5 py-1">
+        Original Desert Survival Arcade
+      </div>
+      <h1 class="font-dune text-3xl sm:text-4xl font-black text-[#ffe9c4] tracking-wide leading-tight">
+        SANDS OF <span class="text-[#ea732a]">ARRAKIS</span>
+      </h1>
+      <p class="text-sm text-[#e0c59f] leading-relaxed">
+        Pilot your ornithopter-skiff across shimmering spice fields, collect golden melange plumes, duck behind <strong class="text-white">basalt outcrops</strong> when the sand vibrates, and deploy <strong class="text-[#ffd48a]">thumper decoys</strong> to lure colossal sandworms away.
+      </p>
+      <button id="playBtn" type="button" class="btn-spice w-full rounded-2xl py-3.5 text-base font-black uppercase tracking-widest text-white">
+        Enter the Deep Desert
+      </button>
+    </div>
+  </div>
+
+  <!-- End Overlay -->
+  <div id="endOverlay" class="fixed inset-0 z-40 hidden items-center justify-center bg-black/70 backdrop-blur-[2px] p-4">
+    <div class="panel rounded-3xl max-w-md w-full p-7 text-center flex flex-col items-center gap-4">
+      <h2 id="endTitle" class="font-dune text-2xl sm:text-3xl font-black text-[#ffe9c4]">Skiff Lost</h2>
+      <p id="endSub" class="text-sm text-[#e0c59f]">The deep desert claimed your harvester.</p>
+      <div class="w-full rounded-2xl bg-black/40 border border-[#694424] p-3.5 grid grid-cols-3 gap-2 text-xs">
+        <div>
+          <div class="text-[#b88c5c] uppercase">Points</div>
+          <div id="endPoints" class="text-xl font-black text-[#ffe9c4] mt-0.5">0</div>
+        </div>
+        <div>
+          <div class="text-[#b88c5c] uppercase">Spice</div>
+          <div id="endSpice" class="text-xl font-black text-[#ffd48a] mt-0.5">0</div>
+        </div>
+        <div>
+          <div class="text-[#b88c5c] uppercase">Waves</div>
+          <div id="endWave" class="text-xl font-black text-white mt-0.5">1</div>
+        </div>
+      </div>
+      <button id="retryBtn" type="button" class="btn-spice w-full rounded-2xl py-3 text-sm font-black uppercase tracking-widest text-white">
+        Launch New Skiff
+      </button>
+    </div>
+  </div>
+
+  <script>
+    (() => {
+      // ============================================================
+      // 1. CANVAS & HIGH-DPI RESIZE
+      // ============================================================
+      const canvas = document.getElementById('gameCanvas');
+      const ctx = canvas.getContext('2d');
+
+      let viewW = window.innerWidth;
+      let viewH = window.innerHeight;
+      let dpr = Math.min(window.devicePixelRatio || 1, 2);
+
+      function resize() {
+        viewW = window.innerWidth;
+        viewH = window.innerHeight;
+        dpr = Math.min(window.devicePixelRatio || 1, 2);
+        canvas.width = Math.floor(viewW * dpr);
+        canvas.height = Math.floor(viewH * dpr);
+        ctx.setTransform(dpr, 0, 0, dpr, 0, 0);
+      }
+      window.addEventListener('resize', resize);
+      resize();
+
+      // ============================================================
+      // 2. WEB AUDIO SYNTHESIZER (No external files)
+      // ============================================================
+      class SynthAudio {
+        constructor() {
+          this.ctx = null;
+          this.muted = false;
+        }
+        ensure() {
+          if (this.muted) return null;
+          if (!this.ctx) {
+            const AC = window.AudioContext || window.webkitAudioContext;
+            if (AC) this.ctx = new AC();
+          }
+          if (this.ctx && this.ctx.state === 'suspended') this.ctx.resume().catch(() => {});
+          return this.ctx;
+        }
+        playSpice() {
+          const ac = this.ensure();
+          if (!ac) return;
+          const t = ac.currentTime;
+          const osc = ac.createOscillator();
+          const g = ac.createGain();
+          osc.type = 'sine';
+          osc.frequency.setValueAtTime(580, t);
+          osc.frequency.exponentialRampToValueAtTime(1040, t + 0.14);
+          g.gain.setValueAtTime(0.11, t);
+          g.gain.exponentialRampToValueAtTime(0.001, t + 0.16);
+          osc.connect(g); g.connect(ac.destination);
+          osc.start(t); osc.stop(t + 0.17);
+        }
+        playThumper() {
+          const ac = this.ensure();
+          if (!ac) return;
+          const t = ac.currentTime;
+          for (let i = 0; i < 3; i++) {
+            const st = t + i * 0.14;
+            const osc = ac.createOscillator();
+            const g = ac.createGain();
+            osc.type = 'triangle';
+            osc.frequency.setValueAtTime(125, st);
+            osc.frequency.exponentialRampToValueAtTime(36, st + 0.12);
+            g.gain.setValueAtTime(0.24, st);
+            g.gain.exponentialRampToValueAtTime(0.001, st + 0.13);
+            osc.connect(g); g.connect(ac.destination);
+            osc.start(st); osc.stop(st + 0.14);
+          }
+        }
+        playRoar() {
+          const ac = this.ensure();
+          if (!ac) return;
+          const t = ac.currentTime;
+          const osc = ac.createOscillator();
+          const g = ac.createGain();
+          osc.type = 'sawtooth';
+          osc.frequency.setValueAtTime(92, t);
+          osc.frequency.exponentialRampToValueAtTime(28, t + 0.65);
+          g.gain.setValueAtTime(0.22, t);
+          g.gain.exponentialRampToValueAtTime(0.001, t + 0.68);
+          osc.connect(g); g.connect(ac.destination);
+          osc.start(t); osc.stop(t + 0.7);
+        }
+        playHit() {
+          const ac = this.ensure();
+          if (!ac) return;
+          const t = ac.currentTime;
+          const osc = ac.createOscillator();
+          const g = ac.createGain();
+          osc.type = 'square';
+          osc.frequency.setValueAtTime(160, t);
+          osc.frequency.exponentialRampToValueAtTime(45, t + 0.22);
+          g.gain.setValueAtTime(0.18, t);
+          g.gain.exponentialRampToValueAtTime(0.001, t + 0.24);
+          osc.connect(g); g.connect(ac.destination);
+          osc.start(t); osc.stop(t + 0.25);
+        }
+      }
+      const audio = new SynthAudio();
+
+      // ============================================================
+      // 3. WORLD & GAME STATE
+      // ============================================================
+      const WORLD_W = 2400;
+      const WORLD_H = 1800;
+
+      const keys = Object.create(null);
+      let state = 'title'; // 'title' | 'playing' | 'gameover'
+      let wave = 1;
+      let spice = 0;
+      let spiceGoal = 150;
+      let points = 0;
+      let bestPoints = 0;
+      let tremor = 0; // 0..100
+      let shake = 0;
+      let hitStop = 0;
+
+      const STORAGE_KEY = 'sands_of_arrakis_best_points_v1';
+      try {
+        bestPoints = Math.max(0, Number(localStorage.getItem(STORAGE_KEY) || 0));
+      } catch (_) {
+        bestPoints = 0;
+      }
+
+      const GAME_META = {
+        id: 'sands-of-arrakis',
+        title: 'Sands of Arrakis — Harvester Run',
+        genre: 'Arcade Survival',
+        version: '1.1.0'
+      };
+
+      function emitLibraryEvent(type, payload = {}) {
+        const detail = { game: GAME_META, ...payload };
+        try {
+          window.dispatchEvent(new CustomEvent(type, { detail }));
+        } catch (_) {}
+        try {
+          if (window.parent && window.parent !== window) {
+            window.parent.postMessage({ source: 'arcade-game', type, ...detail }, '*');
+          }
+        } catch (_) {}
+      }
+
+      function awardPoints(amount, x, y, label = '') {
+        const pts = Math.max(0, Math.round(amount));
+        if (pts <= 0) return;
+        points += pts;
+        if (points > bestPoints) {
+          bestPoints = points;
+          try {
+            localStorage.setItem(STORAGE_KEY, String(bestPoints));
+          } catch (_) {}
+        }
+        if (typeof x === 'number' && typeof y === 'number') {
+          addPopup(x, y, label || `+${pts} PTS`, '#ffe9c4');
+        }
+        emitLibraryEvent('arcade:score', { points, bestPoints, spice, wave });
+      }
+
+      window.ARCADE_LIBRARY = {
+        meta: GAME_META,
+        getStats: () => ({ state, points, bestPoints, spice, wave, hull: Math.max(0, Math.ceil(skiff.hull)) }),
+        resetBest: () => {
+          bestPoints = 0;
+          try { localStorage.removeItem(STORAGE_KEY); } catch (_) {}
+          syncHUD();
+        }
+      };
+      emitLibraryEvent('arcade:register', { points, bestPoints });
+
+      const camera = { x: WORLD_W / 2, y: WORLD_H / 2 };
+
+      const skiff = {
+        x: WORLD_W / 2,
+        y: WORLD_H / 2,
+        vx: 0,
+        vy: 0,
+        angle: -Math.PI / 2,
+        hull: 100,
+        thumpers: 3,
+        thumperCooldown: 0,
+        dashTimer: 0,
+        dashCooldown: 0,
+        invuln: 0,
+        wingPhase: 0
+      };
+
+      let rocks = [];
+      let spiceNodes = [];
+      let thumpers = [];
+      let worms = [];
+      let drones = [];
+      let bolts = [];
+      let sandParticles = [];
+      let popups = [];
+      let duneRipples = [];
+      let droneReinforceTimer = 7.5;
+      let storm = {
+        active: false,
+        timer: 14,
+        duration: 0,
+        x: -400,
+        vx: 240,
+        dir: 1
+      };
+
+      function createWorld() {
+        rocks = [];
+        spiceNodes = [];
+        thumpers = [];
+        worms = [];
+        drones = [];
+        bolts = [];
+        sandParticles = [];
+        popups = [];
+        duneRipples = [];
+        droneReinforceTimer = 6.5;
+        storm = { active: false, timer: 13, duration: 0, x: -400, vx: 230, dir: 1 };
+
+        for (let i = 0; i < 9; i++) {
+          const rx = 240 + Math.random() * (WORLD_W - 480);
+          const ry = 240 + Math.random() * (WORLD_H - 480);
+          if (Math.hypot(rx - WORLD_W / 2, ry - WORLD_H / 2) < 180) continue;
+          rocks.push({
+            x: rx,
+            y: ry,
+            r: 44 + Math.random() * 32,
+            seed: Math.random() * 10
+          });
+        }
+
+        // Subtle wind-carved dune ripples across the playfield
+        for (let i = 0; i < 48; i++) {
+          duneRipples.push({
+            x: Math.random() * WORLD_W,
+            y: Math.random() * WORLD_H,
+            w: 80 + Math.random() * 140,
+            curve: (Math.random() - 0.5) * 28,
+            alpha: 0.08 + Math.random() * 0.1
+          });
+        }
+
+        // Golden spice plumes
+        for (let i = 0; i < 34; i++) {
+          spawnSpiceNode();
+        }
+
+        // Initial sandworm lurking in the deep
+        spawnWorm();
+        spawnDrone('interceptor');
+      }
+
+      function spawnSpiceNode() {
+        spiceNodes.push({
+          x: 140 + Math.random() * (WORLD_W - 280),
+          y: 140 + Math.random() * (WORLD_H - 280),
+          value: Math.random() < 0.25 ? 25 : 15,
+          pulse: Math.random() * Math.PI * 2,
+          collected: false
+        });
+      }
+
+      function getMaxDronesForWave() {
+        return Math.min(18, 2 + wave * 2);
+      }
+
+      function spawnDrone(kind = null) {
+        const ang = Math.random() * Math.PI * 2;
+        const chosenKind = kind || (wave >= 2 && Math.random() < 0.42 ? 'raider' : 'interceptor');
+        const isRaider = chosenKind === 'raider';
+        drones.push({
+          kind: chosenKind,
+          x: Math.max(140, Math.min(WORLD_W - 140, skiff.x + Math.cos(ang) * 520)),
+          y: Math.max(140, Math.min(WORLD_H - 140, skiff.y + Math.sin(ang) * 520)),
+          vx: 0,
+          vy: 0,
+          fireTimer: (isRaider ? 1.45 : 2.15) + Math.random() * 1.1,
+          hp: isRaider ? 1 : 2,
+          strafeDir: Math.random() < 0.5 ? -1 : 1
+        });
+      }
+
+      function spawnWorm() {
+        const ang = Math.random() * Math.PI * 2;
+        const wx = skiff.x + Math.cos(ang) * 680;
+        const wy = skiff.y + Math.sin(ang) * 680;
+        worms.push({
+          x: Math.max(120, Math.min(WORLD_W - 120, wx)),
+          y: Math.max(120, Math.min(WORLD_H - 120, wy)),
+          angle: ang + Math.PI,
+          speed: 175 + wave * 18,
+          state: 'stalk', // 'stalk' | 'breach' | 'cooldown'
+          timer: 2.5,
+          segments: 14,
+          history: [],
+          targetX: skiff.x,
+          targetY: skiff.y
+        });
+      }
+
+      function addPopup(x, y, text, color = '#ffe9c4') {
+        popups.push({ x, y, vy: -42, text, color, life: 0.9 });
+      }
+
+      function addBurst(x, y, color, count = 16) {
+        for (let i = 0; i < count; i++) {
+          const a = Math.random() * Math.PI * 2;
+          const sp = 50 + Math.random() * 210;
+          sandParticles.push({
+            x, y,
+            vx: Math.cos(a) * sp,
+            vy: Math.sin(a) * sp,
+            size: 3 + Math.random() * 6,
+            color,
+            life: 0.55 + Math.random() * 0.35
+          });
+        }
+      }
+
+      // ============================================================
+      // 4. CONTROLS & UI
+      // ============================================================
+      window.addEventListener('keydown', (e) => {
+        const k = e.key.toLowerCase();
+        if (['arrowup', 'arrowdown', 'arrowleft', 'arrowright', ' '].includes(k)) e.preventDefault();
+        keys[k] = true;
+        if (state === 'playing' && k === ' ') deployThumper();
+      });
+      window.addEventListener('keyup', (e) => {
+        delete keys[e.key.toLowerCase()];
+      });
+
+      document.querySelectorAll('[data-key]').forEach((btn) => {
+        const k = btn.dataset.key;
+        btn.addEventListener('touchstart', (e) => { e.preventDefault(); keys[k] = true; }, { passive: false });
+        btn.addEventListener('touchend', (e) => { e.preventDefault(); delete keys[k]; }, { passive: false });
+        btn.addEventListener('touchcancel', (e) => { e.preventDefault(); delete keys[k]; }, { passive: false });
+      });
+
+      function deployThumper() {
+        if (state !== 'playing' || skiff.thumpers <= 0 || skiff.thumperCooldown > 0) return;
+        skiff.thumpers--;
+        skiff.thumperCooldown = 3.2;
+        thumpers.push({
+          x: skiff.x,
+          y: skiff.y,
+          life: 6.5,
+          maxLife: 6.5,
+          pulseTimer: 0
+        });
+        audio.playThumper();
+        shake = 6;
+        addPopup(skiff.x, skiff.y - 26, 'THUMPER PLANTED', '#ffd48a');
+        syncHUD();
+      }
+
+      function startGame() {
+        audio.ensure();
+        wave = 1;
+        spice = 0;
+        spiceGoal = 150;
+        points = 0;
+        tremor = 12;
+        shake = 0;
+        hitStop = 0;
+        skiff.x = WORLD_W / 2;
+        skiff.y = WORLD_H / 2;
+        skiff.vx = 0;
+        skiff.vy = 0;
+        skiff.hull = 100;
+        skiff.thumpers = 3;
+        skiff.thumperCooldown = 0;
+        skiff.dashTimer = 0;
+        skiff.dashCooldown = 0;
+        skiff.invuln = 1.0;
+        camera.x = skiff.x;
+        camera.y = skiff.y;
+
+        createWorld();
+        syncHUD();
+
+        document.getElementById('startOverlay').classList.add('hidden');
+        const endOv = document.getElementById('endOverlay');
+        if (endOv) {
+          endOv.classList.add('hidden');
+          endOv.classList.remove('flex');
+        }
+        document.getElementById('hud').style.opacity = '1';
+        document.getElementById('hintBar').style.opacity = '1';
+        document.getElementById('mobilePad').style.opacity = '1';
+        state = 'playing';
+        emitLibraryEvent('arcade:start', { points, bestPoints, wave });
+      }
+
+      document.getElementById('playBtn').addEventListener('click', startGame);
+      document.getElementById('retryBtn').addEventListener('click', startGame);
+      document.getElementById('thumperBtn').addEventListener('click', deployThumper);
+      document.getElementById('mobileThumper').addEventListener('touchstart', (e) => {
+        e.preventDefault();
+        deployThumper();
+      }, { passive: false });
+      document.getElementById('muteBtn').addEventListener('click', () => {
+        audio.muted = !audio.muted;
+        document.getElementById('muteBtn').classList.toggle('opacity-55', audio.muted);
+      });
+      canvas.addEventListener('mousedown', (e) => {
+        if (e.button === 0 && state === 'playing') deployThumper();
+      });
+
+      function syncHUD() {
+        document.getElementById('hudSpice').textContent = `${spice} / ${spiceGoal}`;
+        document.getElementById('hudPoints').textContent = points;
+        document.getElementById('hudBest').textContent = bestPoints;
+        document.getElementById('hudWave').textContent = wave;
+        document.getElementById('hudHull').textContent = `${Math.max(0, Math.ceil(skiff.hull))}%`;
+        document.getElementById('hudThumpers').textContent = skiff.thumpers;
+        const cdEl = document.getElementById('hudThumperCd');
+        const thBtn = document.getElementById('thumperBtn');
+        if (skiff.thumperCooldown > 0) {
+          cdEl.textContent = `${skiff.thumperCooldown.toFixed(1)}s`;
+          cdEl.classList.remove('hidden');
+          thBtn.classList.add('opacity-65');
+        } else {
+          cdEl.classList.add('hidden');
+          thBtn.classList.remove('opacity-65');
+        }
+        const pct = Math.min(100, Math.max(0, Math.round(tremor)));
+        document.getElementById('hudTremorPct').textContent = `${pct}%`;
+        document.getElementById('hudTremorBar').style.width = `${pct}%`;
+      }
+
+      function endGame(title, sub) {
+        state = 'gameover';
+        document.getElementById('endTitle').textContent = title;
+        document.getElementById('endSub').textContent = sub;
+        document.getElementById('endPoints').textContent = points;
+        document.getElementById('endSpice').textContent = spice;
+        document.getElementById('endWave').textContent = wave;
+        const ov = document.getElementById('endOverlay');
+        ov.classList.remove('hidden');
+        ov.classList.add('flex');
+        emitLibraryEvent('arcade:gameover', { points, bestPoints, spice, wave, title });
+      }
+
+      // ============================================================
+      // 5. SIMULATION
+      // ============================================================
+      function update(dt) {
+        if (state !== 'playing') return;
+        if (hitStop > 0) { hitStop -= dt; return; }
+        if (shake > 0) shake = Math.max(0, shake - dt * 26);
+
+        let ix = 0, iy = 0;
+        if (keys['w'] || keys['arrowup']) iy -= 1;
+        if (keys['s'] || keys['arrowdown']) iy += 1;
+        if (keys['a'] || keys['arrowleft']) ix -= 1;
+        if (keys['d'] || keys['arrowright']) ix += 1;
+
+        if (skiff.dashCooldown > 0) skiff.dashCooldown -= dt;
+        if (skiff.dashTimer > 0) skiff.dashTimer -= dt;
+        if (skiff.invuln > 0) skiff.invuln -= dt;
+        if (skiff.thumperCooldown > 0) skiff.thumperCooldown = Math.max(0, skiff.thumperCooldown - dt);
+        const moving = ix !== 0 || iy !== 0;
+        if (moving) {
+          const len = Math.hypot(ix, iy);
+          ix /= len; iy /= len;
+          skiff.angle = Math.atan2(iy, ix);
+          if (keys['shift'] && skiff.dashCooldown <= 0) {
+            skiff.dashTimer = 0.22;
+            skiff.dashCooldown = 1.35;
+            skiff.vx = ix * 640;
+            skiff.vy = iy * 640;
+            addBurst(skiff.x, skiff.y, '#e39b57', 12);
+          }
+        }
+
+        const accel = skiff.dashTimer > 0 ? 18 : 9.5;
+        const maxSpd = skiff.dashTimer > 0 ? 640 : 285;
+        if (moving) {
+          skiff.vx += (ix * maxSpd - skiff.vx) * Math.min(1, dt * accel);
+          skiff.vy += (iy * maxSpd - skiff.vy) * Math.min(1, dt * accel);
+          skiff.wingPhase += dt * 28;
+        } else {
+          skiff.vx *= Math.pow(0.05, dt);
+          skiff.vy *= Math.pow(0.05, dt);
+          skiff.wingPhase += dt * 10;
+        }
+
+        skiff.x = Math.max(80, Math.min(WORLD_W - 80, skiff.x + skiff.vx * dt));
+        skiff.y = Math.max(80, Math.min(WORLD_H - 80, skiff.y + skiff.vy * dt));
+
+        // Rock outcrop push-out & shelter check
+        let sheltered = false;
+        for (const rk of rocks) {
+          const dx = skiff.x - rk.x;
+          const dy = skiff.y - rk.y;
+          const dist = Math.hypot(dx, dy);
+          if (dist < rk.r + 36) sheltered = true;
+          if (dist < rk.r + 18 && dist > 0.001) {
+            const push = (rk.r + 18 - dist);
+            skiff.x += (dx / dist) * push;
+            skiff.y += (dy / dist) * push;
+          }
+        }
+
+        // Tremor builds with movement, drops near basalt outcrops
+        const spd = Math.hypot(skiff.vx, skiff.vy);
+        if (sheltered) {
+          tremor = Math.max(0, tremor - dt * 24);
+        } else {
+          tremor = Math.min(100, tremor + dt * (5.5 + (spd / 285) * 10.5 + wave * 0.9));
+        }
+
+        // Thumpers
+        for (let i = thumpers.length - 1; i >= 0; i--) {
+          const th = thumpers[i];
+          th.life -= dt;
+          th.pulseTimer -= dt;
+          if (th.pulseTimer <= 0) {
+            th.pulseTimer = 0.55;
+            sandParticles.push({
+              x: th.x, y: th.y,
+              vx: 0, vy: 0,
+              size: 10,
+              ring: true,
+              color: '#ffd48a',
+              life: 0.75
+            });
+          }
+          if (th.life <= 0) thumpers.splice(i, 1);
+        }
+
+        // Spice harvesting
+        for (const sn of spiceNodes) {
+          if (sn.collected) continue;
+          sn.pulse += dt * 3.4;
+          if (Math.hypot(sn.x - skiff.x, sn.y - skiff.y) < 42) {
+            sn.collected = true;
+            spice += sn.value;
+            awardPoints(sn.value * 10, sn.x, sn.y - 16, `+${sn.value * 10} PTS`);
+            audio.playSpice();
+            addBurst(sn.x, sn.y, '#ffbe55', 10);
+            addPopup(sn.x, sn.y - 34, `+${sn.value} SPICE`, '#ffd48a');
+            spawnSpiceNode();
+
+            if (spice >= spiceGoal) {
+              wave++;
+              spiceGoal += 120;
+              awardPoints(250 * wave, skiff.x, skiff.y - 22, `WAVE ${wave} +${250 * wave} PTS`);
+              skiff.hull = Math.min(100, skiff.hull + 25);
+              skiff.thumpers = Math.min(5, skiff.thumpers + 2);
+              tremor = Math.max(15, tremor - 35);
+              audio.playThumper();
+              addPopup(skiff.x, skiff.y - 44, `WAVE ${wave} — HULL & BAIT RESTOCKED`, '#7fffe0');
+              if (worms.length < Math.min(4, 1 + Math.floor(wave / 2))) spawnWorm();
+              const waveBurst = Math.min(3, 1 + Math.floor(wave / 3));
+              for (let b = 0; b < waveBurst; b++) {
+                if (drones.length < getMaxDronesForWave()) spawnDrone();
+              }
+            }
+          }
+        }
+
+        // Gradual time-based ship reinforcements so pressure climbs steadily
+        droneReinforceTimer -= dt;
+        if (droneReinforceTimer <= 0) {
+          const maxDrones = getMaxDronesForWave();
+          if (drones.length < maxDrones) {
+            spawnDrone();
+            addPopup(skiff.x, skiff.y - 34, `HOSTILE SHIP INBOUND (${drones.length}/${maxDrones})`, '#ff9c57');
+          }
+          droneReinforceTimer = Math.max(2.6, 8.2 - wave * 0.45);
+        }
+
+        // Coriolis Storm front (forces movement toward basalt outcrops or dashing through)
+        if (!storm.active) {
+          storm.timer -= dt;
+          if (storm.timer <= 0) {
+            storm.active = true;
+            storm.duration = 9.5;
+            storm.dir = Math.random() < 0.5 ? 1 : -1;
+            storm.x = storm.dir === 1 ? -260 : WORLD_W + 260;
+            storm.vx = (210 + wave * 14) * storm.dir;
+            audio.playRoar();
+            addPopup(skiff.x, skiff.y - 46, 'CORIOLIS STORM APPROACHING!', '#ff7d5c');
+          }
+        } else {
+          storm.duration -= dt;
+          storm.x += storm.vx * dt;
+          const distToWall = Math.abs(skiff.x - storm.x);
+          if (distToWall < 240 && !sheltered && skiff.invuln <= 0) {
+            skiff.hull -= dt * 15;
+            tremor = Math.min(100, tremor + dt * 14);
+            shake = Math.max(shake, 5);
+            if (skiff.hull <= 0) {
+              endGame('Torn Apart by Coriolis Gale', `You harvested ${spice} spice across ${wave} wave(s).`);
+              return;
+            }
+          }
+          if (storm.duration <= 0) {
+            storm.active = false;
+            storm.timer = Math.max(9, 17 - wave * 0.6);
+          }
+        }
+
+        // Interceptor drones & telegraphed bolts
+        for (const d of drones) {
+          const isRaider = d.kind === 'raider';
+          const dx = skiff.x - d.x;
+          const dy = skiff.y - d.y;
+          const dist = Math.hypot(dx, dy) || 1;
+          const desiredSpd = (isRaider ? 148 : 105) + wave * (isRaider ? 11 : 9);
+          const pull = dist > (isRaider ? 210 : 260) ? 1 : -0.4;
+          const perpX = (-dy / dist) * d.strafeDir * (isRaider ? 0.65 : 0.25);
+          const perpY = (dx / dist) * d.strafeDir * (isRaider ? 0.65 : 0.25);
+          d.vx += (((dx / dist) * pull + perpX) * desiredSpd - d.vx) * Math.min(1, dt * 2.6);
+          d.vy += (((dy / dist) * pull + perpY) * desiredSpd - d.vy) * Math.min(1, dt * 2.6);
+          d.x = Math.max(90, Math.min(WORLD_W - 90, d.x + d.vx * dt));
+          d.y = Math.max(90, Math.min(WORLD_H - 90, d.y + d.vy * dt));
+
+          d.fireTimer -= dt;
+          if (d.fireTimer <= 0 && dist < 740) {
+            d.fireTimer = Math.max(isRaider ? 1.05 : 1.45, (isRaider ? 2.45 : 3.05) - wave * 0.14);
+            const ang = Math.atan2(dy, dx);
+            const boltSpd = (isRaider ? 395 : 330) + wave * 8;
+            bolts.push({
+              x: d.x,
+              y: d.y,
+              vx: Math.cos(ang) * boltSpd,
+              vy: Math.sin(ang) * boltSpd,
+              life: 2.6
+            });
+          }
+        }
+
+        for (let i = bolts.length - 1; i >= 0; i--) {
+          const b = bolts[i];
+          b.x += b.vx * dt;
+          b.y += b.vy * dt;
+          b.life -= dt;
+          if (skiff.invuln <= 0 && Math.hypot(b.x - skiff.x, b.y - skiff.y) < 22) {
+            skiff.hull -= 14;
+            skiff.invuln = 0.65;
+            spice = Math.max(0, spice - 6);
+            shake = 9;
+            audio.playHit();
+            addBurst(skiff.x, skiff.y, '#ff9c57', 10);
+            addPopup(skiff.x, skiff.y - 24, '-14 HULL • -6 SPICE', '#ff7d5c');
+            bolts.splice(i, 1);
+            if (skiff.hull <= 0) {
+              endGame('Shot Down Over the Erg', `You harvested ${spice} spice across ${wave} wave(s).`);
+              return;
+            }
+          }
+          if (b.life <= 0) bolts.splice(i, 1);
+        }
+
+        // Sandworms
+        for (const w of worms) {
+          let tx = skiff.x;
+          let ty = skiff.y;
+          if (thumpers.length > 0) {
+            const bait = thumpers[thumpers.length - 1];
+            if (Math.hypot(bait.x - w.x, bait.y - w.y) < 920) {
+              tx = bait.x;
+              ty = bait.y;
+            }
+          }
+
+          if (tremor > 65 || thumpers.length > 0) {
+            const desired = Math.atan2(ty - w.y, tx - w.x);
+            let diff = desired - w.angle;
+            while (diff > Math.PI) diff -= Math.PI * 2;
+            while (diff < -Math.PI) diff += Math.PI * 2;
+            w.angle += diff * Math.min(1, dt * 2.2);
+            w.x += Math.cos(w.angle) * w.speed * dt;
+            w.y += Math.sin(w.angle) * w.speed * dt;
+
+            if (Math.random() < dt * 14) {
+              sandParticles.push({
+                x: w.x, y: w.y,
+                vx: (Math.random() - 0.5) * 80,
+                vy: (Math.random() - 0.5) * 80,
+                size: 6 + Math.random() * 8,
+                color: '#b5672c',
+                life: 0.45
+              });
+            }
+          }
+
+          w.history.unshift({ x: w.x, y: w.y });
+          if (w.history.length > 140) w.history.pop();
+
+          // Check bait consumption
+          for (let i = thumpers.length - 1; i >= 0; i--) {
+            if (Math.hypot(w.x - thumpers[i].x, w.y - thumpers[i].y) < 42) {
+              addBurst(thumpers[i].x, thumpers[i].y, '#ffd48a', 20);
+              awardPoints(150, thumpers[i].x, thumpers[i].y - 36, 'DIVERTED +150');
+              addPopup(thumpers[i].x, thumpers[i].y - 18, 'WORM DIVERTED!', '#7fffe0');
+              audio.playRoar();
+              shake = 12;
+              tremor = Math.max(10, tremor - 38);
+              w.angle += Math.PI * 0.85;
+              w.x += Math.cos(w.angle) * 240;
+              w.y += Math.sin(w.angle) * 240;
+              thumpers.splice(i, 1);
+            }
+          }
+
+          // Check skiff collision
+          if (tremor > 45 && skiff.invuln <= 0 && Math.hypot(w.x - skiff.x, w.y - skiff.y) < 44) {
+            skiff.hull -= 34;
+            spice = Math.max(0, spice - 15);
+            skiff.invuln = 1.25;
+            tremor = Math.max(20, tremor - 30);
+            shake = 18;
+            hitStop = 0.05;
+            audio.playHit();
+            addBurst(skiff.x, skiff.y, '#ff6d3b', 22);
+            addPopup(skiff.x, skiff.y - 26, 'HULL BREACH! -15 SPICE', '#ff5c42');
+            if (skiff.hull <= 0) {
+              endGame('Swallowed by Shai-Hulud', `You harvested ${spice} spice across ${wave} wave(s).`);
+              return;
+            }
+          }
+        }
+
+        // Particles & popups
+        for (let i = sandParticles.length - 1; i >= 0; i--) {
+          const p = sandParticles[i];
+          if (p.ring) {
+            p.size += dt * 210;
+          } else {
+            p.x += p.vx * dt;
+            p.y += p.vy * dt;
+          }
+          p.life -= dt;
+          if (p.life <= 0) sandParticles.splice(i, 1);
+        }
+
+        for (let i = popups.length - 1; i >= 0; i--) {
+          const u = popups[i];
+          u.y += u.vy * dt;
+          u.life -= dt;
+          if (u.life <= 0) popups.splice(i, 1);
+        }
+
+        camera.x += (skiff.x - camera.x) * Math.min(1, dt * 7.5);
+        camera.y += (skiff.y - camera.y) * Math.min(1, dt * 7.5);
+        syncHUD();
+      }
+
+      // ============================================================
+      // 6. RENDERING
+      // ============================================================
+      function render() {
+        const sx = shake > 0 ? (Math.random() - 0.5) * shake : 0;
+        const sy = shake > 0 ? (Math.random() - 0.5) * shake : 0;
+
+        // Warm ochre desert base
+        const bg = ctx.createLinearGradient(0, 0, 0, viewH);
+        bg.addColorStop(0, '#9c5222');
+        bg.addColorStop(0.5, '#c97b36');
+        bg.addColorStop(1, '#8c4319');
+        ctx.fillStyle = bg;
+        ctx.fillRect(0, 0, viewW, viewH);
+
+        ctx.save();
+        ctx.translate(viewW / 2 - camera.x + sx, viewH / 2 - camera.y + sy);
+
+        // World bounds
+        ctx.strokeStyle = 'rgba(42, 19, 8, 0.55)';
+        ctx.lineWidth = 14;
+        ctx.strokeRect(10, 10, WORLD_W - 20, WORLD_H - 20);
+
+        // Wind-carved dune ripples
+        for (const r of duneRipples) {
+          ctx.strokeStyle = `rgba(255, 214, 156, ${r.alpha})`;
+          ctx.lineWidth = 3;
+          ctx.beginPath();
+          ctx.moveTo(r.x - r.w / 2, r.y);
+          ctx.quadraticCurveTo(r.x, r.y + r.curve, r.x + r.w / 2, r.y);
+          ctx.stroke();
+        }
+
+        // Spice plumes
+        for (const sn of spiceNodes) {
+          if (sn.collected) continue;
+          const glow = 24 + Math.sin(sn.pulse) * 6;
+          const g = ctx.createRadialGradient(sn.x, sn.y, 2, sn.x, sn.y, glow);
+          g.addColorStop(0, 'rgba(255, 224, 130, 0.92)');
+          g.addColorStop(0.55, 'rgba(235, 132, 36, 0.35)');
+          g.addColorStop(1, 'rgba(235, 132, 36, 0)');
+          ctx.fillStyle = g;
+          ctx.beginPath();
+          ctx.arc(sn.x, sn.y, glow, 0, Math.PI * 2);
+          ctx.fill();
+
+          ctx.fillStyle = '#ffe599';
+          ctx.beginPath();
+          ctx.arc(sn.x, sn.y, 5.5, 0, Math.PI * 2);
+          ctx.fill();
+        }
+
+        // Thumpers
+        for (const th of thumpers) {
+          ctx.save();
+          ctx.translate(th.x, th.y);
+          ctx.fillStyle = '#2d2926';
+          ctx.strokeStyle = '#ffd48a';
+          ctx.lineWidth = 2.5;
+          ctx.beginPath();
+          ctx.arc(0, 0, 11, 0, Math.PI * 2);
+          ctx.fill(); ctx.stroke();
+          ctx.restore();
+        }
+
+        // Sandworms (segmented maw & rings)
+        for (const w of worms) {
+          if (tremor < 25 && thumpers.length === 0) continue;
+          const segCount = w.segments;
+          for (let s = segCount; s >= 1; s--) {
+            const idx = Math.min(w.history.length - 1, s * 6);
+            const pt = w.history[idx];
+            if (!pt) continue;
+            const radius = 14 + (1 - s / segCount) * 26;
+            ctx.fillStyle = s % 2 === 0 ? '#5c2d17' : '#3d1d10';
+            ctx.strokeStyle = '#190b05';
+            ctx.lineWidth = 2.5;
+            ctx.beginPath();
+            ctx.arc(pt.x, pt.y, radius, 0, Math.PI * 2);
+            ctx.fill(); ctx.stroke();
+          }
+
+          // Maw head
+          ctx.save();
+          ctx.translate(w.x, w.y);
+          ctx.rotate(w.angle);
+          ctx.fillStyle = '#261009';
+          ctx.strokeStyle = '#ff9c57';
+          ctx.lineWidth = 3;
+          ctx.beginPath();
+          ctx.arc(0, 0, 32, 0, Math.PI * 2);
+          ctx.fill(); ctx.stroke();
+
+          // Baleen teeth ring
+          ctx.strokeStyle = '#f2dec2';
+          ctx.lineWidth = 2;
+          for (let t = 0; t < 12; t++) {
+            const a = (t / 12) * Math.PI * 2;
+            ctx.beginPath();
+            ctx.moveTo(Math.cos(a) * 16, Math.sin(a) * 16);
+            ctx.lineTo(Math.cos(a) * 28, Math.sin(a) * 28);
+            ctx.stroke();
+          }
+          ctx.restore();
+        }
+
+        // Basalt rock outcrops (safe zones)
+        for (const rk of rocks) {
+          ctx.save();
+          ctx.translate(rk.x, rk.y);
+          ctx.strokeStyle = 'rgba(127, 255, 224, 0.22)';
+          ctx.setLineDash([7, 7]);
+          ctx.lineWidth = 2;
+          ctx.beginPath();
+          ctx.arc(0, 0, rk.r + 34, 0, Math.PI * 2);
+          ctx.stroke();
+          ctx.setLineDash([]);
+
+          const rg = ctx.createRadialGradient(-rk.r * 0.3, -rk.r * 0.3, 6, 0, 0, rk.r);
+          rg.addColorStop(0, '#6c5a4f');
+          rg.addColorStop(0.65, '#3b2e27');
+          rg.addColorStop(1, '#1d1512');
+          ctx.fillStyle = rg;
+          ctx.strokeStyle = '#120c09';
+          ctx.lineWidth = 3;
+          ctx.beginPath();
+          for (let i = 0; i < 8; i++) {
+            const a = (i / 8) * Math.PI * 2;
+            const rad = rk.r * (0.84 + Math.sin(a * 3 + rk.seed) * 0.14);
+            const px = Math.cos(a) * rad;
+            const py = Math.sin(a) * rad;
+            if (i === 0) ctx.moveTo(px, py);
+            else ctx.lineTo(px, py);
+          }
+          ctx.closePath();
+          ctx.fill(); ctx.stroke();
+          ctx.restore();
+        }
+
+        // Player Ornithopter-Skiff
+        ctx.save();
+        ctx.translate(skiff.x, skiff.y);
+        if (skiff.invuln > 0 && Math.floor(skiff.invuln * 16) % 2 === 0) ctx.globalAlpha = 0.45;
+        ctx.rotate(skiff.angle);
+
+        // Flapping wings
+        const wingSpread = 16 + Math.sin(skiff.wingPhase) * 10;
+        ctx.fillStyle = 'rgba(232, 212, 180, 0.72)';
+        ctx.strokeStyle = '#24160e';
+        ctx.lineWidth = 2;
+        ctx.beginPath();
+        ctx.ellipse(-2, -wingSpread, 16, 5.5, -0.25, 0, Math.PI * 2);
+        ctx.ellipse(-2, wingSpread, 16, 5.5, 0.25, 0, Math.PI * 2);
+        ctx.fill(); ctx.stroke();
+
+        // Hull
+        ctx.fillStyle = '#c85a28';
+        ctx.strokeStyle = '#180e08';
+        ctx.lineWidth = 2.6;
+        ctx.beginPath();
+        ctx.moveTo(24, 0);
+        ctx.lineTo(-14, -12);
+        ctx.lineTo(-20, 0);
+        ctx.lineTo(-14, 12);
+        ctx.closePath();
+        ctx.fill(); ctx.stroke();
+
+        // Cockpit visor
+        ctx.fillStyle = '#7fffe0';
+        ctx.beginPath();
+        ctx.ellipse(5, 0, 7, 4.5, 0, 0, Math.PI * 2);
+        ctx.fill();
+        ctx.restore();
+
+        // Interceptor drones
+        for (const d of drones) {
+          const isRaider = d.kind === 'raider';
+          ctx.save();
+          ctx.translate(d.x, d.y);
+          ctx.fillStyle = isRaider ? '#361916' : '#231b18';
+          ctx.strokeStyle = isRaider ? '#ffb35c' : '#ff7d5c';
+          ctx.lineWidth = 2.2;
+          ctx.beginPath();
+          if (isRaider) {
+            ctx.moveTo(0, -19);
+            ctx.lineTo(22, 2);
+            ctx.lineTo(8, 15);
+            ctx.lineTo(-8, 15);
+            ctx.lineTo(-22, 2);
+          } else {
+            ctx.moveTo(0, -16);
+            ctx.lineTo(18, 0);
+            ctx.lineTo(0, 16);
+            ctx.lineTo(-18, 0);
+          }
+          ctx.closePath();
+          ctx.fill(); ctx.stroke();
+          ctx.fillStyle = isRaider ? '#ff5c42' : '#ffbe55';
+          ctx.beginPath();
+          ctx.arc(0, 0, isRaider ? 6 : 5, 0, Math.PI * 2);
+          ctx.fill();
+          ctx.restore();
+        }
+
+        // Plasma bolts
+        for (const b of bolts) {
+          ctx.fillStyle = '#ff7d5c';
+          ctx.beginPath();
+          ctx.arc(b.x, b.y, 6, 0, Math.PI * 2);
+          ctx.fill();
+        }
+
+        // Coriolis Storm front
+        if (storm.active) {
+          const sg = ctx.createLinearGradient(storm.x - 240, 0, storm.x + 240, 0);
+          sg.addColorStop(0, 'rgba(38, 18, 10, 0)');
+          sg.addColorStop(0.5, 'rgba(42, 20, 11, 0.72)');
+          sg.addColorStop(1, 'rgba(38, 18, 10, 0)');
+          ctx.fillStyle = sg;
+          ctx.fillRect(storm.x - 240, 0, 480, WORLD_H);
+        }
+
+        // Particles & rings
+        for (const p of sandParticles) {
+          ctx.globalAlpha = Math.max(0, p.life / 0.75);
+          if (p.ring) {
+            ctx.strokeStyle = p.color;
+            ctx.lineWidth = 3;
+            ctx.beginPath();
+            ctx.arc(p.x, p.y, p.size, 0, Math.PI * 2);
+            ctx.stroke();
+          } else {
+            ctx.fillStyle = p.color;
+            ctx.beginPath();
+            ctx.arc(p.x, p.y, p.size, 0, Math.PI * 2);
+            ctx.fill();
+          }
+        }
+        ctx.globalAlpha = 1;
+
+        // Floating popups
+        for (const u of popups) {
+          ctx.globalAlpha = Math.max(0, u.life / 0.9);
+          ctx.font = '900 14px Inter, sans-serif';
+          ctx.textAlign = 'center';
+          ctx.fillStyle = u.color;
+          ctx.fillText(u.text, u.x, u.y);
+        }
+        ctx.globalAlpha = 1;
+
+        ctx.restore();
+
+        // Subtle danger vignette when tremor is high
+        if (state === 'playing' && tremor > 55) {
+          const alpha = ((tremor - 55) / 45) * 0.35;
+          const vig = ctx.createRadialGradient(viewW / 2, viewH / 2, viewW * 0.25, viewW / 2, viewH / 2, viewW * 0.7);
+          vig.addColorStop(0, 'rgba(0,0,0,0)');
+          vig.addColorStop(1, `rgba(210, 45, 20, ${alpha})`);
+          ctx.fillStyle = vig;
+          ctx.fillRect(0, 0, viewW, viewH);
+        }
+      }
+
+      // ============================================================
+      // 7. LOOP
+      // ============================================================
+      createWorld();
+      let last = performance.now();
+      function loop(now) {
+        const dt = Math.min(0.05, Math.max(0.001, (now - last) / 1000));
+        last = now;
+        update(dt);
+        render();
+        requestAnimationFrame(loop);
+      }
+      requestAnimationFrame(loop);
+    })();
+  </script>
+</body>
+</html>
