@@ -1,4 +1,192 @@
-<!-- ... existing code ... -->
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>Birdhouse Games — Arcade Hub &amp; Scoreboard</title>
+  <script src="https://cdn.tailwindcss.com"></script>
+  <link rel="preconnect" href="https://fonts.googleapis.com" />
+  <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin />
+  <link href="https://fonts.googleapis.com/css2?family=Bungee&family=Inter:wght@400;600;700;800&display=swap" rel="stylesheet" />
+  <style>
+    body {
+      font-family: 'Inter', system-ui, sans-serif;
+      background:
+        radial-gradient(circle at 20% 0%, rgba(192, 132, 252, 0.16), transparent 42%),
+        radial-gradient(circle at 85% 15%, rgba(245, 158, 11, 0.18), transparent 45%),
+        #130a05;
+      color: #fef3c7;
+    }
+    .arcade-font {
+      font-family: 'Bungee', sans-serif;
+    }
+  </style>
+</head>
+<body class="min-h-screen flex flex-col">
+  <header class="sticky top-0 z-30 border-b border-amber-500/30 bg-[#1a0d06]/90 backdrop-blur">
+    <div class="mx-auto flex max-w-6xl flex-wrap items-center justify-between gap-3 px-4 py-3">
+      <div class="flex items-center gap-3">
+        <span class="inline-flex h-10 w-10 items-center justify-center rounded-xl border border-purple-400/50 bg-purple-950/80 text-xl">🪱</span>
+        <div>
+          <h1 class="arcade-font text-base sm:text-lg tracking-wide text-amber-300">Birdhouse Games</h1>
+          <p class="text-xs text-amber-100/70">Community Arcade Hub &bull; Scoreboard &amp; Armory Vault</p>
+        </div>
+      </div>
+
+      <nav class="flex flex-wrap items-center gap-2 text-sm font-bold">
+        <a href="#games" class="rounded-xl border border-amber-400/30 bg-amber-950/50 px-3 py-2 hover:bg-amber-900/60 transition">Games</a>
+        <a href="#scoreboard" class="rounded-xl border border-amber-400/30 bg-amber-950/50 px-3 py-2 hover:bg-amber-900/60 transition">Scoreboard</a>
+        <a href="#armory" class="rounded-xl border border-purple-400/40 bg-purple-950/60 px-3 py-2 text-purple-200 hover:bg-purple-900/70 transition">Armory Vault</a>
+        <a id="marketplaceLink" href="./" class="rounded-xl bg-amber-500 px-3.5 py-2 text-[#1a0d06] hover:bg-amber-400 transition">Marketplace &#8599;</a>
+      </nav>
+    </div>
+  </header>
+
+  <main class="mx-auto w-full max-w-6xl flex-1 space-y-8 px-4 py-6 sm:py-8">
+    <section class="rounded-2xl border border-amber-400/35 bg-[#241309]/90 p-4 sm:p-6 shadow-xl">
+      <div class="flex flex-col gap-4 md:flex-row md:items-center md:justify-between">
+        <div>
+          <span class="inline-block rounded-full border border-purple-400/40 bg-purple-950/70 px-3 py-0.5 text-xs font-bold uppercase tracking-wider text-purple-200">
+            Shared Progression Profile
+          </span>
+          <h2 class="arcade-font mt-2 text-2xl sm:text-3xl text-amber-300">Keep Your Darts. Climb The Board.</h2>
+          <p class="mt-1 max-w-2xl text-sm text-amber-100/80">
+            Launch games in their own tab, finish a run, and your Sol-Credits, unlocked weapons, Worm Rider skins, and scores sync back to this hub.
+          </p>
+        </div>
+
+        <div class="flex flex-wrap items-center gap-2">
+          <input
+            id="playerNameInput"
+            type="text"
+            maxlength="24"
+            placeholder="Your Discord / Pilot Tag"
+            class="w-48 rounded-xl border border-amber-400/40 bg-[#140a04] px-3 py-2 text-sm font-semibold text-amber-100 focus:border-amber-300 focus:outline-none"
+          />
+          <button id="saveProfileBtn" type="button" class="rounded-xl bg-amber-500 px-4 py-2 text-sm font-extrabold text-[#140a04] hover:bg-amber-400 transition">
+            Save Tag
+          </button>
+          <button id="postLatestScoreBtn" type="button" class="rounded-xl border border-emerald-400/50 bg-emerald-950/70 px-3 py-2 text-sm font-bold text-emerald-200 hover:bg-emerald-900/70 transition">
+            Post Best Run
+          </button>
+        </div>
+      </div>
+
+      <div class="mt-5 grid grid-cols-2 gap-3 sm:grid-cols-4">
+        <div class="rounded-xl border border-amber-500/25 bg-[#150b05] p-3.5">
+          <div class="text-xs font-bold uppercase text-amber-200/60">Sol-Credits</div>
+          <div id="hubCredits" class="mt-1 text-2xl font-extrabold text-amber-300">0</div>
+        </div>
+        <div class="rounded-xl border border-purple-500/25 bg-[#150b05] p-3.5">
+          <div class="text-xs font-bold uppercase text-purple-200/70">Weapons Owned</div>
+          <div id="hubGunsCount" class="mt-1 text-2xl font-extrabold text-purple-300">1 / 10</div>
+        </div>
+        <div class="rounded-xl border border-amber-500/25 bg-[#150b05] p-3.5">
+          <div class="text-xs font-bold uppercase text-amber-200/60">Best Dart Worm Score</div>
+          <div id="hubBestScore" class="mt-1 text-2xl font-extrabold text-amber-300">0</div>
+        </div>
+        <div class="rounded-xl border border-amber-500/25 bg-[#150b05] p-3.5">
+          <div class="text-xs font-bold uppercase text-amber-200/60">Equipped Dart Gun</div>
+          <div id="hubEquippedGun" class="mt-1 truncate text-sm font-extrabold text-emerald-300">Rusty Sand-Peashooter</div>
+        </div>
+      </div>
+
+      <div class="mt-3 grid grid-cols-2 gap-3 sm:grid-cols-3">
+        <div class="rounded-xl border border-cyan-500/25 bg-[#150b05] p-3">
+          <div class="text-[11px] font-bold uppercase text-cyan-200/70">Worm Rider Spice</div>
+          <div id="hubWormSpice" class="mt-0.5 text-lg font-extrabold text-cyan-300">0</div>
+        </div>
+        <div class="rounded-xl border border-amber-500/25 bg-[#150b05] p-3">
+          <div class="text-[11px] font-bold uppercase text-amber-200/70">Best Worm Rider</div>
+          <div id="hubWormBest" class="mt-0.5 text-lg font-extrabold text-amber-300">0</div>
+        </div>
+        <div class="col-span-2 sm:col-span-1 rounded-xl border border-purple-500/25 bg-[#150b05] p-3">
+          <div class="text-[11px] font-bold uppercase text-purple-200/70">Rider Skins Owned</div>
+          <div id="hubWormSkinsCount" class="mt-0.5 text-lg font-extrabold text-purple-300">1 / 10</div>
+        </div>
+      </div>
+
+      <div class="mt-3 grid grid-cols-2 gap-3 sm:grid-cols-3">
+        <div class="rounded-xl border border-amber-500/25 bg-[#150b05] p-3">
+          <div class="text-[11px] font-bold uppercase text-amber-200/70">Spice Hunter Bank</div>
+          <div id="hubHunterSpice" class="mt-0.5 text-lg font-extrabold text-amber-300">0</div>
+        </div>
+        <div class="rounded-xl border border-amber-500/25 bg-[#150b05] p-3">
+          <div class="text-[11px] font-bold uppercase text-amber-200/70">Best Spice Hunter</div>
+          <div id="hubHunterBest" class="mt-0.5 text-lg font-extrabold text-amber-300">0</div>
+        </div>
+        <div class="col-span-2 sm:col-span-1 rounded-xl border border-purple-500/25 bg-[#150b05] p-3">
+          <div class="text-[11px] font-bold uppercase text-purple-200/70">Hunter Skins Owned</div>
+          <div id="hubHunterSkinsCount" class="mt-0.5 text-lg font-extrabold text-purple-300">1 / 10</div>
+        </div>
+      </div>
+
+      <div id="hubStatusMsg" class="mt-3 hidden rounded-xl border border-emerald-400/40 bg-emerald-950/50 px-3 py-2 text-xs font-semibold text-emerald-200"></div>
+    </section>
+
+    <section id="games" class="space-y-4">
+      <div class="flex flex-wrap items-end justify-between gap-2">
+        <div>
+          <h3 class="arcade-font text-xl text-amber-300">Arcade Lineup</h3>
+          <p class="text-sm text-amber-100/70">Open any game in a new tab to play. Scores and Armory/Skin state sync automatically.</p>
+        </div>
+      </div>
+
+      <div class="grid gap-4 md:grid-cols-2 lg:grid-cols-4">
+        <article class="flex flex-col justify-between rounded-2xl border-2 border-amber-400/60 bg-[#241309] p-5 shadow-lg">
+          <div>
+            <div class="flex items-center justify-between gap-2">
+              <span class="rounded-full bg-emerald-500/20 px-2.5 py-0.5 text-xs font-extrabold text-emerald-300">LIVE</span>
+              <span class="text-xs font-bold text-purple-300">ARMORY SYNCED</span>
+            </div>
+            <h4 class="arcade-font mt-3 text-lg text-amber-200">Dart Worm Game</h4>
+            <p class="mt-1.5 text-sm text-amber-100/75">
+              Blast Dustworms out of purple spice craters, down Tax-Shuttles, Baron Blimps, and Spice Sand Crawlers, and post to the board.
+            </p>
+          </div>
+          <div class="mt-5">
+            <a id="launchGameLink" href="./Dart_Worm_Game" target="_blank" rel="noopener" class="block w-full rounded-xl bg-amber-500 px-3 py-2.5 text-center text-sm font-extrabold text-[#140a04] hover:bg-amber-400 transition">
+              Play Dart Worm Game &#8599;
+            </a>
+          </div>
+        </article>
+
+        <article class="flex flex-col justify-between rounded-2xl border-2 border-purple-400/60 bg-[#241309] p-5 shadow-lg">
+          <div>
+            <div class="flex items-center justify-between gap-2">
+              <span class="rounded-full bg-emerald-500/20 px-2.5 py-0.5 text-xs font-extrabold text-emerald-300">LIVE</span>
+              <span class="text-xs font-bold text-cyan-300">SKINS SYNCED</span>
+            </div>
+            <h4 class="arcade-font mt-3 text-lg text-amber-200">Worm Rider</h4>
+            <p class="mt-1.5 text-sm text-amber-100/75">
+              Hop rock islands across flowing puddles and hazards to reach Sietch sanctuaries, level up speeds, and keep your skins.
+            </p>
+          </div>
+          <div class="mt-5">
+            <a id="launchWormRiderLink" href="./worm-rider-frogger.html" target="_blank" rel="noopener" class="block w-full rounded-xl bg-purple-500 px-3 py-2.5 text-center text-sm font-extrabold text-white hover:bg-purple-400 transition">
+              Play Worm Rider &#8599;
+            </a>
+          </div>
+        </article>
+
+        <article class="flex flex-col justify-between rounded-2xl border-2 border-amber-500/60 bg-[#241309] p-5 shadow-lg">
+          <div>
+            <div class="flex items-center justify-between gap-2">
+              <span class="rounded-full bg-emerald-500/20 px-2.5 py-0.5 text-xs font-extrabold text-emerald-300">LIVE</span>
+              <span class="text-xs font-bold text-amber-300">SKINS SYNCED</span>
+            </div>
+            <h4 class="arcade-font mt-3 text-lg text-amber-200">Spice Hunter</h4>
+            <p class="mt-1.5 text-sm text-amber-100/75">
+              Spy Hunter-style dune run on the back of a worm—dodge rock islands, ornithopters, and Sardaukar ships while hitting spice spouts.
+            </p>
+          </div>
+          <div class="mt-5">
+            <a id="launchSpiceHunterLink" href="./spice-hunter.html" target="_blank" rel="noopener" class="block w-full rounded-xl bg-amber-500 px-3 py-2.5 text-center text-sm font-extrabold text-[#140a04] hover:bg-amber-400 transition">
+              Play Spice Hunter &#8599;
+            </a>
+          </div>
+        </article>
+
         <article class="flex flex-col justify-between rounded-2xl border border-amber-500/25 bg-[#1b0f08]/80 p-5 opacity-90">
           <div>
             <div class="flex items-center justify-between gap-2">
@@ -16,110 +204,635 @@
             </button>
           </div>
         </article>
-
-        <article class="flex flex-col justify-between rounded-2xl border-2 border-amber-400/60 bg-[#241309] p-5 shadow-lg">
-          <div>
-            <div class="flex items-center justify-between gap-2">
-              <span class="rounded-full bg-emerald-500/20 px-2.5 py-0.5 text-xs font-extrabold text-emerald-300">LIVE</span>
-              <span class="text-xs font-bold text-amber-300">HIGH SCORE SYNCED</span>
-            </div>
-            <h4 class="arcade-font mt-3 text-lg text-amber-200">Sands of Arrakis</h4>
-            <p class="mt-1.5 text-sm text-amber-100/75">
-              Harvest spice plumes, shelter at basalt outcrops, drop thumper decoys, and survive escalating interceptor ships.
-            </p>
-          </div>
-          <div class="mt-5">
-            <a id="launchSandsOfArrakisLink" href="./sands_of_arrakis.html" target="_blank" rel="noopener" class="block w-full rounded-xl bg-amber-500 px-3 py-2.5 text-center text-sm font-extrabold text-[#140a04] hover:bg-amber-400 transition">
-              Play Sands of Arrakis &#8599;
-            </a>
-          </div>
-        </article>
       </div>
     </section>
-<!-- ... existing code ... -->
+
+    <div class="grid gap-6 lg:grid-cols-2">
+      <section id="scoreboard" class="rounded-2xl border border-amber-500/30 bg-[#241309]/90 p-5">
+        <div class="flex flex-wrap items-center justify-between gap-2">
+          <div>
+            <h3 class="arcade-font text-lg text-amber-300">High Scoreboard</h3>
+            <p id="boardSyncBadge" class="text-xs text-amber-100/70">Local cache only (add Supabase URL &amp; anon key for global board).</p>
+          </div>
+          <div class="flex items-center gap-2">
+            <button id="refreshBoardBtn" type="button" class="rounded-xl border border-amber-400/40 bg-[#140a04] px-2.5 py-1.5 text-xs font-bold text-amber-200 hover:bg-amber-900/40 transition">
+              Refresh
+            </button>
             <select id="boardGameFilter" class="rounded-xl border border-amber-400/40 bg-[#140a04] px-3 py-1.5 text-xs font-bold text-amber-200">
               <option value="all">All Games</option>
               <option value="dart-worm-game">Dart Worm Game</option>
               <option value="worm-rider-game">Worm Rider</option>
               <option value="spice-hunter-game">Spice Hunter</option>
-              <option value="sands-of-arrakis">Sands of Arrakis</option>
               <option value="spice-runner-2d">Spice Runner 2D</option>
               <option value="sietch-defense">Sietch Defense</option>
             </select>
           </div>
         </div>
-<!-- ... existing code ... -->
+
+        <div class="mt-4 overflow-x-auto">
+          <table class="w-full text-left text-sm">
+            <thead>
+              <tr class="border-b border-amber-500/25 text-xs uppercase text-amber-200/60">
+                <th class="py-2 pr-2">#</th>
+                <th class="py-2 px-2">Pilot</th>
+                <th class="py-2 px-2">Game</th>
+                <th class="py-2 px-2 text-right">Lvl</th>
+                <th class="py-2 pl-2 text-right">Score</th>
+              </tr>
+            </thead>
+            <tbody id="scoreboardBody" class="divide-y divide-amber-500/15"></tbody>
+          </table>
+        </div>
+      </section>
+
+      <section id="armory" class="rounded-2xl border border-purple-400/35 bg-[#241309]/90 p-5">
+        <h3 class="arcade-font text-lg text-purple-300">Persistent Armory Vault</h3>
+        <p class="text-xs text-amber-100/70">Weapons owned in your shared profile stay unlocked across sessions.</p>
+        <div id="vaultGunsList" class="mt-4 grid grid-cols-1 gap-2 sm:grid-cols-2"></div>
+
+        <h4 class="arcade-font mt-6 text-sm text-cyan-300">Worm Rider Skins Vault</h4>
+        <div id="vaultSkinsList" class="mt-2.5 grid grid-cols-1 gap-2 sm:grid-cols-2"></div>
+
+        <h4 class="arcade-font mt-6 text-sm text-amber-300">Spice Hunter Skins Vault</h4>
+        <div id="vaultHunterSkinsList" class="mt-2.5 grid grid-cols-1 gap-2 sm:grid-cols-2"></div>
+      </section>
+    </div>
+  </main>
+
+  <footer class="border-t border-amber-500/25 bg-[#150b05] px-4 py-5 text-sm text-amber-100/75">
+    <div class="mx-auto flex max-w-6xl flex-wrap items-center justify-between gap-3">
+      <p>Playing for Sol-Credits? Visit the community <a href="./" class="font-bold text-amber-300 underline hover:text-amber-200">Marketplace</a> for gear, guides, and community drops.</p>
+      <span class="text-xs text-amber-100/50">Birdhouse Games Hub &bull; Parody Arcade Series</span>
+    </div>
+  </footer>
+
+  <script>
+    const GUN_CATALOG = [
+      { id: 'peashooter', name: 'Rusty Sand-Peashooter' },
+      { id: 'thumper_carbine', name: 'Thumper Dart Carbine' },
+      { id: 'spice_repeater', name: 'Violet Spice Repeater' },
+      { id: 'flechette_pistol', name: 'Flechette Sidearm' },
+      { id: 'dune_carbine', name: 'Sietch Marksman Rifle' },
+      { id: 'twin_thumper', name: 'Twin-Barrel Thumper' },
+      { id: 'choam_lance', name: 'Guild Tax-Breaker Lance' },
+      { id: 'plasma', name: 'Plasma Dune-Blaster' },
+      { id: 'harvester_rail', name: 'Crawler-Buster Railgun' },
+      { id: 'emperor_needle', name: "Golden Emperor's Needle" }
+    ];
+
+    const WORM_SKIN_CATALOG = [
+      { id: 'sietch_classic', name: 'Sietch Nomad' },
+      { id: 'spice_royal', name: 'Violet Spice Duke' },
+      { id: 'dune_gold', name: 'Emperor Gilded' },
+      { id: 'harkonnen_crimson', name: 'Crimson Raider' },
+      { id: 'sardaukar_obsidian', name: 'Sardaukar Shadow' },
+      { id: 'oasis_jade', name: 'Oasis Water-Keeper' },
+      { id: 'solar_flare', name: 'Solar Flare Rider' },
+      { id: 'frost_sietch', name: 'Polar Dune Ghost' },
+      { id: 'mahdi_prophet', name: 'Desert Prophet' },
+      { id: 'shai_hulud_apex', name: 'Apex Shai-Hulud' }
+    ];
+
+    const HUNTER_SKIN_CATALOG = [
+      { id: 'sietch_nomad', name: 'Sietch Nomad' },
+      { id: 'spice_duke', name: 'Violet Spice Duke' },
+      { id: 'emperor_gold', name: 'Emperor Gilded' },
+      { id: 'crimson_raider', name: 'Crimson Raider' },
+      { id: 'sardaukar_iron', name: 'Sardaukar Shadow' },
+      { id: 'oasis_jade', name: 'Oasis Water-Keeper' },
+      { id: 'solar_flare', name: 'Solar Flare Rider' },
+      { id: 'polar_ghost', name: 'Polar Dune Ghost' },
+      { id: 'desert_prophet', name: 'Desert Prophet' },
+      { id: 'apex_hulud', name: 'Apex Shai-Hulud' }
+    ];
+
+    const KEYS = {
+      profile: 'birdhouseHubProfile',
+      scores: 'birdhouseHubScores',
+      lastPosted: 'birdhouseHubLastPosted',
+      credits: 'whackAWormCredits',
+      unlocked: 'whackAWormUnlockedGuns',
+      equipped: 'whackAWormEquippedGun',
+      high: 'whackAWormHigh',
+      gamePath: 'birdhouseDartWormPath',
+      wormBest: 'wormRiderBestScore',
+      wormSpice: 'wormRiderSpiceBank',
+      wormUnlockedSkins: 'wormRiderUnlockedSkins',
+      wormEquippedSkin: 'wormRiderEquippedSkin',
       hunterBest: 'wormHunterBestScore',
       hunterSpice: 'wormHunterSpiceBank',
       hunterUnlockedSkins: 'wormHunterUnlockedSkins',
-      hunterEquippedSkin: 'wormHunterEquippedSkin',
-      sandsBest: 'sands_of_arrakis_best_points_v1',
-      arcadeHighScores: 'arcade_hub_high_scores_v1'
+      hunterEquippedSkin: 'wormHunterEquippedSkin'
     };
-<!-- ... existing code ... -->
+
+    // Paste your Supabase Project URL and anon key from Project Settings -> API
+    const SUPABASE_CONFIG = {
+      url: 'https://vblstrdfmromxozcbrdm.supabase.co',
+      anonKey: 'eyJhbGciOiJIUzI1NiIsInR5cCI6IkpXVCJ9.eyJpc3MiOiJzdXBhYmFzZSIsInJlZiI6InZibHN0cmRmbXJvbXhvemNicmRtIiwicm9sZSI6ImFub24iLCJpYXQiOjE3OTcyMjQzMDIsImV4cCI6MjExMjgwMDMwMn0.JJeOmzgr-c51gs_Hx81MmqS25vEFa90z1iXGZTUytXU'
+    };
+
+    const TOP_LIMIT = 20;
+
+    function safeGet(key, fallback = null) {
+      try {
+        const val = window.localStorage.getItem(key);
+        return val === null ? fallback : val;
+      } catch (_) {
+        return fallback;
+      }
+    }
+
+    function safeSet(key, value) {
+      try {
+        window.localStorage.setItem(key, String(value));
+        return true;
+      } catch (_) {
+        return false;
+      }
+    }
+
+    function hasSupabase() {
+      return Boolean(getSupabaseBaseUrl() && SUPABASE_CONFIG.anonKey);
+    }
+
+    function getSupabaseBaseUrl() {
+      return String(SUPABASE_CONFIG.url || '')
+        .trim()
+        .replace(/\/+$/, '')
+        .replace(/\/rest\/v1$/i, '');
+    }
+
+    let activeGamePath = safeGet(KEYS.gamePath) || './Dart_Worm_Game';
+
+    function applyGamePath(path) {
+      activeGamePath = path;
+      safeSet(KEYS.gamePath, path);
+      const link = document.getElementById('launchGameLink');
+      if (link) link.href = path;
+    }
+
+    function readState() {
+      let profile = { tag: 'Pilot' };
+      try { profile = JSON.parse(safeGet(KEYS.profile, '{"tag":"Pilot"}')); } catch (_) {}
+
+      let unlocked = ['peashooter'];
+      try {
+        const parsed = JSON.parse(safeGet(KEYS.unlocked, '["peashooter"]'));
+        if (Array.isArray(parsed) && parsed.length) unlocked = parsed;
+      } catch (_) {}
+
+      let scores = [];
+      try { scores = JSON.parse(safeGet(KEYS.scores, '[]')); } catch (_) {}
+
+      let wormUnlockedSkins = ['sietch_classic'];
+      try {
+        const parsed = JSON.parse(safeGet(KEYS.wormUnlockedSkins, '["sietch_classic"]'));
+        if (Array.isArray(parsed) && parsed.length) wormUnlockedSkins = parsed;
+      } catch (_) {}
+
+      let hunterUnlockedSkins = ['sietch_nomad'];
+      try {
+        const parsed = JSON.parse(safeGet(KEYS.hunterUnlockedSkins, '["sietch_nomad"]'));
+        if (Array.isArray(parsed) && parsed.length) hunterUnlockedSkins = parsed;
+      } catch (_) {}
+
+      const credits = Number(safeGet(KEYS.credits, 0) || 0);
+      const equipped = safeGet(KEYS.equipped, 'peashooter') || 'peashooter';
+      const high = Number(safeGet(KEYS.high, 0) || 0);
+      const wormBest = Number(safeGet(KEYS.wormBest, 0) || 0);
+      const wormSpice = Number(safeGet(KEYS.wormSpice, 0) || 0);
+      const wormEquippedSkin = safeGet(KEYS.wormEquippedSkin, 'sietch_classic') || 'sietch_classic';
       const hunterBest = Number(safeGet(KEYS.hunterBest, 0) || 0);
       const hunterSpice = Number(safeGet(KEYS.hunterSpice, 0) || 0);
       const hunterEquippedSkin = safeGet(KEYS.hunterEquippedSkin, 'sietch_nomad') || 'sietch_nomad';
 
-      let sandsBest = Number(safeGet(KEYS.sandsBest, 0) || 0);
-      try {
-        const arcMap = JSON.parse(safeGet(KEYS.arcadeHighScores, '{}'));
-        if (arcMap && typeof arcMap['sands-of-arrakis'] === 'number') {
-          sandsBest = Math.max(sandsBest, Number(arcMap['sands-of-arrakis']) || 0);
-        }
-      } catch (_) {}
-
       return {
         profile, unlocked, scores, credits, equipped, high,
         wormBest, wormSpice, wormUnlockedSkins, wormEquippedSkin,
-        hunterBest, hunterSpice, hunterUnlockedSkins, hunterEquippedSkin,
-        sandsBest
+        hunterBest, hunterSpice, hunterUnlockedSkins, hunterEquippedSkin
       };
     }
-<!-- ... existing code ... -->
+
+    function readLastPosted() {
+      try {
+        const parsed = JSON.parse(safeGet(KEYS.lastPosted, '{}'));
+        return parsed && typeof parsed === 'object' ? parsed : {};
+      } catch (_) {
+        return {};
+      }
+    }
+
+    function saveLastPosted(map) {
+      safeSet(KEYS.lastPosted, JSON.stringify(map));
+    }
+
+    function savePilotTag(rawTag) {
+      const tag = String(rawTag || 'Pilot').trim().slice(0, 24) || 'Pilot';
+      safeSet(KEYS.profile, JSON.stringify({ tag }));
+      return tag;
+    }
+
+    function showStatus(msg, isError = false) {
+      const el = document.getElementById('hubStatusMsg');
+      if (!el) return;
+      el.textContent = msg;
+      el.className = isError
+        ? 'mt-3 rounded-xl border border-rose-400/40 bg-rose-950/60 px-3 py-2 text-xs font-semibold text-rose-200'
+        : 'mt-3 rounded-xl border border-emerald-400/40 bg-emerald-950/50 px-3 py-2 text-xs font-semibold text-emerald-200';
+      el.classList.remove('hidden');
+    }
+
+    function setBoardSyncBadge(text) {
+      const el = document.getElementById('boardSyncBadge');
+      if (el) el.textContent = text;
+    }
+
+    async function submitScoreToSupabase(entry) {
+      if (!hasSupabase()) return false;
+      const endpoint = `${getSupabaseBaseUrl()}/rest/v1/leaderboard_scores`;
+      const res = await fetch(endpoint, {
+        method: 'POST',
+        headers: {
+          'apikey': SUPABASE_CONFIG.anonKey,
+          'Authorization': `Bearer ${SUPABASE_CONFIG.anonKey}`,
+          'Content-Type': 'application/json',
+          'Prefer': 'return=minimal'
+        },
+        body: JSON.stringify({
+          pilot: entry.pilot,
+          game_id: entry.gameId,
+          game_name: entry.gameName,
+          score: entry.score,
+          level: entry.level
+        })
+      });
+      return res.ok;
+    }
+
+    async function syncRemoteScores() {
+      if (!hasSupabase()) {
+        setBoardSyncBadge('Local cache only (add Supabase URL & anon key for global Top 20 board).');
+        return;
+      }
+      setBoardSyncBadge('Syncing global Top 20 leaderboard with Supabase...');
+      try {
+        const filterEl = document.getElementById('boardGameFilter');
+        const selectedFilter = filterEl ? filterEl.value : 'all';
+        const gameQuery = selectedFilter && selectedFilter !== 'all'
+          ? `&game_id=eq.${encodeURIComponent(selectedFilter)}`
+          : '';
+        const endpoint = `${getSupabaseBaseUrl()}/rest/v1/leaderboard_scores?select=pilot,game_id,game_name,score,level,created_at${gameQuery}&order=score.desc&limit=${TOP_LIMIT}`;
+        const res = await fetch(endpoint, {
+          cache: 'no-store',
+          headers: {
+            'apikey': SUPABASE_CONFIG.anonKey,
+            'Authorization': `Bearer ${SUPABASE_CONFIG.anonKey}`
+          }
+        });
+        if (!res.ok) {
+          setBoardSyncBadge(`Supabase sync error (${res.status}) — showing local cache.`);
+          return;
+        }
+        const rows = await res.json();
+        if (!Array.isArray(rows)) return;
+
+        const remoteScores = rows.map(r => ({
+          pilot: r.pilot || 'Pilot',
+          gameId: r.game_id || 'dart-worm-game',
+          gameName: r.game_name || 'Dart Worm Game',
+          score: Number(r.score) || 0,
+          level: Number(r.level) || 1,
+          ts: r.created_at ? Date.parse(r.created_at) : Date.now()
+        }));
+
+        const state = readState();
+        const merged = [...remoteScores, ...state.scores];
+        const seen = new Set();
+        const deduped = merged.filter(item => {
+          const key = `${item.pilot || 'Pilot'}|${item.gameId || 'dart-worm-game'}|${item.score}|${item.level}|${item.ts || 0}`;
+          if (seen.has(key)) return false;
+          seen.add(key);
+          return true;
+        });
+        safeSet(KEYS.scores, JSON.stringify(deduped.slice(-200)));
+        setBoardSyncBadge(`Live global Top ${TOP_LIMIT} (${remoteScores.length} shown).`);
+        renderHub();
+      } catch (_) {
+        setBoardSyncBadge('Offline / unreachable — showing local cache.');
+      }
+    }
+
+    function recordScore(data, options = {}) {
+      const { skipDuplicate = false } = options;
+      const state = readState();
+      const isWormRider = data.gameId === 'worm-rider-game' || data.source === 'worm-rider-game';
+      const isSpiceHunter = data.gameId === 'spice-hunter-game' || data.source === 'spice-hunter-game' || data.source === 'worm-hunter-game';
+      const gameId = isSpiceHunter ? 'spice-hunter-game' : isWormRider ? 'worm-rider-game' : (data.gameId || 'dart-worm-game');
+      const gameName = isSpiceHunter ? 'Spice Hunter' : isWormRider ? 'Worm Rider' : (data.gameName || 'Dart Worm Game');
+      const score = Math.max(0, Math.min(99999999, Number(data.score) || 0));
+      const level = Math.max(1, Math.min(999, Number(data.level) || 1));
+      if (score <= 0) return;
+
+      if (skipDuplicate) {
+        const lastMap = readLastPosted();
+        if (Number(lastMap[gameId] || 0) >= score) return;
+        lastMap[gameId] = score;
+        saveLastPosted(lastMap);
+      } else {
+        const lastMap = readLastPosted();
+        if (score > Number(lastMap[gameId] || 0)) {
+          lastMap[gameId] = score;
+          saveLastPosted(lastMap);
+        }
+      }
+
+      const entry = {
+        pilot: state.profile.tag || 'Pilot',
+        gameId,
+        gameName,
+        score,
+        level,
+        ts: Date.now()
+      };
+      state.scores.push(entry);
+      safeSet(KEYS.scores, JSON.stringify(state.scores.slice(-200)));
+      renderHub();
+
+      if (hasSupabase()) {
+        submitScoreToSupabase(entry)
+          .then(ok => {
+            if (ok) {
+              showStatus(`Auto-posted ${entry.score.toLocaleString()} pts (${entry.gameName}) to global Top ${TOP_LIMIT} for ${entry.pilot}!`);
+              return syncRemoteScores();
+            }
+            showStatus(`Saved ${entry.score.toLocaleString()} pts locally (Supabase insert rejected).`, true);
+          })
+          .catch(() => {
+            showStatus(`Saved ${entry.score.toLocaleString()} pts locally (network error).`, true);
+          });
+      } else {
+        showStatus(`Posted ${entry.score.toLocaleString()} pts (${entry.gameName}) locally for ${entry.pilot}.`);
+      }
+    }
+
+    function autoPostNewLocalBests() {
+      const state = readState();
+      if (state.high > 0) {
+        recordScore({ gameId: 'dart-worm-game', gameName: 'Dart Worm Game', score: state.high, level: 1 }, { skipDuplicate: true });
+      }
+      if (state.wormBest > 0) {
+        recordScore({ gameId: 'worm-rider-game', gameName: 'Worm Rider', score: state.wormBest, level: 1 }, { skipDuplicate: true });
+      }
       if (state.hunterBest > 0) {
         recordScore({ gameId: 'spice-hunter-game', gameName: 'Spice Hunter', score: state.hunterBest, level: 1 }, { skipDuplicate: true });
-      }
-      if (state.sandsBest > 0) {
-        recordScore({ gameId: 'sands-of-arrakis', gameName: 'Sands of Arrakis — Harvester Run', score: state.sandsBest, level: 1 }, { skipDuplicate: true });
       }
     }
 
     function handleGameMessage(data) {
       if (!data || typeof data !== 'object') return;
-      if (data.source === 'arcade-game' && data.gameId === 'sands-of-arrakis') {
-        const incomingBest = Math.max(0, Number(data.bestScore ?? data.points ?? 0) || 0);
-        if (incomingBest > 0) {
-          safeSet(KEYS.sandsBest, String(Math.max(Number(safeGet(KEYS.sandsBest, 0) || 0), incomingBest)));
-          try {
-            const arcMap = JSON.parse(safeGet(KEYS.arcadeHighScores, '{}'));
-            arcMap['sands-of-arrakis'] = Math.max(Number(arcMap['sands-of-arrakis']) || 0, incomingBest);
-            safeSet(KEYS.arcadeHighScores, JSON.stringify(arcMap));
-          } catch (_) {}
+      if (data.source === 'dart-worm-game') {
+        if (data.type === 'SYNC_STATE') {
+          if (typeof data.credits === 'number') safeSet(KEYS.credits, String(Math.max(0, data.credits)));
+          if (Array.isArray(data.unlockedGuns)) safeSet(KEYS.unlocked, JSON.stringify(data.unlockedGuns));
+          if (data.equippedGunId) safeSet(KEYS.equipped, data.equippedGunId);
+          if (typeof data.highScore === 'number') safeSet(KEYS.high, String(Math.max(0, data.highScore)));
+          renderHub();
+          autoPostNewLocalBests();
         }
-        if (data.type === 'arcade:gameover' || data.type === 'arcade:score') {
-          const pts = Math.max(0, Number(data.points || 0));
-          if (pts > 0) {
-            recordScore({
-              gameId: 'sands-of-arrakis',
-              gameName: 'Sands of Arrakis — Harvester Run',
-              score: pts,
-              level: Number(data.wave || 1)
-            }, { skipDuplicate: data.type === 'arcade:score' });
-          }
+        if (data.type === 'SUBMIT_SCORE') {
+          recordScore({
+            ...data,
+            gameId: 'dart-worm-game',
+            gameName: 'Dart Worm Game'
+          });
         }
-        renderHub();
+      }
+      if (data.source === 'worm-rider-game') {
+        if (data.type === 'SYNC_STATE') {
+          if (typeof data.spice === 'number') safeSet(KEYS.wormSpice, String(Math.max(0, data.spice)));
+          if (Array.isArray(data.unlockedSkins)) safeSet(KEYS.wormUnlockedSkins, JSON.stringify(data.unlockedSkins));
+          if (data.equippedSkinId) safeSet(KEYS.wormEquippedSkin, data.equippedSkinId);
+          if (typeof data.bestScore === 'number') safeSet(KEYS.wormBest, String(Math.max(0, data.bestScore)));
+          renderHub();
+          autoPostNewLocalBests();
+        }
+        if (data.type === 'SUBMIT_SCORE') {
+          recordScore({
+            ...data,
+            gameId: 'worm-rider-game',
+            gameName: 'Worm Rider'
+          });
+        }
+      }
+      if (data.source === 'worm-hunter-game' || data.source === 'spice-hunter-game') {
+        if (data.type === 'SYNC_STATE') {
+          if (typeof data.spice === 'number') safeSet(KEYS.hunterSpice, String(Math.max(0, data.spice)));
+          if (Array.isArray(data.unlockedSkins)) safeSet(KEYS.hunterUnlockedSkins, JSON.stringify(data.unlockedSkins));
+          if (data.equippedSkinId) safeSet(KEYS.hunterEquippedSkin, data.equippedSkinId);
+          if (typeof data.bestScore === 'number') safeSet(KEYS.hunterBest, String(Math.max(0, data.bestScore)));
+          renderHub();
+          autoPostNewLocalBests();
+        }
+        if (data.type === 'SUBMIT_SCORE') {
+          recordScore({
+            ...data,
+            gameId: 'spice-hunter-game',
+            gameName: 'Spice Hunter'
+          });
+        }
       }
     }
-<!-- ... existing code ... -->
+
+    function renderHub() {
+      try {
+        const state = readState();
+        const gunMap = Object.fromEntries(GUN_CATALOG.map(g => [g.id, g.name]));
+        const inputEl = document.getElementById('playerNameInput');
+        if (inputEl && document.activeElement !== inputEl) {
+          inputEl.value = state.profile.tag || 'Pilot';
+        }
+        document.getElementById('hubCredits').textContent = state.credits;
+        document.getElementById('hubGunsCount').textContent = `${state.unlocked.length} / ${GUN_CATALOG.length}`;
+        document.getElementById('hubBestScore').textContent = Math.max(
+          state.high,
+          ...state.scores.filter(s => (s.gameId || 'dart-worm-game') === 'dart-worm-game').map(s => Number(s.score) || 0),
+          0
+        );
+        document.getElementById('hubEquippedGun').textContent = gunMap[state.equipped] || 'Rusty Sand-Peashooter';
+
+        document.getElementById('hubWormSpice').textContent = state.wormSpice;
+        document.getElementById('hubWormBest').textContent = Math.max(
+          state.wormBest,
+          ...state.scores.filter(s => s.gameId === 'worm-rider-game').map(s => Number(s.score) || 0),
+          0
+        );
+        document.getElementById('hubWormSkinsCount').textContent = `${state.wormUnlockedSkins.length} / ${WORM_SKIN_CATALOG.length}`;
+
+        const hunterSpiceEl = document.getElementById('hubHunterSpice');
+        if (hunterSpiceEl) hunterSpiceEl.textContent = state.hunterSpice;
+        const hunterBestEl = document.getElementById('hubHunterBest');
+        if (hunterBestEl) {
+          hunterBestEl.textContent = Math.max(
+            state.hunterBest,
+            ...state.scores.filter(s => s.gameId === 'spice-hunter-game').map(s => Number(s.score) || 0),
+            0
+          );
+        }
+        const hunterSkinsEl = document.getElementById('hubHunterSkinsCount');
+        if (hunterSkinsEl) hunterSkinsEl.textContent = `${state.hunterUnlockedSkins.length} / ${HUNTER_SKIN_CATALOG.length}`;
+
+        const vault = document.getElementById('vaultGunsList');
+        vault.innerHTML = '';
+        for (const gun of GUN_CATALOG) {
+          const owned = state.unlocked.includes(gun.id);
+          const equipped = state.equipped === gun.id;
+          const row = document.createElement('div');
+          row.className = `flex items-center justify-between rounded-xl border px-3 py-2 text-xs ${
+            owned ? 'border-purple-400/50 bg-purple-950/40 text-purple-100' : 'border-amber-500/20 bg-[#150b05] text-amber-100/45'
+          }`;
+          row.innerHTML = `
+            <span class="font-bold truncate pr-2">${gun.name}</span>
+            <span class="shrink-0 rounded-full px-2 py-0.5 font-extrabold ${
+              equipped ? 'bg-amber-400 text-[#140a04]' : owned ? 'bg-purple-500/30 text-purple-200' : 'bg-white/5 text-amber-100/40'
+            }">${equipped ? 'EQUIPPED' : owned ? 'OWNED' : 'LOCKED'}</span>
+          `;
+          vault.appendChild(row);
+        }
+
+        const skinsVault = document.getElementById('vaultSkinsList');
+        skinsVault.innerHTML = '';
+        for (const skin of WORM_SKIN_CATALOG) {
+          const owned = state.wormUnlockedSkins.includes(skin.id);
+          const equipped = state.wormEquippedSkin === skin.id;
+          const row = document.createElement('div');
+          row.className = `flex items-center justify-between rounded-xl border px-3 py-2 text-xs ${
+            owned ? 'border-cyan-400/50 bg-cyan-950/35 text-cyan-100' : 'border-amber-500/20 bg-[#150b05] text-amber-100/45'
+          }`;
+          row.innerHTML = `
+            <span class="font-bold truncate pr-2">${skin.name}</span>
+            <span class="shrink-0 rounded-full px-2 py-0.5 font-extrabold ${
+              equipped ? 'bg-cyan-300 text-[#0c1924]' : owned ? 'bg-cyan-500/25 text-cyan-200' : 'bg-white/5 text-amber-100/40'
+            }">${equipped ? 'EQUIPPED' : owned ? 'OWNED' : 'LOCKED'}</span>
+          `;
+          skinsVault.appendChild(row);
+        }
+
+        const hunterSkinsVault = document.getElementById('vaultHunterSkinsList');
+        if (hunterSkinsVault) {
+          hunterSkinsVault.innerHTML = '';
+          for (const skin of HUNTER_SKIN_CATALOG) {
+            const owned = state.hunterUnlockedSkins.includes(skin.id);
+            const equipped = state.hunterEquippedSkin === skin.id;
+            const row = document.createElement('div');
+            row.className = `flex items-center justify-between rounded-xl border px-3 py-2 text-xs ${
+              owned ? 'border-amber-400/50 bg-amber-950/35 text-amber-100' : 'border-amber-500/20 bg-[#150b05] text-amber-100/45'
+            }`;
+            row.innerHTML = `
+              <span class="font-bold truncate pr-2">${skin.name}</span>
+              <span class="shrink-0 rounded-full px-2 py-0.5 font-extrabold ${
+                equipped ? 'bg-amber-300 text-[#140a04]' : owned ? 'bg-amber-500/25 text-amber-200' : 'bg-white/5 text-amber-100/40'
+              }">${equipped ? 'EQUIPPED' : owned ? 'OWNED' : 'LOCKED'}</span>
+            `;
+            hunterSkinsVault.appendChild(row);
+          }
+        }
+
+        const filter = document.getElementById('boardGameFilter').value;
+        const rows = state.scores
+          .filter(entry => filter === 'all' || entry.gameId === filter)
+          .sort((a, b) => (Number(b.score) || 0) - (Number(a.score) || 0))
+          .slice(0, TOP_LIMIT);
+
+        const tbody = document.getElementById('scoreboardBody');
+        tbody.innerHTML = '';
+        if (!rows.length) {
+          tbody.innerHTML = '<tr><td colspan="5" class="py-4 text-center text-xs text-amber-100/60">No scores recorded yet. Launch a game to post your first run.</td></tr>';
+          return;
+        }
+        rows.forEach((entry, idx) => {
+          const tr = document.createElement('tr');
+          tr.innerHTML = `
+            <td class="py-2 pr-2 font-extrabold text-amber-300">${idx + 1}</td>
+            <td class="py-2 px-2 font-bold">${entry.pilot || 'Pilot'}</td>
+            <td class="py-2 px-2 text-xs text-purple-200">${entry.gameName || 'Dart Worm Game'}</td>
+            <td class="py-2 px-2 text-right text-xs text-amber-100/80">${entry.level || 1}</td>
+            <td class="py-2 pl-2 text-right font-extrabold text-amber-300">${Number(entry.score || 0).toLocaleString()}</td>
+          `;
+          tbody.appendChild(tr);
+        });
+      } catch (err) {
+        showStatus(`Hub render warning: ${err && err.message ? err.message : 'unknown error'}`, true);
+      }
+    }
+
+    window.addEventListener('message', event => handleGameMessage(event.data));
+    window.addEventListener('storage', event => {
+      if (!event.key || !Object.values(KEYS).includes(event.key)) return;
+      renderHub();
+      if (event.key === KEYS.high || event.key === KEYS.wormBest || event.key === KEYS.hunterBest) {
+        autoPostNewLocalBests();
+      }
+    });
+    window.addEventListener('focus', () => {
+      autoPostNewLocalBests();
+      syncRemoteScores();
+    });
+
+    if ('BroadcastChannel' in window) {
+      const arcadeChannel = new BroadcastChannel('birdhouse_arcade');
+      arcadeChannel.onmessage = (event) => {
+        const d = event.data;
+        if (!d || d.type !== 'SUBMIT_SCORE') return;
+        recordScore({
+          gameId: d.game_id || d.gameId,
+          gameName: d.game_name || d.gameName,
+          score: d.score,
+          level: d.level
+        }, { skipDuplicate: true });
+      };
+    }
+
+    setInterval(() => {
+      if (!document.hidden) syncRemoteScores();
+    }, 30000);
+
+    const playerNameInput = document.getElementById('playerNameInput');
+    if (playerNameInput) {
+      playerNameInput.addEventListener('change', () => {
+        const tag = savePilotTag(playerNameInput.value);
+        showStatus(`Pilot tag saved: ${tag}`);
+      });
+    }
+
+    const saveProfileBtn = document.getElementById('saveProfileBtn');
+    if (saveProfileBtn) {
+      saveProfileBtn.addEventListener('click', () => {
+        const tag = savePilotTag(playerNameInput ? playerNameInput.value : 'Pilot');
+        renderHub();
+        showStatus(`Saved pilot tag: ${tag}`);
+      });
+    }
+
+    const postLatestScoreBtn = document.getElementById('postLatestScoreBtn');
+    if (postLatestScoreBtn) {
+      postLatestScoreBtn.addEventListener('click', () => {
+        const state = readState();
+        const filterEl = document.getElementById('boardGameFilter');
+        const selectedFilter = filterEl ? filterEl.value : 'all';
+
+        const dartBest = Math.max(
+          state.high,
+          ...state.scores.filter(s => (s.gameId || 'dart-worm-game') === 'dart-worm-game').map(s => Number(s.score) || 0),
+          0
+        );
+        const wormBest = Math.max(
+          state.wormBest,
+          ...state.scores.filter(s => s.gameId === 'worm-rider-game').map(s => Number(s.score) || 0),
+          0
+        );
         const hunterBest = Math.max(
           state.hunterBest,
           ...state.scores.filter(s => s.gameId === 'spice-hunter-game').map(s => Number(s.score) || 0),
-          0
-        );
-        const sandsBest = Math.max(
-          state.sandsBest,
-          ...state.scores.filter(s => s.gameId === 'sands-of-arrakis').map(s => Number(s.score) || 0),
           0
         );
 
@@ -141,16 +854,7 @@
           return;
         }
 
-        if (selectedFilter === 'sands-of-arrakis') {
-          if (sandsBest <= 0) {
-            showStatus('No finished Sands of Arrakis run yet — play Sands of Arrakis first.', true);
-            return;
-          }
-          recordScore({ gameId: 'sands-of-arrakis', gameName: 'Sands of Arrakis — Harvester Run', score: sandsBest, level: 1 });
-          return;
-        }
-
-        if (dartBest <= 0 && wormBest <= 0 && hunterBest <= 0 && sandsBest <= 0) {
+        if (dartBest <= 0 && wormBest <= 0 && hunterBest <= 0) {
           showStatus('No finished run score yet — play a game first.', true);
           return;
         }
@@ -163,9 +867,26 @@
         if (hunterBest > 0 && selectedFilter === 'all') {
           recordScore({ gameId: 'spice-hunter-game', gameName: 'Spice Hunter', score: hunterBest, level: 1 });
         }
-        if (sandsBest > 0 && selectedFilter === 'all') {
-          recordScore({ gameId: 'sands-of-arrakis', gameName: 'Sands of Arrakis — Harvester Run', score: sandsBest, level: 1 });
-        }
       });
     }
-<!-- ... existing code ... -->
+
+    const refreshBoardBtn = document.getElementById('refreshBoardBtn');
+    if (refreshBoardBtn) {
+      refreshBoardBtn.addEventListener('click', () => syncRemoteScores());
+    }
+
+    const boardGameFilter = document.getElementById('boardGameFilter');
+    if (boardGameFilter) {
+      boardGameFilter.addEventListener('change', () => {
+        renderHub();
+        syncRemoteScores();
+      });
+    }
+
+    applyGamePath(activeGamePath);
+    renderHub();
+    autoPostNewLocalBests();
+    syncRemoteScores();
+  </script>
+</body>
+</html>
