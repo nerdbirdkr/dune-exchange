@@ -778,6 +778,24 @@
       syncRemoteScores();
     });
 
+    if ('BroadcastChannel' in window) {
+      const arcadeChannel = new BroadcastChannel('birdhouse_arcade');
+      arcadeChannel.onmessage = (event) => {
+        const d = event.data;
+        if (!d || d.type !== 'SUBMIT_SCORE') return;
+        recordScore({
+          gameId: d.game_id || d.gameId,
+          gameName: d.game_name || d.gameName,
+          score: d.score,
+          level: d.level
+        }, { skipDuplicate: true });
+      };
+    }
+
+    setInterval(() => {
+      if (!document.hidden) syncRemoteScores();
+    }, 30000);
+
     const playerNameInput = document.getElementById('playerNameInput');
     if (playerNameInput) {
       playerNameInput.addEventListener('change', () => {
