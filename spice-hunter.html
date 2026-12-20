@@ -430,7 +430,7 @@
       safeSet(STORAGE.equipped, equippedSkinId);
 
       const payload = {
-        source: 'worm-hunter-game',
+        source: 'spice-hunter-game',
         type: 'SYNC_STATE',
         spice: spiceBank,
         unlockedSkins,
@@ -443,17 +443,16 @@
 
     function submitScore() {
       const msg = {
-        source: 'worm-hunter-game',
+        source: 'spice-hunter-game',
         type: 'SUBMIT_SCORE',
-        gameId: 'worm-hunter-game',
-        gameName: 'Worm Hunter',
+        gameId: 'spice-hunter-game',
+        gameName: 'Spice Hunter',
         score: Math.floor(score),
         level
       };
       if (window.parent && window.parent !== window) window.parent.postMessage(msg, '*');
       if (window.opener && !window.opener.closed) window.opener.postMessage(msg, '*');
     }
-
     function initAudio() {
       if (!audioEnabled) return;
       try {
