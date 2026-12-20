@@ -279,18 +279,20 @@
       { id: 'harvester_rail', name: 'Crawler-Buster Railgun' },
       { id: 'emperor_needle', name: "Golden Emperor's Needle" }
     ];
-const WORM_SKIN_CATALOG = [
-   { id: 'sietch_classic', name: 'Sietch Nomad' },
-   { id: 'spice_royal', name: 'Violet Spice Duke' },
-   { id: 'dune_gold', name: 'Emperor Gilded' },
-   { id: 'harkonnen_crimson', name: 'Crimson Raider' },
-   { id: 'sardaukar_obsidian', name: 'Sardaukar Shadow' },
-   { id: 'oasis_jade', name: 'Oasis Water-Keeper' },
-   { id: 'solar_flare', name: 'Solar Flare Rider' },
-   { id: 'frost_sietch', name: 'Polar Dune Ghost' },
-   { id: 'mahdi_prophet', name: 'Desert Prophet' },
-   { id: 'shai_hulud_apex', name: 'Apex Shai-Hulud' }
- ];
+
+    const WORM_SKIN_CATALOG = [
+      { id: 'sietch_classic', name: 'Sietch Nomad' },
+      { id: 'spice_royal', name: 'Violet Spice Duke' },
+      { id: 'dune_gold', name: 'Emperor Gilded' },
+      { id: 'harkonnen_crimson', name: 'Crimson Raider' },
+      { id: 'sardaukar_obsidian', name: 'Sardaukar Shadow' },
+      { id: 'oasis_jade', name: 'Oasis Water-Keeper' },
+      { id: 'solar_flare', name: 'Solar Flare Rider' },
+      { id: 'frost_sietch', name: 'Polar Dune Ghost' },
+      { id: 'mahdi_prophet', name: 'Desert Prophet' },
+      { id: 'shai_hulud_apex', name: 'Apex Shai-Hulud' }
+    ];
+
     const HUNTER_SKIN_CATALOG = [
       { id: 'sietch_nomad', name: 'Sietch Nomad' },
       { id: 'spice_duke', name: 'Violet Spice Duke' },
@@ -677,7 +679,7 @@ const WORM_SKIN_CATALOG = [
           );
         }
         const hunterSkinsEl = document.getElementById('hubHunterSkinsCount');
-        if (hunterSkinsEl) hunterSkinsEl.textContent = `${state.hunterUnlockedSkins.length} / ${WORM_SKIN_CATALOG.length}`;
+        if (hunterSkinsEl) hunterSkinsEl.textContent = `${state.hunterUnlockedSkins.length} / ${HUNTER_SKIN_CATALOG.length}`;
 
         const vault = document.getElementById('vaultGunsList');
         vault.innerHTML = '';
@@ -718,7 +720,7 @@ const WORM_SKIN_CATALOG = [
         const hunterSkinsVault = document.getElementById('vaultHunterSkinsList');
         if (hunterSkinsVault) {
           hunterSkinsVault.innerHTML = '';
-          for (const skin of WORM_SKIN_CATALOG) {
+          for (const skin of HUNTER_SKIN_CATALOG) {
             const owned = state.hunterUnlockedSkins.includes(skin.id);
             const equipped = state.hunterEquippedSkin === skin.id;
             const row = document.createElement('div');
